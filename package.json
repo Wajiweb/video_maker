@@ -1,0 +1,38 @@
+{
+  "name": "browser-ai-video-maker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.functions.json --noEmit",
+    "test": "vitest run",
+    "pages:dev": "wrangler pages dev dist"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/creepster": "^5.3.1",
+    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "lucide-react": "^0.511.0",
+    "mediabunny": "^1.13.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "roughjs": "^4.6.6",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250410.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "~5.7.3",
+    "vite": "^6.3.0",
+    "vitest": "^3.1.1"
+  }
+}

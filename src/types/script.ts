@@ -1,0 +1,494 @@
+import { z } from 'zod';
+
+export const ASPECT_RATIOS = ['9:16', '16:9', '4:5', '1:1'] as const;
+
+export const SCRIPT_LANGUAGES = ['en', 'hi', 'roman_urdu'] as const;
+
+/**
+ * Canonicalizes script language values, tolerating legacy labels and
+ * perso-Arabic/Latin Urdu aliases such as "ur" and "ur-Latn".
+ */
+export const ScriptLanguageSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (['ur', 'ur_latn', 'roman_urdu', 'urdu'].includes(normalized)) {
+      return 'roman_urdu';
+    }
+    if (['hi', 'hindi', 'hin'].includes(normalized)) return 'hi';
+    if (['en', 'english', 'eng'].includes(normalized)) return 'en';
+    return normalized;
+  },
+  z.enum(SCRIPT_LANGUAGES, {
+    errorMap: () => ({
+      message: `language must be one of: ${SCRIPT_LANGUAGES.join(', ')}.`,
+    }),
+  }),
+);
+
+export const CORE_VISUAL_STYLES = [
+  'flat_vector',
+  'comic',
+  'paper_cutout',
+  'horror',
+  'chalkboard',
+  'glow_sketch',
+  'pixel_art',
+  'mythology',
+] as const;
+
+export const VISUAL_STYLES = [
+  ...CORE_VISUAL_STYLES,
+  // Backwards-compatible aliases & AI image mode
+  'story_ai',
+  'whiteboard_sketch',
+  'stick_figure',
+  'neon_cyber',
+] as const;
+
+export const SHOT_TYPES = ['wide', 'medium', 'closeup', 'split'] as const;
+export const THEMES = ['dark_gold', 'neon', 'clean_light'] as const;
+export const BGM_MOODS = ['suspense', 'upbeat', 'calm', 'none'] as const;
+export const SCENE_TYPES = ['hook', 'story', 'stat', 'quote'] as const;
+export const CAMERA_MOVES = [
+  'punch_zoom_in',
+  'slow_zoom_in',
+  'pan_left',
+  'pan_right',
+  'shake',
+] as const;
+export const TRANSITIONS = ['flash_cut', 'whip_pan', 'cross_dissolve'] as const;
+export const SFX_OPTIONS = [
+  'deep_boom',
+  'whoosh',
+  'pop',
+  'ding',
+  'riser',
+  'impact',
+  'tick',
+  'none',
+  // Motion & transitions
+  'swoosh',
+  'whip',
+  'wingflap',
+  'arrow',
+  'shutter',
+  // Impacts
+  'punch',
+  'boom',
+  'explosion',
+  'thud',
+  'slam',
+  'stab',
+  // UI, coins & positive cues
+  'click',
+  'chime',
+  'coin',
+  'cash',
+  'bell',
+  'temple_bell',
+  'gong',
+  'success',
+  'levelup',
+  'reveal',
+  'jump',
+  'ring',
+  'applause',
+  // Tension, horror & sci-fi
+  'suspense',
+  'heartbeat',
+  'sting',
+  'scream',
+  'glitch',
+  'laser',
+  'zap',
+  'thunder',
+  'roar',
+  'conch',
+  'damru',
+  'om',
+  'flute',
+] as const;
+
+export const SCRIPT_FORMATS = ['story', 'rules', 'pov'] as const;
+export const SCENE_LAYOUTS = [
+  'hero',
+  'duo',
+  'flow',
+  'grid',
+  'orbit',
+  'scene',
+  'person',
+  'number',
+  'bars',
+  'list',
+  'quote',
+] as const;
+export const HORROR_LIGHTS = [
+  'normal',
+  'flicker',
+  'off',
+  'torch',
+  'candle',
+  'lantern',
+  'lightning',
+  'red',
+] as const;
+
+export const SCENE_SETTINGS = [
+  'city',
+  'forest',
+  'room',
+  'night_sky',
+  'ocean',
+  'desert',
+  'office',
+  'stage',
+  'abstract',
+] as const;
+export const WEATHER_TYPES = [
+  'none',
+  'rain',
+  'snow',
+  'embers',
+  'stars',
+  'fog',
+] as const;
+export const CHARACTER_EMOTIONS = [
+  'neutral',
+  'happy',
+  'sad',
+  'angry',
+  'surprised',
+  'scared',
+] as const;
+export const CHARACTER_ACTIONS = [
+  'idle',
+  'talk',
+  'walk',
+  'run',
+  'jump',
+  'attack',
+  'dance',
+  'fall',
+  'shock',
+  'cry',
+  'hug',
+  'think',
+  'point',
+  'celebrate',
+] as const;
+
+export const CastMemberSchema = z
+  .object({
+    role: z.string().trim().optional(),
+    species: z.string().trim().optional(),
+    arms: z.union([z.literal(2), z.literal(4), z.literal(6), z.literal(8)]).optional(),
+    halo: z.boolean().optional(),
+    aura: z.string().trim().optional(),
+    tilak: z.boolean().optional(),
+    crown: z.boolean().optional(),
+    float: z.boolean().optional(),
+    cape: z.boolean().optional(),
+    hold: z.string().trim().optional(),
+    items: z.array(z.string().trim()).optional(),
+    color: z.string().trim().optional(),
+  })
+  .passthrough();
+
+export const CharacterSlotSchema = z
+  .object({
+    id: z
+      .string({
+        required_error: 'Character id is required.',
+        invalid_type_error: 'Character id must be a string.',
+      })
+      .trim()
+      .min(1, 'Character id cannot be empty.'),
+    role: z.string().trim().optional(),
+    species: z.string().trim().optional(),
+    emotion: z
+      .enum(CHARACTER_EMOTIONS, {
+        errorMap: () => ({
+          message: `Character emotion must be one of: ${CHARACTER_EMOTIONS.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    action: z
+      .enum(CHARACTER_ACTIONS, {
+        errorMap: () => ({
+          message: `Character action must be one of: ${CHARACTER_ACTIONS.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    speechBubble: z
+      .string({
+        invalid_type_error: 'speechBubble must be a string or null.',
+      })
+      .trim()
+      .nullable()
+      .optional(),
+    arms: z.union([z.literal(2), z.literal(4), z.literal(6), z.literal(8)]).optional(),
+    halo: z.boolean().optional(),
+    aura: z.string().trim().optional(),
+    tilak: z.boolean().optional(),
+    crown: z.boolean().optional(),
+    float: z.boolean().optional(),
+    cape: z.boolean().optional(),
+    hold: z.string().trim().optional(),
+    items: z.array(z.string().trim()).optional(),
+  })
+  .passthrough();
+
+export const NumberStatBlockSchema = z.object({
+  value: z.number(),
+  prefix: z.string().optional(),
+  suffix: z.string().optional(),
+  label: z.string().trim().optional(),
+  accent: z.boolean().optional(),
+  on: z.string().trim().optional(),
+  at: z.number().optional(),
+});
+
+export const BarDatumSchema = z.object({
+  label: z.string().trim().min(1),
+  value: z.number(),
+  accent: z.boolean().optional(),
+  on: z.string().trim().optional(),
+});
+
+export const ListItemSchema = z.object({
+  text: z.string().trim().min(1),
+  accent: z.boolean().optional(),
+  on: z.string().trim().optional(),
+  at: z.number().optional(),
+});
+
+export const QuoteBlockSchema = z.union([
+  z.string().trim().min(1),
+  z.object({
+    text: z.string().trim().min(1),
+    author: z.string().trim().optional(),
+    on: z.string().trim().optional(),
+  }),
+]);
+
+export const LurkCueSchema = z.object({
+  type: z.string().trim().optional(),
+  at: z.number().optional(),
+  on: z.string().trim().optional(),
+  blink: z.boolean().optional(),
+});
+
+export const ScareCueSchema = z.object({
+  type: z.string().trim().optional(),
+  on: z.string().trim().optional(),
+  at: z.number().optional(),
+});
+
+export const RuleCardCueSchema = z.object({
+  n: z.union([z.number(), z.string()]),
+  text: z.string().trim().min(1),
+  on: z.string().trim().optional(),
+  at: z.number().optional(),
+});
+
+export const PhoneMessageCueSchema = z.object({
+  from: z.string().trim().min(1),
+  text: z.string().trim().min(1),
+  on: z.string().trim().optional(),
+  at: z.number().optional(),
+});
+
+export const WeaponShotCueSchema = z.object({
+  type: z.string().trim().min(1),
+  from: z.union([z.string(), z.number()]).optional(),
+  to: z.union([z.string(), z.number()]).optional(),
+  on: z.string().trim().optional(),
+  at: z.number().optional(),
+});
+
+export const SceneSchema = z
+  .object({
+    id: z
+      .number({
+        required_error: 'Scene id is required.',
+        invalid_type_error: 'Scene id must be a number.',
+      })
+      .int('Scene id must be an integer.')
+      .positive('Scene id must be a positive integer.'),
+    type: z.enum(SCENE_TYPES, {
+      errorMap: () => ({
+        message: `Scene type must be one of: ${SCENE_TYPES.join(', ')}.`,
+      }),
+    }),
+    narration: z
+      .string({
+        required_error: 'Scene narration is required.',
+        invalid_type_error: 'Scene narration must be a string.',
+      })
+      .trim()
+      .min(1, 'Scene narration cannot be empty.'),
+    visualPrompt: z
+      .string({
+        required_error: 'Scene visualPrompt is required.',
+        invalid_type_error: 'Scene visualPrompt must be a string.',
+      })
+      .trim()
+      .min(1, 'Scene visualPrompt cannot be empty.'),
+    camera: z.enum(CAMERA_MOVES, {
+      errorMap: () => ({
+        message: `Camera must be one of: ${CAMERA_MOVES.join(', ')}.`,
+      }),
+    }),
+    transition: z.enum(TRANSITIONS, {
+      errorMap: () => ({
+        message: `Transition must be one of: ${TRANSITIONS.join(', ')}.`,
+      }),
+    }),
+    sfx: z.enum(SFX_OPTIONS, {
+      errorMap: () => ({
+        message: `SFX must be one of: ${SFX_OPTIONS.join(', ')}.`,
+      }),
+    }),
+    overlayText: z
+      .string({
+        invalid_type_error: 'overlayText must be a string or null.',
+      })
+      .nullable(),
+    setting: z
+      .enum(SCENE_SETTINGS, {
+        errorMap: () => ({
+          message: `setting must be one of: ${SCENE_SETTINGS.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    weather: z
+      .enum(WEATHER_TYPES, {
+        errorMap: () => ({
+          message: `weather must be one of: ${WEATHER_TYPES.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    shot: z
+      .enum(SHOT_TYPES, {
+        errorMap: () => ({
+          message: `shot must be one of: ${SHOT_TYPES.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    characters: z.array(CharacterSlotSchema).optional(),
+    people: z.array(CharacterSlotSchema).optional(),
+    layout: z.enum(SCENE_LAYOUTS).optional(),
+    accent: z.boolean().optional(),
+    number: NumberStatBlockSchema.optional(),
+    bars: z.array(BarDatumSchema).optional(),
+    list: z.array(ListItemSchema).optional(),
+    quote: QuoteBlockSchema.optional(),
+    highlight: z.array(z.string().trim().min(1)).optional(),
+    bubble2: z.string().trim().nullable().optional(),
+    lights: z.enum(HORROR_LIGHTS).optional(),
+    lurk: LurkCueSchema.optional(),
+    scare: ScareCueSchema.optional(),
+    rule: RuleCardCueSchema.optional(),
+    message: PhoneMessageCueSchema.optional(),
+    clock: z.string().trim().optional(),
+    rec: z.boolean().optional(),
+    shots: z.array(WeaponShotCueSchema).optional(),
+    props: z.array(z.string().trim().min(1)).optional(),
+    hudBadge: z.string().trim().nullable().optional(),
+    worldBiome: z
+      .enum(['forest', 'desert', 'snow', 'cave', 'cyber', 'space'])
+      .optional(),
+  })
+  .passthrough();
+
+export const EndScreenSchema = z.object({
+  enabled: z.boolean({
+    required_error: 'endScreen.enabled is required.',
+    invalid_type_error: 'endScreen.enabled must be a boolean.',
+  }),
+  ctaText: z
+    .string({
+      required_error: 'endScreen.ctaText is required.',
+      invalid_type_error: 'endScreen.ctaText must be a string.',
+    })
+    .trim(),
+});
+
+export const MasterScriptSchema = z
+  .object({
+    language: ScriptLanguageSchema.optional(),
+    title: z
+      .string({
+        required_error: 'Script title is required.',
+        invalid_type_error: 'Script title must be a string.',
+      })
+      .trim()
+      .min(1, 'Script title cannot be empty.'),
+    aspectRatio: z.enum(ASPECT_RATIOS, {
+      errorMap: () => ({
+        message: `aspectRatio must be one of: ${ASPECT_RATIOS.join(', ')}.`,
+      }),
+    }),
+    style: z.enum(VISUAL_STYLES, {
+      errorMap: () => ({
+        message: `style must be one of: ${VISUAL_STYLES.join(', ')}.`,
+      }),
+    }),
+    theme: z.enum(THEMES, {
+      errorMap: () => ({
+        message: `theme must be one of: ${THEMES.join(', ')}.`,
+      }),
+    }),
+    bgmMood: z.enum(BGM_MOODS, {
+      errorMap: () => ({
+        message: `bgmMood must be one of: ${BGM_MOODS.join(', ')}.`,
+      }),
+    }),
+    voiceDirection: z
+      .string({
+        required_error: 'voiceDirection is required.',
+        invalid_type_error: 'voiceDirection must be a string.',
+      })
+      .trim(),
+    scenes: z
+      .array(SceneSchema, {
+        required_error: 'scenes array is required.',
+        invalid_type_error: 'scenes must be an array.',
+      })
+      .min(1, 'Script must include at least 1 scene.'),
+    cast: z.record(CastMemberSchema).optional(),
+    format: z.enum(SCRIPT_FORMATS).optional(),
+    part: z.number().int().positive().optional(),
+    parts: z.number().int().positive().optional(),
+    endScreen: EndScreenSchema.optional(),
+  })
+  .passthrough();
+
+export type ScriptLanguage = (typeof SCRIPT_LANGUAGES)[number];
+export type AspectRatio = (typeof ASPECT_RATIOS)[number];
+export type CoreVisualStyle = (typeof CORE_VISUAL_STYLES)[number];
+export type VisualStyle = (typeof VISUAL_STYLES)[number];
+export type ShotType = (typeof SHOT_TYPES)[number];
+export type Theme = (typeof THEMES)[number];
+export type BgmMood = (typeof BGM_MOODS)[number];
+export type SceneType = (typeof SCENE_TYPES)[number];
+export type CameraMove = (typeof CAMERA_MOVES)[number];
+export type TransitionType = (typeof TRANSITIONS)[number];
+export type SfxType = (typeof SFX_OPTIONS)[number];
+export type SceneSetting = (typeof SCENE_SETTINGS)[number];
+export type WeatherType = (typeof WEATHER_TYPES)[number];
+export type CharacterEmotion = (typeof CHARACTER_EMOTIONS)[number];
+export type CharacterAction = (typeof CHARACTER_ACTIONS)[number];
+export type ScriptFormat = (typeof SCRIPT_FORMATS)[number];
+export type SceneLayout = (typeof SCENE_LAYOUTS)[number];
+export type HorrorLights = (typeof HORROR_LIGHTS)[number];
+
+export type CastMember = z.infer<typeof CastMemberSchema>;
+export type CharacterSlot = z.infer<typeof CharacterSlotSchema>;
+export type Scene = z.infer<typeof SceneSchema>;
+export type MasterScript = z.infer<typeof MasterScriptSchema>;
+export type SceneData = Scene;
+export type ScriptData = MasterScript;
