@@ -106,22 +106,22 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="byok-settings-title"
     >
-      <div className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-4">
+      <div className="w-full max-w-xl rounded-sm border border-rule bg-paper-2">
+        <div className="flex items-center justify-between border-b border-rule px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent-ink">
               <KeyRound className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="byok-settings-title" className="text-base font-semibold text-zinc-100">
+              <h2 id="byok-settings-title" className="text-base font-semibold text-ink">
                 BYOK API Keys & Credentials
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-ink-3">
                 Stored exclusively in browser localStorage
               </p>
             </div>
@@ -130,7 +130,7 @@ export function SettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition-colors"
+            className="rounded-lg p-1.5 text-ink-3 hover:bg-rule hover:text-ink-2 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -153,7 +153,7 @@ export function SettingsModal({
                 <div key={field.key} className="space-y-1">
                   <label
                     htmlFor={`byok-${field.key}`}
-                    className="block text-xs font-medium text-zinc-200"
+                    className="block text-xs font-medium text-ink-2"
                   >
                     {field.label}
                   </label>
@@ -171,13 +171,13 @@ export function SettingsModal({
                       placeholder={field.placeholder}
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 pr-10 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-rule bg-paper px-3 py-2 pr-10 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => toggleVisibility(field.key)}
                       aria-label={isVisible ? `Hide ${field.label}` : `Show ${field.label}`}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-3 hover:bg-rule hover:text-ink-2"
                     >
                       {isVisible ? (
                         <EyeOff className="h-4 w-4" />
@@ -186,13 +186,13 @@ export function SettingsModal({
                       )}
                     </button>
                   </div>
-                  <p className="text-[11px] text-zinc-500">{field.hint}</p>
+                  <p className="text-[11px] text-ink-3">{field.hint}</p>
                 </div>
               );
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-zinc-800 pt-4">
+          <div className="flex items-center justify-between border-t border-rule pt-4">
             <button
               type="button"
               onClick={handleClear}
@@ -206,13 +206,13 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors"
+                className="rounded-lg border border-rule px-3.5 py-2 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 transition-colors"
+                className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink transition-colors"
               >
                 Save Keys
               </button>

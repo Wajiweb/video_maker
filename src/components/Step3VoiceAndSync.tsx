@@ -20,11 +20,9 @@ import {
   Play,
   RotateCcw,
   Scissors,
-  Sparkles,
   Square,
   Undo2,
   Upload,
-  Wand2,
 } from 'lucide-react';
 import {
   alignOfflineWordRatio,
@@ -84,7 +82,7 @@ type VoiceTab = 'upload' | 'gemini_tts';
 const SCENE_BAR_COLORS: Record<SceneType, string> = {
   hook: 'bg-rose-500/80 hover:bg-rose-400',
   story: 'bg-sky-500/80 hover:bg-sky-400',
-  stat: 'bg-amber-500/80 hover:bg-amber-400',
+  stat: 'bg-accent/80 hover:bg-accent-ink',
   quote: 'bg-violet-500/80 hover:bg-violet-400',
 };
 
@@ -443,20 +441,20 @@ export function Step3VoiceAndSync({
   if (!script) {
     return (
       <div className="space-y-4">
-        <section className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
-          <AudioWaveform className="mx-auto h-10 w-10 text-zinc-600" />
+        <section className="rounded-2xl border border-dashed border-rule bg-paper-2/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
+          <AudioWaveform className="mx-auto h-10 w-10 text-ink-3" />
           <div className="space-y-1">
-            <h2 className="text-base font-semibold text-zinc-100">
+            <h2 className="text-base font-semibold text-ink">
               Load a Master Script First
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-ink-3">
               Step 3 needs a validated script from Step 2 before ingesting voiceover and syncing scene timestamps.
             </p>
           </div>
           <button
             type="button"
             onClick={onBackToStep2}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink"
           >
             Go to Step 2
           </button>
@@ -478,27 +476,27 @@ export function Step3VoiceAndSync({
     <div className="space-y-4">
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Left column: Voiceover ingestion & optional Gemini TTS */}
-      <section className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+      <section className="lg:col-span-5 rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-zinc-100">
+            <h2 className="text-base font-semibold text-ink">
               3A. Voiceover Audio
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-ink-3">
               Upload your recorded/TTS track (.mp3, .wav, .m4a) or synthesize via Gemini.
             </p>
           </div>
-          <FileAudio className="h-5 w-5 text-amber-400 shrink-0" />
+          <FileAudio className="h-5 w-5 text-accent-ink shrink-0" />
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl bg-zinc-950 p-1 border border-zinc-800">
+        <div className="flex items-center gap-1.5 rounded-xl bg-paper p-1 border border-rule">
           <button
             type="button"
             onClick={() => setVoiceTab('upload')}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               voiceTab === 'upload'
-                ? 'bg-zinc-800 text-zinc-100'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-rule text-ink'
+                : 'text-ink-3 hover:text-ink-2'
             }`}
           >
             <Upload className="h-3.5 w-3.5" />
@@ -509,11 +507,10 @@ export function Step3VoiceAndSync({
             onClick={() => setVoiceTab('gemini_tts')}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               voiceTab === 'gemini_tts'
-                ? 'bg-zinc-800 text-zinc-100'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-rule text-ink'
+                : 'text-ink-3 hover:text-ink-2'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
             Gemini TTS (Optional)
           </button>
         </div>
@@ -537,8 +534,8 @@ export function Step3VoiceAndSync({
             }}
             className={`cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
               isDragging
-                ? 'border-amber-400 bg-amber-500/10'
-                : 'border-zinc-700 bg-zinc-950/70 hover:border-zinc-500'
+                ? 'border-accent-ink bg-accent/10'
+                : 'border-rule bg-paper/70 hover:border-ink-3'
             }`}
           >
             <input
@@ -553,29 +550,29 @@ export function Step3VoiceAndSync({
               }}
             />
             {isDecoding ? (
-              <div className="flex flex-col items-center gap-2 text-amber-300">
+              <div className="flex flex-col items-center gap-2 text-accent-ink">
                 <Loader2 className="h-7 w-7 animate-spin" />
                 <p className="text-xs font-medium">Decoding audio waveform…</p>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">
-                <Upload className="h-7 w-7 text-zinc-400" />
-                <p className="text-xs font-medium text-zinc-200">
+                <Upload className="h-7 w-7 text-ink-3" />
+                <p className="text-xs font-medium text-ink-2">
                   Drop `.mp3`, `.wav`, or `.m4a` here, or click to browse
                 </p>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-ink-3">
                   Decoded 100% locally in your browser via Web Audio API
                 </p>
               </div>
             )}
           </div>
         ) : (
-          <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+          <div className="space-y-3 rounded-xl border border-rule bg-paper/70 p-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label
                   htmlFor="tts-model"
-                  className="block text-xs font-medium text-zinc-300 mb-1"
+                  className="block text-xs font-medium text-ink-2 mb-1"
                 >
                   TTS Model
                 </label>
@@ -583,7 +580,7 @@ export function Step3VoiceAndSync({
                   id="tts-model"
                   value={ttsModel}
                   onChange={(e) => setTtsModel(e.target.value as GeminiTtsModel)}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-rule bg-paper-2 px-2.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
                 >
                   {GEMINI_TTS_MODELS.map((model) => (
                     <option key={model} value={model}>
@@ -596,7 +593,7 @@ export function Step3VoiceAndSync({
               <div>
                 <label
                   htmlFor="tts-voice"
-                  className="block text-xs font-medium text-zinc-300 mb-1"
+                  className="block text-xs font-medium text-ink-2 mb-1"
                 >
                   Voice
                 </label>
@@ -604,7 +601,7 @@ export function Step3VoiceAndSync({
                   id="tts-voice"
                   value={ttsVoice}
                   onChange={(e) => setTtsVoice(e.target.value as GeminiPrebuiltVoice)}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-rule bg-paper-2 px-2.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
                 >
                   {GEMINI_PREBUILT_VOICES.map((voice) => (
                     <option key={voice} value={voice}>
@@ -616,8 +613,8 @@ export function Step3VoiceAndSync({
             </div>
 
             {script.voiceDirection ? (
-              <p className="rounded-lg bg-zinc-900/90 border border-zinc-800 px-3 py-2 text-[11px] text-zinc-400">
-                <strong className="text-zinc-300">Direction:</strong>{' '}
+              <p className="rounded-lg bg-paper-2/90 border border-rule px-3 py-2 text-[11px] text-ink-3">
+                <strong className="text-ink-2">Direction:</strong>{' '}
                 {script.voiceDirection}
               </p>
             ) : null}
@@ -626,7 +623,7 @@ export function Step3VoiceAndSync({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-medium text-accent-ink hover:bg-accent/20"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Add Gemini API Key in Settings
@@ -637,7 +634,7 @@ export function Step3VoiceAndSync({
               type="button"
               disabled={isGeneratingTts}
               onClick={handleGenerateTts}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink disabled:opacity-50 transition-colors"
             >
               {isGeneratingTts ? (
                 <>
@@ -647,7 +644,6 @@ export function Step3VoiceAndSync({
                 </>
               ) : (
                 <>
-                  <Wand2 className="h-3.5 w-3.5" />
                   Generate Voiceover ({script.scenes.length} scenes)
                 </>
               )}
@@ -656,13 +652,13 @@ export function Step3VoiceAndSync({
         )}
 
         {audioBuffer && audioUrl ? (
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-4 space-y-3">
+          <div className="rounded-xl border border-rule bg-paper/80 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-zinc-100">
+                <p className="truncate text-xs font-semibold text-ink">
                   {audioFileName ?? 'Loaded Voiceover'}
                 </p>
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-[11px] text-ink-3">
                   {audioBuffer.duration.toFixed(2)}s · {audioBuffer.sampleRate} Hz ·{' '}
                   {audioBuffer.numberOfChannels}ch
                 </p>
@@ -676,18 +672,18 @@ export function Step3VoiceAndSync({
               <button
                 type="button"
                 onClick={handleTrimDeadAir}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
               >
-                <Scissors className="h-3.5 w-3.5 text-amber-400" />
+                <Scissors className="h-3.5 w-3.5 text-accent-ink" />
                 Trim Dead Air (&gt;0.25s)
               </button>
 
               <button
                 type="button"
                 onClick={handleDownloadWav}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
               >
-                <Download className="h-3.5 w-3.5 text-zinc-400" />
+                <Download className="h-3.5 w-3.5 text-ink-3" />
                 Download .wav
               </button>
             </div>
@@ -695,16 +691,16 @@ export function Step3VoiceAndSync({
         ) : null}
 
         {/* 3C. BGM mood & balance + Sound Pack cue preview */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+        <div className="rounded-xl border border-rule bg-paper/70 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-zinc-100">
+            <h3 className="text-xs font-semibold text-ink">
               3C. BGM Mood &amp; Sound Pack Cues
             </h3>
-            <Music className="h-4 w-4 text-amber-400" />
+            <Music className="h-4 w-4 text-accent-ink" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-[11px] font-medium text-zinc-400">
+            <label className="block text-[11px] font-medium text-ink-3">
               BGM Mood
               <select
                 value={audioMix.bgmMood}
@@ -714,7 +710,7 @@ export function Step3VoiceAndSync({
                     bgmMood: event.target.value as BgmMood,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-rule bg-paper-2 px-2.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               >
                 {BGM_MOODS.map((mood) => (
                   <option key={mood} value={mood}>
@@ -725,7 +721,7 @@ export function Step3VoiceAndSync({
             </label>
 
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px] text-zinc-400">
+              <div className="flex justify-between text-[11px] text-ink-3">
                 <span>BGM Balance</span>
                 <span className="font-mono">
                   {Math.round(audioMix.bgmVolume * 100)}%
@@ -743,9 +739,9 @@ export function Step3VoiceAndSync({
                     bgmVolume: Number(event.target.value),
                   })
                 }
-                className="w-full accent-amber-500"
+                className="w-full accent-accent"
               />
-              <div className="flex justify-between text-[11px] text-zinc-400">
+              <div className="flex justify-between text-[11px] text-ink-3">
                 <span>SFX Balance</span>
                 <span className="font-mono">
                   {Math.round(audioMix.sfxVolume * 100)}%
@@ -763,18 +759,18 @@ export function Step3VoiceAndSync({
                     sfxVolume: Number(event.target.value),
                   })
                 }
-                className="w-full accent-amber-500"
+                className="w-full accent-accent"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium text-zinc-400">
+            <p className="text-[11px] font-medium text-ink-3">
               Cue preview ({uniqueSfx.length})
             </p>
             <div className="flex flex-wrap gap-1.5">
               {uniqueSfx.length === 0 ? (
-                <span className="text-[11px] text-zinc-500">
+                <span className="text-[11px] text-ink-3">
                   No SFX cues in this script.
                 </span>
               ) : (
@@ -783,7 +779,7 @@ export function Step3VoiceAndSync({
                     key={sfx}
                     type="button"
                     onClick={() => void handlePreviewSfx(sfx)}
-                    className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+                    className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper-2 px-2 py-1 text-[11px] text-ink-2 hover:bg-rule"
                   >
                     <Play className="h-3 w-3 text-emerald-400" />
                     {sfx}
@@ -796,13 +792,13 @@ export function Step3VoiceAndSync({
       </section>
 
       {/* Right column: 3-Mode Scene & Word Alignment */}
-      <section className="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col space-y-4">
+      <section className="lg:col-span-7 rounded-2xl border border-rule bg-paper-2/60 p-5 flex flex-col space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-zinc-100">
+            <h2 className="text-base font-semibold text-ink">
               3B. Word &amp; Scene Alignment
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-ink-3">
               Sync voiceover timing to all {script.scenes.length} scenes for karaoke captions and camera cuts.
             </p>
           </div>
@@ -822,17 +818,17 @@ export function Step3VoiceAndSync({
             type="button"
             disabled={!audioBuffer || isSyncingGroq}
             onClick={handleGroqSync}
-            className="flex flex-col items-start gap-1 rounded-xl border border-zinc-700 bg-zinc-950/80 p-3 text-left hover:border-amber-500/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="flex flex-col items-start gap-1 rounded-xl border border-rule bg-paper/80 p-3 text-left hover:border-accent/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
               {isSyncingGroq ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-ink" />
               ) : (
-                <Cpu className="h-3.5 w-3.5 text-amber-400" />
+                <Cpu className="h-3.5 w-3.5 text-accent-ink" />
               )}
               Groq Word-Sync
             </span>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-ink-3">
               Exact Whisper v3 Turbo word timestamps (16 kHz WAV)
             </span>
           </button>
@@ -841,13 +837,13 @@ export function Step3VoiceAndSync({
             type="button"
             disabled={!audioBuffer}
             onClick={() => audioBuffer && applyOfflineSync(audioBuffer, script, true)}
-            className="flex flex-col items-start gap-1 rounded-xl border border-zinc-700 bg-zinc-950/80 p-3 text-left hover:border-sky-500/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="flex flex-col items-start gap-1 rounded-xl border border-rule bg-paper/80 p-3 text-left hover:border-sky-500/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
               <Clock className="h-3.5 w-3.5 text-sky-400" />
               Offline Word-Ratio
             </span>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-ink-3">
               100% offline punctuation-weighted pacing
             </span>
           </button>
@@ -859,10 +855,10 @@ export function Step3VoiceAndSync({
             className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left disabled:opacity-45 disabled:cursor-not-allowed transition-colors ${
               tapActive
                 ? 'border-rose-500 bg-rose-500/15'
-                : 'border-zinc-700 bg-zinc-950/80 hover:border-emerald-500/60'
+                : 'border-rule bg-paper/80 hover:border-emerald-500/60'
             }`}
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
               {tapActive ? (
                 <Square className="h-3.5 w-3.5 text-rose-400" />
               ) : (
@@ -870,7 +866,7 @@ export function Step3VoiceAndSync({
               )}
               {tapActive ? 'Finish Tap-to-Sync' : 'Tap-to-Sync (Space)'}
             </span>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-ink-3">
               {tapActive
                 ? 'Click to finalize stamped boundaries'
                 : 'Play audio & tap Space at each scene cut'}
@@ -880,9 +876,9 @@ export function Step3VoiceAndSync({
 
         {/* Interactive Tap-to-Sync HUD */}
         {tapActive ? (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+          <div className="rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+              <div className="flex items-center gap-2 text-xs font-semibold text-accent-ink">
                 <Play className="h-3.5 w-3.5" />
                 Live Tap-to-Sync ({tapStarts.length}/{script.scenes.length} stamped)
               </div>
@@ -891,7 +887,7 @@ export function Step3VoiceAndSync({
                   type="button"
                   disabled={tapStarts.length <= 1}
                   onClick={() => setTapStarts((prev) => prev.slice(0, -1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper-2 px-2.5 py-1 text-[11px] text-ink-2 hover:bg-rule disabled:opacity-40"
                 >
                   <Undo2 className="h-3 w-3" />
                   Undo Last Tap
@@ -899,7 +895,7 @@ export function Step3VoiceAndSync({
                 <button
                   type="button"
                   onClick={startTapSync}
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper-2 px-2.5 py-1 text-[11px] text-ink-2 hover:bg-rule"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Restart
@@ -908,22 +904,22 @@ export function Step3VoiceAndSync({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-amber-500/30 bg-zinc-950/90 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">
+              <div className="rounded-lg border border-accent/30 bg-paper/90 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-accent-ink font-semibold">
                   Speaking Now · Scene #{script.scenes[currentTapSceneIdx].id}
                 </p>
-                <p className="mt-1 text-xs text-zinc-100 leading-relaxed">
+                <p className="mt-1 text-xs text-ink leading-relaxed">
                   {script.scenes[currentTapSceneIdx].narration}
                 </p>
               </div>
 
-              <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+              <div className="rounded-lg border border-rule bg-paper/70 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold">
                   {nextTapSceneIdx !== null
                     ? `Press SPACE when Scene #${script.scenes[nextTapSceneIdx].id} starts`
                     : 'All scenes stamped!'}
                 </p>
-                <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
+                <p className="mt-1 text-xs text-ink-3 leading-relaxed">
                   {nextTapSceneIdx !== null
                     ? script.scenes[nextTapSceneIdx].narration
                     : 'Click Finish Tap-to-Sync or press Space once more to apply.'}
@@ -934,7 +930,7 @@ export function Step3VoiceAndSync({
             <button
               type="button"
               onClick={recordTap}
-              className="w-full rounded-lg bg-amber-500 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+              className="w-full rounded-lg bg-accent py-2 text-xs font-semibold text-white hover:bg-accent-ink"
             >
               Tap (or Press Spacebar) to Stamp Next Scene
             </button>
@@ -943,12 +939,12 @@ export function Step3VoiceAndSync({
 
         {/* Visual Timeline + Synced Scene Rows */}
         {!syncedScenes ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center py-14 px-6 border border-dashed border-zinc-800 rounded-xl">
-            <AudioWaveform className="h-10 w-10 text-zinc-600 mb-3" />
-            <p className="text-sm font-medium text-zinc-300">
+          <div className="flex-1 flex flex-col items-center justify-center text-center py-14 px-6 border border-dashed border-rule rounded-xl">
+            <AudioWaveform className="h-10 w-10 text-ink-3 mb-3" />
+            <p className="text-sm font-medium text-ink-2">
               No timeline aligned yet
             </p>
-            <p className="mt-1 text-xs text-zinc-500 max-w-sm">
+            <p className="mt-1 text-xs text-ink-3 max-w-sm">
               Upload or generate a voiceover track on the left, then pick Groq Word-Sync,
               Offline Word-Ratio, or Tap-to-Sync.
             </p>
@@ -956,13 +952,13 @@ export function Step3VoiceAndSync({
         ) : (
           <>
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-zinc-400">
+              <div className="flex items-center justify-between text-[11px] text-ink-3">
                 <span>Timeline Distribution</span>
                 <span>
                   Total: {formatTimeSec(syncedScenes[syncedScenes.length - 1].endSec)}
                 </span>
               </div>
-              <div className="flex h-6 w-full overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
+              <div className="flex h-6 w-full overflow-hidden rounded-lg border border-rule bg-paper">
                 {syncedScenes.map((scene) => {
                   const total = syncedScenes[syncedScenes.length - 1].endSec || 1;
                   const widthPct = ((scene.endSec - scene.startSec) / total) * 100;
@@ -971,7 +967,7 @@ export function Step3VoiceAndSync({
                       key={scene.id}
                       style={{ width: `${Math.max(widthPct, 1)}%` }}
                       title={`#${scene.id} (${scene.type}): ${formatTimeSec(scene.startSec)} – ${formatTimeSec(scene.endSec)}`}
-                      className={`flex items-center justify-center border-r border-zinc-950/70 text-[10px] font-semibold text-zinc-950 transition-colors ${SCENE_BAR_COLORS[scene.type]}`}
+                      className={`flex items-center justify-center border-r border-paper/70 text-[10px] font-semibold text-paper transition-colors ${SCENE_BAR_COLORS[scene.type]}`}
                     >
                       {widthPct >= 6 ? `#${scene.id}` : ''}
                     </div>
@@ -986,26 +982,26 @@ export function Step3VoiceAndSync({
                 return (
                   <div
                     key={scene.id}
-                    className="rounded-xl border border-zinc-800 bg-zinc-950/80 px-3.5 py-2.5 space-y-1.5"
+                    className="rounded-xl border border-rule bg-paper/80 px-3.5 py-2.5 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-semibold text-zinc-200">
+                        <span className="rounded bg-rule px-1.5 py-0.5 font-semibold text-ink-2">
                           #{scene.id}
                         </span>
-                        <span className="uppercase text-[10px] tracking-wide text-zinc-400">
+                        <span className="uppercase text-[10px] tracking-wide text-ink-3">
                           {scene.type}
                         </span>
-                        <span className="text-[11px] text-zinc-500">
+                        <span className="text-[11px] text-ink-3">
                           {scene.words.length} timed words
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-amber-300">
+                      <div className="font-mono text-[11px] text-accent-ink">
                         {formatTimeSec(scene.startSec)} → {formatTimeSec(scene.endSec)}{' '}
-                        <span className="text-zinc-500">({dur.toFixed(2)}s)</span>
+                        <span className="text-ink-3">({dur.toFixed(2)}s)</span>
                       </div>
                     </div>
-                    <p className="text-xs text-zinc-300 line-clamp-2">{scene.narration}</p>
+                    <p className="text-xs text-ink-2 line-clamp-2">{scene.narration}</p>
                   </div>
                 );
               })}

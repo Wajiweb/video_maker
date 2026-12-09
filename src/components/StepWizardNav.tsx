@@ -62,7 +62,7 @@ export function StepWizardNav({
   return (
     <nav
       aria-label="Studio workflow steps"
-      className="w-full overflow-x-auto border-t border-zinc-800/70 bg-zinc-950/80"
+      className="w-full overflow-x-auto border-t border-rule/70 bg-paper/80"
     >
       <ol className="mx-auto flex max-w-7xl items-center gap-1.5 px-3 py-2 sm:px-6">
         {WIZARD_STEPS.map(({ id, title, shortTitle, Icon }, index) => {
@@ -82,21 +82,21 @@ export function StepWizardNav({
                 }
                 className={`group flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-colors sm:px-3 ${
                   active
-                    ? 'border-amber-500 bg-amber-500/15'
+                    ? 'border-accent bg-accent/15'
                     : locked
-                      ? 'border-zinc-800 bg-zinc-900/40'
-                      : 'border-zinc-800 bg-zinc-900/70 hover:bg-zinc-800/80'
+                      ? 'border-rule bg-paper-2/40'
+                      : 'border-rule bg-paper-2/70 hover:bg-rule/80'
                 }`}
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                     complete
-                      ? 'bg-emerald-500 text-zinc-950'
+                      ? 'bg-emerald-500 text-paper'
                       : active
-                        ? 'bg-amber-500 text-zinc-950'
+                        ? 'bg-accent text-white'
                         : locked
-                          ? 'bg-zinc-800 text-zinc-500'
-                          : 'bg-zinc-700 text-zinc-100'
+                          ? 'bg-rule text-ink-3'
+                          : 'bg-rule text-ink'
                   }`}
                 >
                   {complete ? (
@@ -111,10 +111,10 @@ export function StepWizardNav({
                   <span
                     className={`block truncate text-[11px] font-semibold sm:text-xs ${
                       active
-                        ? 'text-amber-100'
+                        ? 'text-accent-ink'
                         : locked
-                          ? 'text-zinc-500'
-                          : 'text-zinc-200'
+                          ? 'text-ink-3'
+                          : 'text-ink-2'
                     }`}
                   >
                     <span className="hidden md:inline">
@@ -122,13 +122,13 @@ export function StepWizardNav({
                     </span>
                     <span className="md:hidden">{shortTitle}</span>
                   </span>
-                  <span className="hidden items-center gap-1 text-[10px] text-zinc-500 lg:flex">
+                  <span className="hidden items-center gap-1 text-[10px] text-ink-3 lg:flex">
                     {complete ? (
                       <span className="text-emerald-400">Complete</span>
                     ) : locked ? (
                       <span>Locked</span>
                     ) : active ? (
-                      <span className="text-amber-300">In progress</span>
+                      <span className="text-accent-ink">In progress</span>
                     ) : (
                       <span className="inline-flex items-center gap-1">
                         <Icon className="h-2.5 w-2.5" /> Ready
@@ -141,7 +141,7 @@ export function StepWizardNav({
                 <span
                   aria-hidden
                   className={`h-px w-3 shrink-0 sm:w-5 ${
-                    complete ? 'bg-emerald-500/60' : 'bg-zinc-800'
+                    complete ? 'bg-emerald-500/60' : 'bg-rule'
                   }`}
                 />
               ) : null}

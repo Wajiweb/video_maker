@@ -76,7 +76,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       return (
         <div className="flex items-center justify-center">
           <span
-            className="text-[13px] font-black uppercase tracking-tight text-amber-300"
+            className="text-[13px] font-black uppercase tracking-tight text-accent-ink"
             style={{ textShadow: '0 2px 0 #000, 0 0 2px #000, 2px 0 0 #000' }}
           >
             THIS IS
@@ -93,7 +93,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       return (
         <div className="mx-auto inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1">
           <span className="text-[11px] font-bold text-white">watch</span>
-          <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-zinc-950">
+          <span className="rounded-full bg-accent-ink px-1.5 text-[11px] font-bold text-white">
             this
           </span>
           <span className="text-[11px] font-bold text-white">now</span>
@@ -125,16 +125,16 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
     case 'comic':
       return (
         <div className="-rotate-2 rounded-md border-2 border-black bg-yellow-200 px-2 py-1 shadow-[3px_3px_0_0_#000]">
-          <span className="text-[13px] font-black uppercase text-zinc-900">
+          <span className="text-[13px] font-black uppercase text-paper-2">
             POW!
           </span>
         </div>
       );
     case 'mono':
       return (
-        <div className="rounded border border-zinc-600/70 bg-black/80 px-2 py-1 font-mono text-[10px] text-zinc-100">
+        <div className="rounded border border-ink-3/70 bg-black/80 px-2 py-1 font-mono text-[10px] text-ink">
           &gt; hello wor
-          <span className="ml-0.5 inline-block h-3 w-1 align-middle bg-amber-400" />
+          <span className="ml-0.5 inline-block h-3 w-1 align-middle bg-accent-ink" />
         </div>
       );
     case 'minimal':
@@ -176,22 +176,22 @@ export function CaptionStylePicker({
               aria-pressed={active}
               className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 active
-                  ? 'border-amber-500 bg-amber-500/10'
-                  : 'border-zinc-800 bg-zinc-950/70 hover:border-zinc-600'
+                  ? 'border-accent bg-accent/10'
+                  : 'border-rule bg-paper/70 hover:border-ink-3'
               }`}
             >
-              <div className="flex h-12 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-950 px-1.5">
+              <div className="flex h-12 items-center justify-center overflow-hidden rounded-sm bg-[#14110f] px-1.5">
                 <Swatch kind={card.swatch} />
               </div>
               <div className="min-w-0">
                 <p
                   className={`truncate text-[11px] font-semibold ${
-                    active ? 'text-amber-200' : 'text-zinc-200'
+                    active ? 'text-accent-ink' : 'text-ink-2'
                   }`}
                 >
                   {card.label}
                 </p>
-                <p className="text-[10px] leading-tight text-zinc-500">
+                <p className="text-[10px] leading-tight text-ink-3">
                   {card.blurb}
                 </p>
               </div>
@@ -202,8 +202,8 @@ export function CaptionStylePicker({
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-zinc-400">Position</span>
-          <div className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
+          <span className="text-[11px] font-medium text-ink-3">Position</span>
+          <div className="flex items-center gap-1 rounded-lg border border-rule bg-paper p-0.5">
             {POSITIONS.map((position) => (
               <button
                 key={position.id}
@@ -212,8 +212,8 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, position: position.id })}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                   value.position === position.id
-                    ? 'bg-amber-500 text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-100'
+                    ? 'bg-accent text-white'
+                    : 'text-ink-3 hover:text-ink'
                 }`}
               >
                 {position.label}
@@ -223,8 +223,8 @@ export function CaptionStylePicker({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-zinc-400">Size</span>
-          <div className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
+          <span className="text-[11px] font-medium text-ink-3">Size</span>
+          <div className="flex items-center gap-1 rounded-lg border border-rule bg-paper p-0.5">
             {SIZES.map((size) => (
               <button
                 key={size.label}
@@ -233,8 +233,8 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, scale: size.scale })}
                 className={`h-6 w-7 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                   Math.abs(value.scale - size.scale) < 0.01
-                    ? 'bg-amber-500 text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-100'
+                    ? 'bg-accent text-white'
+                    : 'text-ink-3 hover:text-ink'
                 }`}
               >
                 {size.label}

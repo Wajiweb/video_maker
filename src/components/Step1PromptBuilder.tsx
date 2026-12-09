@@ -5,9 +5,6 @@ import {
   Copy,
   MessageSquare,
   Music2,
-  Sparkles,
-  Wand2,
-  Zap,
 } from 'lucide-react';
 import {
   buildInteractiveDirectorPrompt,
@@ -86,13 +83,13 @@ const WORKFLOW_TABS: Array<{
   id: PromptWorkflowMode;
   label: string;
   sub: string;
-  Icon: typeof Zap;
+  Icon: typeof MessageSquare;
 }> = [
   {
     id: 'one_shot',
     label: 'One-Shot Instant JSON',
     sub: 'Single-paste complete JSON script',
-    Icon: Zap,
+    Icon: MessageSquare,
   },
   {
     id: 'director_chat',
@@ -177,7 +174,7 @@ export function Step1PromptBuilder({
   return (
     <div className="space-y-5">
       {/* 10-Mode Prompt Library Selector */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
+      <section className="rounded-2xl border border-rule bg-paper-2/60 p-3">
         <div
           role="tablist"
           aria-label="Prompt builder mode"
@@ -194,18 +191,18 @@ export function Step1PromptBuilder({
                 onClick={() => setWorkflowMode(id)}
                 className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                   active
-                    ? 'border-amber-500 bg-amber-500/15 text-amber-100'
-                    : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:bg-zinc-900'
+                    ? 'border-accent bg-accent/15 text-accent-ink'
+                    : 'border-rule bg-paper/60 text-ink-2 hover:bg-paper-2'
                 }`}
               >
                 <Icon
                   className={`mt-0.5 h-4 w-4 shrink-0 ${
-                    active ? 'text-amber-400' : 'text-zinc-400'
+                    active ? 'text-accent-ink' : 'text-ink-3'
                   }`}
                 />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold truncate">{label}</div>
-                  <div className="text-[11px] text-zinc-400 truncate">{sub}</div>
+                  <div className="text-[11px] text-ink-3 truncate">{sub}</div>
                 </div>
               </button>
             );
@@ -214,24 +211,23 @@ export function Step1PromptBuilder({
       </section>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+        <section className="lg:col-span-5 rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-semibold text-zinc-100">
+              <h2 className="text-base font-semibold text-ink">
                 1. Idea &amp; Setup
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-ink-3">
                 Topic, language, aspect, style, theme &amp; BGM mood — then copy the schema-locked
                 prompt for any external LLM.
               </p>
             </div>
-            <Wand2 className="h-5 w-5 text-amber-400 shrink-0" />
           </div>
 
           <div>
             <label
               htmlFor="prompt-language"
-              className="block text-xs font-medium text-zinc-300 mb-1"
+              className="block text-xs font-medium text-ink-2 mb-1"
             >
               Language
             </label>
@@ -244,14 +240,14 @@ export function Step1PromptBuilder({
                   language: e.target.value,
                 }))
               }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+              className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
             >
               <option value="en">English</option>
               <option value="hi">Hindi</option>
               <option value="roman_urdu">Roman Urdu</option>
             </select>
             {normalizePromptLanguage(config.language) === 'roman_urdu' ? (
-              <p className="mt-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-snug text-amber-200/90">
+              <p className="mt-1.5 rounded-lg border border-accent/25 bg-accent/10 px-2.5 py-1.5 text-[11px] leading-snug text-accent-ink/90">
                 Tip: In Step 3, use Gemini TTS or Offline Word-Ratio /
                 Tap-to-Sync (avoid Groq Whisper, which outputs Urdu/Devanagari
                 script).
@@ -260,16 +256,16 @@ export function Step1PromptBuilder({
           </div>
 
           {workflowMode === 'lyrical_tower' ? (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 text-xs text-zinc-300 space-y-2">
-              <p className="font-semibold text-amber-300">
+            <div className="rounded-xl border border-rule bg-paper/70 p-4 text-xs text-ink-2 space-y-2">
+              <p className="font-semibold text-accent-ink">
                 Lyrical Tower Formatter
               </p>
-              <p className="text-zinc-400">
+              <p className="text-ink-3">
                 Copies the lyric line-splitter prompt (2–5 words/row, preserves English/Hindi/Urdu/Roman scripts, keeps{' '}
-                <code className="text-zinc-200">[mm:ss.xx]</code> timestamps with a{' '}
-                <code className="text-zinc-200">+1.5s</code> split offset, and strips{' '}
-                <code className="text-zinc-200">[Verse]</code> /{' '}
-                <code className="text-zinc-200">[Chorus]</code> section headers).
+                <code className="text-ink-2">[mm:ss.xx]</code> timestamps with a{' '}
+                <code className="text-ink-2">+1.5s</code> split offset, and strips{' '}
+                <code className="text-ink-2">[Verse]</code> /{' '}
+                <code className="text-ink-2">[Chorus]</code> section headers).
               </p>
             </div>
           ) : (
@@ -277,7 +273,7 @@ export function Step1PromptBuilder({
               <div>
                 <label
                   htmlFor="prompt-topic"
-                  className="block text-xs font-medium text-zinc-300 mb-1"
+                  className="block text-xs font-medium text-ink-2 mb-1"
                 >
                   Topic / Video Idea
                 </label>
@@ -293,7 +289,7 @@ export function Step1PromptBuilder({
                       ? 'e.g., Optical illusions, tricky BODMAS emoji math & quick trivia'
                       : 'e.g., Why the 3 AM convenience store shift follows 5 strange rules'
                   }
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
                 />
               </div>
 
@@ -302,7 +298,7 @@ export function Step1PromptBuilder({
                   <div>
                     <label
                       htmlFor="prompt-length"
-                      className="block text-xs font-medium text-zinc-300 mb-1"
+                      className="block text-xs font-medium text-ink-2 mb-1"
                     >
                       Target Length
                     </label>
@@ -315,7 +311,7 @@ export function Step1PromptBuilder({
                           targetLength: e.target.value as TargetLength,
                         }))
                       }
-                      className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                     >
                       {TARGET_LENGTHS.map((len) => (
                         <option key={len} value={len}>
@@ -330,7 +326,7 @@ export function Step1PromptBuilder({
                   <div>
                     <label
                       htmlFor="puzzle-prompt-timer"
-                      className="block text-xs font-medium text-zinc-300 mb-1"
+                      className="block text-xs font-medium text-ink-2 mb-1"
                     >
                       Thinking Timer (sec)
                     </label>
@@ -345,14 +341,14 @@ export function Step1PromptBuilder({
                           Math.min(10, Math.max(3, Number(e.target.value) || 5)),
                         )
                       }
-                      className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="puzzle-prompt-reveal"
-                      className="block text-xs font-medium text-zinc-300 mb-1"
+                      className="block text-xs font-medium text-ink-2 mb-1"
                     >
                       Reveal Mode
                     </label>
@@ -364,7 +360,7 @@ export function Step1PromptBuilder({
                           e.target.value as 'show' | 'comment',
                         )
                       }
-                      className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                     >
                       <option value="show">Show Answer + Explain</option>
                       <option value="comment">Comment Your Answer</option>
@@ -377,7 +373,7 @@ export function Step1PromptBuilder({
                 <div>
                   <label
                     htmlFor="prompt-aspect"
-                    className="block text-xs font-medium text-zinc-300 mb-1"
+                    className="block text-xs font-medium text-ink-2 mb-1"
                   >
                     Aspect Ratio
                   </label>
@@ -391,7 +387,7 @@ export function Step1PromptBuilder({
                           .value as MasterPromptConfig['aspectRatio'],
                       }))
                     }
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   >
                     {ASPECT_RATIOS.map((ratio) => (
                       <option key={ratio} value={ratio}>
@@ -405,7 +401,7 @@ export function Step1PromptBuilder({
                   <div>
                     <label
                       htmlFor="prompt-style"
-                      className="block text-xs font-medium text-zinc-300 mb-1"
+                      className="block text-xs font-medium text-ink-2 mb-1"
                     >
                       Visual Style (8 Core + Legacy)
                     </label>
@@ -418,7 +414,7 @@ export function Step1PromptBuilder({
                           style: e.target.value as VisualStyle,
                         }))
                       }
-                      className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                     >
                       <optgroup label="8 Core OpenGen Styles">
                         {CORE_VISUAL_STYLES.map((style) => (
@@ -440,16 +436,16 @@ export function Step1PromptBuilder({
               </div>
 
               {workflowMode !== 'puzzle_master' && config.style === 'stick_figure' ? (
-                <div className="rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent p-3">
+                <div className="border border-accent/40 bg-accent/5 p-3">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-zinc-950">
+                    <span className="rounded-md bg-accent px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
                       Flagship Stickman
                     </span>
-                    <span className="text-[11px] text-amber-200/90">
+                    <span className="text-[11px] text-accent-ink/90">
                       12fps ink boil · expressive faces · fight / dodge / shrug / facepalm
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
+                  <p className="mt-1.5 text-[11px] leading-snug text-ink-3">
                     Adds role accessories (crown, glasses, tie, headband, cape, pointer stick,
                     horns) and defaults captions to Comic Burst for maximum scroll-stopping energy.
                   </p>
@@ -460,7 +456,7 @@ export function Step1PromptBuilder({
                 <div>
                   <label
                     htmlFor="horror-subformat"
-                    className="block text-xs font-medium text-zinc-300 mb-1"
+                    className="block text-xs font-medium text-ink-2 mb-1"
                   >
                     Horror Sub-Format
                   </label>
@@ -473,7 +469,7 @@ export function Step1PromptBuilder({
                         horrorFormat: e.target.value as ScriptFormat,
                       }))
                     }
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   >
                     {SCRIPT_FORMATS.map((fmt) => (
                       <option key={fmt} value={fmt}>
@@ -488,7 +484,7 @@ export function Step1PromptBuilder({
                 <div>
                   <label
                     htmlFor="prompt-theme"
-                    className="block text-xs font-medium text-zinc-300 mb-1"
+                    className="block text-xs font-medium text-ink-2 mb-1"
                   >
                     Caption Theme
                   </label>
@@ -501,7 +497,7 @@ export function Step1PromptBuilder({
                         theme: e.target.value as MasterPromptConfig['theme'],
                       }))
                     }
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   >
                     {THEMES.map((theme) => (
                       <option key={theme} value={theme}>
@@ -514,7 +510,7 @@ export function Step1PromptBuilder({
                 <div>
                   <label
                     htmlFor="prompt-bgm"
-                    className="block text-xs font-medium text-zinc-300 mb-1"
+                    className="block text-xs font-medium text-ink-2 mb-1"
                   >
                     BGM Mood
                   </label>
@@ -527,7 +523,7 @@ export function Step1PromptBuilder({
                         bgmMood: e.target.value as MasterPromptConfig['bgmMood'],
                       }))
                     }
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   >
                     {BGM_MOODS.map((mood) => (
                       <option key={mood} value={mood}>
@@ -540,22 +536,20 @@ export function Step1PromptBuilder({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-zinc-800">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-rule">
             <button
               type="button"
               onClick={onLoadDemoProject}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-orange-400 transition-colors sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-sm border border-accent bg-accent px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-accent-ink sm:w-auto"
             >
-              <Zap className="h-4 w-4" />
               Load Instant Demo Project
             </button>
 
             <button
               type="button"
               onClick={onLoadSample}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-medium text-accent-ink hover:bg-accent/20 transition-colors"
             >
-              <Sparkles className="h-3.5 w-3.5" />
               3-Scene Sample
             </button>
 
@@ -564,7 +558,6 @@ export function Step1PromptBuilder({
               onClick={onLoadActingSample}
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition-colors"
             >
-              <Sparkles className="h-3.5 w-3.5" />
               4-Scene Acting Sample
             </button>
 
@@ -573,19 +566,18 @@ export function Step1PromptBuilder({
               onClick={onLoadStickmanSample}
               className="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/50 bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-200 hover:bg-orange-500/25 transition-colors"
             >
-              <Sparkles className="h-3.5 w-3.5" />
               Load Stickman Demo
             </button>
           </div>
         </section>
 
-        <section className="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col">
+        <section className="lg:col-span-7 rounded-2xl border border-rule bg-paper-2/60 p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="text-sm font-semibold text-zinc-100">
+              <h3 className="text-sm font-semibold text-ink">
                 Generated Prompt ({WORKFLOW_TABS.find((t) => t.id === workflowMode)?.label})
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-ink-3">
                 {workflowMode === 'director_chat'
                   ? 'Multi-turn IDEAS brainstorm -> Beat outline -> Schema-locked Part JSON.'
                   : workflowMode === 'puzzle_master'
@@ -599,7 +591,7 @@ export function Step1PromptBuilder({
             <button
               type="button"
               onClick={handleCopyPrompt}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-ink transition-colors shrink-0"
             >
               {copied ? (
                 <>
@@ -615,7 +607,7 @@ export function Step1PromptBuilder({
             </button>
           </div>
 
-          <pre className="flex-1 overflow-auto rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-xs leading-relaxed text-zinc-300 font-mono whitespace-pre-wrap max-h-[540px]">
+          <pre className="flex-1 overflow-auto rounded-xl border border-rule bg-paper p-4 text-xs leading-relaxed text-ink-2 font-mono whitespace-pre-wrap max-h-[540px]">
             {generatedPrompt}
           </pre>
         </section>
@@ -624,7 +616,6 @@ export function Step1PromptBuilder({
       <StepActionBar
         onNext={onProceedToStep2}
         nextLabel="Next Step: Script & Scenes"
-        nextIcon={<Wand2 className="h-4 w-4" />}
         autoSavedAt={autoSavedAt}
         hint="Copy the prompt to your LLM, or load the instant demo to skip setup."
       />
