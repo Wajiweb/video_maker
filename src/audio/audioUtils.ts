@@ -154,6 +154,39 @@ export function trimDeadAir(
   return createAudioBufferFromChannels(channels, buffer.sampleRate);
 }
 
+/**
+ * Per-window RMS amplitude across every channel. Window `i` starts at
+ * `i * windowSamples` and the final window may be shorter than the rest.
+ */
+export function computeRmsWindows(
+  buffer: AudioBufferLike,
+  windowSamples: number,
+): Float32Array {
+  const step = Math.max(1, Math.floor(windowSamples));
+  const { length, numberOfChannels } = buffer;
+  const channels: Float32Array[] = [];
+  for (let ch = 0; ch < numberOfChannels; ch += 1) {
+    channels.push(buffer.getChannelData(ch));
+  }
+
+  const windowCount = Math.ceil(length / step);
+  const rms = new Float32Array(windowCount);
+  for (let w = 0; w < windowCount; w += 1) {
+    const start = w * step;
+    const end = Math.min(length, start + step);
+    const count = (end - start) * numberOfChannels;
+    let sumSq = 0;
+    for (let i = start; i < end; i += 1) {
+      for (let ch = 0; ch < numberOfChannels; ch += 1) {
+        const sample = channels[ch][i];
+        sumSq += sample * sample;
+      }
+    }
+    rms[w] = count > 0 ? Math.sqrt(sumSq / count) : 0;
+  }
+  return rms;
+}
+
 export function mixAudioBufferToMono(buffer: AudioBufferLike): Float32Array {
   const { numberOfChannels, length } = buffer;
   const mono = new Float32Array(length);

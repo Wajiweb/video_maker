@@ -5,6 +5,8 @@ export type VisemeId =
   | 'round_ou'
   | 'wide_a'
   | 'spread_ei'
+  | 'dental_fv'
+  | 'alveolar_tdnl'
   | 'rest';
 
 export interface ActiveSpeechState {
@@ -131,7 +133,62 @@ export function evalCameraTrauma(
 }
 
 /**
- * Maps a spoken word + intra-word progress [0..1] to one of 5 deterministic visemes.
+ * Digraph clusters override the single-letter mapping so `sh`, `th`, `oo` and
+ * friends land on the mouth shape they are actually spoken with.
+ */
+const GRAPHEME_CLUSTERS: ReadonlyArray<readonly [string, VisemeId]> = [
+  ['sh', 'alveolar_tdnl'],
+  ['ch', 'alveolar_tdnl'],
+  ['ng', 'alveolar_tdnl'],
+  ['th', 'dental_fv'],
+  ['ph', 'dental_fv'],
+  ['wh', 'round_ou'],
+  ['oo', 'round_ou'],
+  ['ou', 'round_ou'],
+  ['ee', 'spread_ei'],
+  ['ea', 'spread_ei'],
+  ['ai', 'wide_a'],
+];
+
+function classifyLetter(letter: string): VisemeId {
+  if ('mbp'.includes(letter)) return 'closed_mbp';
+  if ('ouw'.includes(letter)) return 'round_ou';
+  if (letter === 'a') return 'wide_a';
+  if ('eiy'.includes(letter)) return 'spread_ei';
+  if ('fv'.includes(letter)) return 'dental_fv';
+  if ('tdnl'.includes(letter)) return 'alveolar_tdnl';
+
+  // Devanagari fallback
+  if ('मबप'.includes(letter)) return 'closed_mbp';
+  if ('उऊओऔ'.includes(letter)) return 'round_ou';
+  if ('अआ'.includes(letter)) return 'wide_a';
+  if ('इईएऐ'.includes(letter)) return 'spread_ei';
+  if ('फव'.includes(letter)) return 'dental_fv';
+  if ('तदनल'.includes(letter)) return 'alveolar_tdnl';
+
+  return 'rest';
+}
+
+function buildLetterVisemes(letters: string): VisemeId[] {
+  const visemes = letters.split('').map(classifyLetter);
+  for (const [cluster, viseme] of GRAPHEME_CLUSTERS) {
+    let from = 0;
+    for (;;) {
+      const at = letters.indexOf(cluster, from);
+      if (at < 0) break;
+      for (let i = at; i < at + cluster.length; i += 1) {
+        visemes[i] = viseme;
+      }
+      from = at + 1;
+    }
+  }
+  return visemes;
+}
+
+/**
+ * Maps a spoken word + intra-word progress [0..1] to one of 7 deterministic
+ * visemes. The letter index rule is unchanged; only the per-letter mapping
+ * gained grapheme clusters.
  */
 export function classifyWordViseme(
   word: string,
@@ -146,21 +203,7 @@ export function classifyWordViseme(
 
   const p = clampVal(intraWordProgress, 0, 0.9999);
   const idx = Math.min(letters.length - 1, Math.floor(p * letters.length));
-  const ch = letters[idx];
-
-  if (ch === 'm' || ch === 'b' || ch === 'p') {
-    return 'closed_mbp';
-  }
-  if (ch === 'o' || ch === 'u' || ch === 'w') {
-    return 'round_ou';
-  }
-  if (ch === 'a') {
-    return 'wide_a';
-  }
-  if (ch === 'e' || ch === 'i' || ch === 'y') {
-    return 'spread_ei';
-  }
-  return 'rest';
+  return buildLetterVisemes(letters)[idx];
 }
 
 /**

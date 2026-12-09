@@ -170,6 +170,13 @@ function executeWorkerMp4Export(params: {
   if (payload.packedBands) {
     transferList.push(payload.packedBands.buffer as ArrayBuffer);
   }
+  // Copy before transfer so the preview keeps reading the same envelope.
+  const voiceEnvelopeCopy = payload.voiceEnvelope
+    ? payload.voiceEnvelope.slice()
+    : undefined;
+  if (voiceEnvelopeCopy) {
+    transferList.push(voiceEnvelopeCopy.buffer as ArrayBuffer);
+  }
 
   const worker = new Worker(new URL('./exportWorker.ts', import.meta.url), {
     type: 'module',
@@ -247,6 +254,7 @@ function executeWorkerMp4Export(params: {
             ...payload,
             audioChunks,
             fileHandle,
+            voiceEnvelope: voiceEnvelopeCopy,
           },
         },
         transferList,
@@ -287,6 +295,8 @@ export async function startMp4Export(params: {
   captionPosition?: CaptionPosition;
   captionScale?: number;
   showProgressBar?: boolean;
+  voiceEnvelope?: Float32Array;
+  voiceEnvelopeRateHz?: number;
   mixedAudioBuffer: AudioBuffer;
   visualAssets: Record<number, SceneVisualAsset>;
   fileHandle: FileHandleLike | null;
@@ -312,6 +322,8 @@ export async function startMp4Export(params: {
     captionPosition,
     captionScale,
     showProgressBar,
+    voiceEnvelope,
+    voiceEnvelopeRateHz,
     mixedAudioBuffer,
     visualAssets,
     fileHandle,
@@ -367,6 +379,8 @@ export async function startMp4Export(params: {
       captionPosition,
       captionScale,
       showProgressBar,
+      voiceEnvelope,
+      voiceEnvelopeRateHz,
       durationSec,
       scenes,
       sceneImages: clonedSceneImages,

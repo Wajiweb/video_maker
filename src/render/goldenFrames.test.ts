@@ -154,7 +154,19 @@ function buildScenes(script: MasterScript): SyncedScene[] {
   return alignOfflineWordRatio(script.scenes, script.scenes.length * 4);
 }
 
+const ENVELOPE_RATE_HZ = 60;
+
+function buildEnvelope(totalSec: number): Float32Array {
+  const length = Math.max(2, Math.ceil(totalSec * ENVELOPE_RATE_HZ));
+  const data = new Float32Array(length);
+  for (let i = 0; i < length; i += 1) {
+    data[i] = 0.5 + 0.5 * Math.sin((i / ENVELOPE_RATE_HZ) * 7.3);
+  }
+  return data;
+}
+
 function buildOptions(script: MasterScript, scenes: SyncedScene[], theme: Theme): RenderFrameOptions {
+  const totalSec = scenes.length > 0 ? scenes[scenes.length - 1].endSec : 1;
   return {
     width: 1080,
     height: 1920,
@@ -172,6 +184,8 @@ function buildOptions(script: MasterScript, scenes: SyncedScene[], theme: Theme)
     captionPosition: 'bottom',
     captionScale: 1,
     showProgressBar: true,
+    voiceEnvelope: buildEnvelope(totalSec),
+    voiceEnvelopeRateHz: ENVELOPE_RATE_HZ,
   };
 }
 
@@ -254,6 +268,27 @@ describe('renderFrame determinism contract', () => {
         expect(reverse.reverse(), `${fixture.name}/${theme} order`).toEqual(forward);
       }
     }
+  });
+
+  it('closes the mouth when the voice envelope is silent inside a word window', () => {
+    const fixture = FIXTURES[0];
+    const base = buildOptions(fixture.script, fixture.scenes, 'dark_gold');
+    const word = fixture.scenes[0].words[0];
+    const timeSec = (word.startSec + word.endSec) / 2;
+    const length = Math.ceil(fixture.totalSec * ENVELOPE_RATE_HZ) + 2;
+
+    const loud = renderAt(createRecorder(), timeSec, {
+      ...base,
+      voiceEnvelope: new Float32Array(length).fill(1),
+      voiceEnvelopeRateHz: ENVELOPE_RATE_HZ,
+    });
+    const silent = renderAt(createRecorder(), timeSec, {
+      ...base,
+      voiceEnvelope: new Float32Array(length),
+      voiceEnvelopeRateHz: ENVELOPE_RATE_HZ,
+    });
+
+    expect(loud).not.toEqual(silent);
   });
 
   it('touches no canvas API outside the known stub surface', () => {

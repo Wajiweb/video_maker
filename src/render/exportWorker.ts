@@ -82,6 +82,8 @@ export interface ExportWorkerStartPayload {
   lyricProject?: LyricProject;
   packedBands?: Float32Array;
   bandCount?: number;
+  voiceEnvelope?: Float32Array;
+  voiceEnvelopeRateHz?: number;
   audioPcm?: Float32Array[];
   sampleRate?: number;
   audioChunks: PlanarPcmChunk[];
@@ -306,6 +308,8 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
           captionPosition: payload.captionPosition,
           captionScale: payload.captionScale,
           showProgressBar: payload.showProgressBar,
+          voiceEnvelope: payload.voiceEnvelope,
+          voiceEnvelopeRateHz: payload.voiceEnvelopeRateHz,
         });
       }
 

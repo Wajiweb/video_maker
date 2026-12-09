@@ -11,6 +11,7 @@ import { resolveStickmanAccessory } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import { resolveBeatTime, resolveWordAnchoredTime } from './beatTiming';
 import { getStyleSpeechBubbleFont } from './fonts';
+import { evalMouthShape, type MouthEnvelope } from './lipSync';
 import {
   evalAnticipation,
   evalBallisticArc,
@@ -21,7 +22,6 @@ import {
   evalMomentumLean,
   evalSquashStretch,
   evalTumble,
-  getActiveSpeechState,
   type FootPlantState,
   type VisemeId,
 } from './motionPhysics';
@@ -78,6 +78,8 @@ export interface DrawCharactersOptions {
   actingMode: ActingMode;
   characterSeed: number;
   cast?: Record<string, CastMember>;
+  /** Loudness envelope of the voiceover; absent keeps word-timing-only mouths. */
+  voiceEnvelope?: MouthEnvelope | null;
 }
 
 /**
@@ -690,6 +692,7 @@ function drawMouthByViseme(
   isSpeaking: boolean,
   timeSec: number,
   strokeColor = '#09090b',
+  openness = 1,
 ): void {
   ctx.save();
   ctx.strokeStyle = strokeColor;
@@ -698,6 +701,7 @@ function drawMouthByViseme(
 
   if (isSpeaking) {
     const v = viseme ?? (Math.sin(timeSec * 22) > 0 ? 'wide_a' : 'closed_mbp');
+    const openScale = 0.35 + 0.65 * clamp01(openness);
     if (v === 'closed_mbp') {
       ctx.beginPath();
       ctx.moveTo(-10 * charScale, mouthY);
@@ -705,24 +709,45 @@ function drawMouthByViseme(
       ctx.stroke();
     } else if (v === 'round_ou') {
       ctx.beginPath();
-      ctx.ellipse(0, mouthY + 1 * charScale, 6.5 * charScale, 8 * charScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, mouthY + 1 * charScale, 6.5 * charScale, 8 * charScale * openScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (v === 'wide_a') {
       ctx.beginPath();
-      ctx.ellipse(0, mouthY + 1 * charScale, 10.5 * charScale, 10 * charScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, mouthY + 1 * charScale, 10.5 * charScale, 10 * charScale * openScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (v === 'spread_ei') {
       ctx.beginPath();
-      ctx.ellipse(0, mouthY, 12.5 * charScale, 5.5 * charScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, mouthY, 12.5 * charScale, 5.5 * charScale * openScale, 0, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.stroke();
+    } else if (v === 'dental_fv') {
+      // Upper teeth resting on the lower lip
+      ctx.beginPath();
+      ctx.ellipse(0, mouthY, 10 * charScale, 4.5 * charScale * openScale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-10 * charScale, mouthY - 1.2 * charScale * openScale);
+      ctx.lineTo(10 * charScale, mouthY - 1.2 * charScale * openScale);
+      ctx.stroke();
+    } else if (v === 'alveolar_tdnl') {
+      // Slightly open mouth with the tongue tip visible
+      ctx.beginPath();
+      ctx.ellipse(0, mouthY + 1 * charScale, 8.5 * charScale, 6.5 * charScale * openScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, mouthY + (1 + 3 * openScale) * charScale, 5 * charScale, 2.6 * charScale * openScale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#f472b6';
+      ctx.fill();
     } else {
       ctx.beginPath();
       ctx.moveTo(-9 * charScale, mouthY);
-      ctx.quadraticCurveTo(0, mouthY + 4 * charScale, 9 * charScale, mouthY);
+      ctx.quadraticCurveTo(0, mouthY + 4 * charScale * openScale, 9 * charScale, mouthY);
       ctx.stroke();
     }
     ctx.restore();
@@ -767,6 +792,7 @@ function drawCharacterSingle(
   gazeXNorm: number,
   slotIndex: number,
   motion?: CharacterMotionState,
+  openness = 1,
 ): void {
   const outlineW = style === 'comic' ? 5 * charScale : 2.5 * charScale;
   const outlineColor = '#09090b';
@@ -1139,7 +1165,7 @@ function drawCharacterSingle(
     ctx.fillRect(headRadius * 0.95, headY - 10 * charScale, 10 * charScale, 24 * charScale);
   }
 
-  // 7. 5-Viseme Speech-Synced Mouth (local to head origin)
+  // 7. Viseme speech-synced mouth (local to head origin)
   drawMouthByViseme(
     ctx,
     viseme,
@@ -1148,6 +1174,8 @@ function drawCharacterSingle(
     charScale,
     isSpeaking,
     timeSec,
+    '#09090b',
+    openness,
   );
 
   // 8. Action particle cues (tears for cry, sparkles for celebrate)
@@ -1257,6 +1285,7 @@ function drawRoughStickFigure(
   slotIndex: number,
   seed: number,
   motion?: CharacterMotionState,
+  openness = 1,
 ): void {
   const gen = createRoughGenerator(seed);
   const isChalk = style === 'chalkboard';
@@ -1400,6 +1429,7 @@ function drawRoughStickFigure(
     isSpeaking,
     timeSec,
     stroke,
+    openness,
   );
 
   // Animated callout glyph for explainer actions
@@ -1453,6 +1483,7 @@ function drawStickmanFigure(
   slotIndex: number,
   seed: number,
   motion?: CharacterMotionState,
+  openness = 1,
 ): void {
   const act = char.action;
   const isRun = act === 'run';
@@ -1880,6 +1911,7 @@ function drawStickmanFigure(
       true,
       timeSec,
       ink,
+      openness,
     );
     ctx.restore();
   } else {
@@ -2124,6 +2156,7 @@ export function drawProceduralCharacters(
     actingMode,
     characterSeed,
     cast,
+    voiceEnvelope = null,
   } = opts;
 
   const characters = resolveSceneCharacters(scene, actingMode, cast);
@@ -2131,8 +2164,7 @@ export function drawProceduralCharacters(
     return;
   }
 
-  const speech = getActiveSpeechState(scene.words, timeSec);
-  const viseme = speech?.viseme ?? null;
+  const mouth = evalMouthShape(timeSec, scene.words, voiceEnvelope);
   const stickmanScaleBoost = style === 'stick_figure' ? 1.28 : 1;
   const charScale =
     scale * (characters.length > 1 ? 0.92 : 1.05) * stickmanScaleBoost;
@@ -2171,6 +2203,14 @@ export function drawProceduralCharacters(
     const effectiveBubble =
       char.speechBubble ?? (idx === 1 ? scene.bubble2 ?? null : null);
 
+    const characterSpeaks = char.speechBubble
+      ? true
+      : scene.bubble2
+        ? idx === 1
+        : idx === 0;
+    const speaksNow = characterSpeaks && isSpeaking && mouth.isSpeaking;
+    const viseme = speaksNow ? mouth.viseme : null;
+
     const motion = buildCharacterMotion({
       char,
       scene,
@@ -2191,12 +2231,13 @@ export function drawProceduralCharacters(
         charScale,
         theme,
         timeSec,
-        idx === 0 && isSpeaking,
-        idx === 0 ? viseme : null,
+        speaksNow,
+        viseme,
         facingDir,
         idx,
         charSeed,
         motion,
+        mouth.openness,
       );
       return;
     }
@@ -2219,12 +2260,13 @@ export function drawProceduralCharacters(
         style,
         timeSec,
         inkProgress,
-        idx === 0 && isSpeaking,
-        idx === 0 ? viseme : null,
+        speaksNow,
+        viseme,
         facingDir,
         idx,
         charSeed,
         motion,
+        mouth.openness,
       );
       return;
     }
@@ -2239,12 +2281,13 @@ export function drawProceduralCharacters(
       style,
       timeSec,
       localTimeSec ?? 0.5,
-      idx === 0 && isSpeaking,
-      idx === 0 ? viseme : null,
+      speaksNow,
+      viseme,
       facingDir,
       gazeXNorm,
       idx,
       motion,
+      mouth.openness,
     );
 
     if (effectiveBubble) {

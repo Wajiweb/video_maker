@@ -30,6 +30,7 @@ import {
 } from './proceduralCharacters';
 import directorRaw from './director.ts?raw';
 import beatTimingRaw from './beatTiming.ts?raw';
+import lipSyncRaw from './lipSync.ts?raw';
 import motionPhysicsRaw from './motionPhysics.ts?raw';
 import proceduralCharactersRaw from './proceduralCharacters.ts?raw';
 import proceduralWorldRaw from './proceduralWorld.ts?raw';
@@ -364,6 +365,7 @@ describe('10-Mode Prompt Library & Mythology/Cast Extensions', () => {
 
     const modules: Array<[string, string]> = [
       ['beatTiming.ts', beatTimingRaw],
+      ['lipSync.ts', lipSyncRaw],
       ['director.ts', directorRaw],
       ['motionPhysics.ts', motionPhysicsRaw],
       ['proceduralCharacters.ts', proceduralCharactersRaw],

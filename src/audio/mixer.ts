@@ -1,6 +1,7 @@
 import { resolveBeatTime } from '../render/director';
 import type { BgmMood } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
+import { computeRmsWindows } from './audioUtils';
 import {
   loadOptionalBgmBuffer,
   playSfxWithFallback,
@@ -52,28 +53,15 @@ function computeSpeechEnvelope(
   windowSec = 0.05,
   threshold = 0.018,
 ): Array<{ timeSec: number; isSpeaking: boolean }> {
-  const { sampleRate, numberOfChannels, length } = voiceBuffer;
+  const { sampleRate } = voiceBuffer;
   const windowSamples = Math.max(1, Math.floor(sampleRate * windowSec));
-  const channels: Float32Array[] = [];
-  for (let ch = 0; ch < numberOfChannels; ch += 1) {
-    channels.push(voiceBuffer.getChannelData(ch));
-  }
+  const rms = computeRmsWindows(voiceBuffer, windowSamples);
 
   const envelope: Array<{ timeSec: number; isSpeaking: boolean }> = [];
-  for (let start = 0; start < length; start += windowSamples) {
-    const end = Math.min(length, start + windowSamples);
-    let sumSq = 0;
-    const count = (end - start) * numberOfChannels;
-    for (let i = start; i < end; i += 1) {
-      for (let ch = 0; ch < numberOfChannels; ch += 1) {
-        const s = channels[ch][i];
-        sumSq += s * s;
-      }
-    }
-    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+  for (let i = 0; i < rms.length; i += 1) {
     envelope.push({
-      timeSec: start / sampleRate,
-      isSpeaking: rms >= threshold,
+      timeSec: (i * windowSamples) / sampleRate,
+      isSpeaking: rms[i] >= threshold,
     });
   }
 

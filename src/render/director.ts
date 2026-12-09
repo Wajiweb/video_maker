@@ -12,6 +12,7 @@ import type { SyncedScene, TimedWord } from '../types/timeline';
 import { resolveBeatTime, type BeatTimingInput } from './beatTiming';
 import { getPuzzleTextFont, getStyleHeadingFont } from './fonts';
 import { drawStyledCaptions } from './captionRenderer';
+import type { MouthEnvelope } from './lipSync';
 import {
   classifyWordViseme,
   evalCameraTrauma,
@@ -98,6 +99,9 @@ export interface RenderFrameOptions {
   captionPosition?: CaptionPosition;
   captionScale?: number;
   showProgressBar?: boolean;
+  /** Loudness envelope of the voiceover (one value per `voiceEnvelopeRateHz`). */
+  voiceEnvelope?: Float32Array;
+  voiceEnvelopeRateHz?: number;
 }
 
 export function computeTotalExportDurationSec(
@@ -486,6 +490,7 @@ function drawSceneVisualLayer(
   characterSeed: number,
   cameraMode: CameraMode,
   cast?: Record<string, CastMember>,
+  voiceEnvelope?: MouthEnvelope | null,
 ): void {
   if (visualMode !== 'procedural' && bitmap) {
     drawCoverImage(
@@ -546,6 +551,7 @@ function drawSceneVisualLayer(
     actingMode,
     characterSeed,
     cast,
+    voiceEnvelope: voiceEnvelope ?? null,
   });
   ctx.restore();
 
@@ -1846,9 +1852,15 @@ export function renderFrame(
     captionPosition = 'bottom',
     captionScale = 1,
     showProgressBar = true,
+    voiceEnvelope = null,
+    voiceEnvelopeRateHz = 60,
   } = options;
   const palette = THEME_PALETTES[theme];
   const scale = Math.min(width, height) / 1080;
+  const mouthEnvelope: MouthEnvelope | null =
+    voiceEnvelope && voiceEnvelope.length > 0
+      ? { data: voiceEnvelope, rateHz: voiceEnvelopeRateHz }
+      : null;
 
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = palette.bg;
@@ -1928,6 +1940,7 @@ export function renderFrame(
         characterSeed,
         cameraMode,
         cast,
+        mouthEnvelope,
       );
     }
     ctx.save();
@@ -1949,6 +1962,7 @@ export function renderFrame(
       characterSeed,
       cameraMode,
       cast,
+      mouthEnvelope,
     );
     ctx.restore();
   } else if (transitionProgress < 1 && scene.transition === 'whip_pan') {
@@ -1973,6 +1987,7 @@ export function renderFrame(
         characterSeed,
         cameraMode,
         cast,
+        mouthEnvelope,
       );
       ctx.restore();
     }
@@ -1995,6 +2010,7 @@ export function renderFrame(
       characterSeed,
       cameraMode,
       cast,
+      mouthEnvelope,
     );
     ctx.restore();
     drawWhipPanMotionStreaks(ctx, width, height, transitionProgress, scale);
@@ -2016,6 +2032,7 @@ export function renderFrame(
       characterSeed,
       cameraMode,
       cast,
+      mouthEnvelope,
     );
 
     if (transitionProgress < 1 && scene.transition === 'flash_cut') {

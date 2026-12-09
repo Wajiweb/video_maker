@@ -26,6 +26,10 @@ import {
 import { decodeAudioFile } from '../audio/audioUtils';
 import { mixProjectAudio } from '../audio/mixer';
 import {
+  computeVoiceEnvelope,
+  type VoiceEnvelope,
+} from '../audio/voiceEnvelope';
+import {
   computeTotalExportDurationSec,
   getCanvasDimensions,
   renderFrame,
@@ -212,6 +216,26 @@ export function Step4PreviewAndExport({
     return map;
   }, [visualAssets]);
 
+  // Loudness envelope that drives lip-sync openness; preview and export share it.
+  const [voiceEnvelope, setVoiceEnvelope] = useState<VoiceEnvelope | null>(null);
+  useEffect(() => {
+    if (!voiceBuffer) {
+      setVoiceEnvelope(null);
+      return;
+    }
+    try {
+      setVoiceEnvelope(computeVoiceEnvelope(voiceBuffer));
+    } catch (err) {
+      setVoiceEnvelope(null);
+      toast.error(
+        'Lip sync unavailable',
+        err instanceof Error
+          ? err.message
+          : 'Unable to compute the voice loudness envelope.',
+      );
+    }
+  }, [toast, voiceBuffer]);
+
   const renderPropsRef = useRef({
     script,
     syncedScenes,
@@ -222,6 +246,7 @@ export function Step4PreviewAndExport({
     cameraMode,
     endScreen,
     captionSettings,
+    voiceEnvelope,
   });
   renderPropsRef.current = {
     script,
@@ -233,6 +258,7 @@ export function Step4PreviewAndExport({
     cameraMode,
     endScreen,
     captionSettings,
+    voiceEnvelope,
   };
 
   useEffect(() => {
@@ -271,6 +297,8 @@ export function Step4PreviewAndExport({
         captionStyle: latest.captionSettings.style,
         captionPosition: latest.captionSettings.position,
         captionScale: latest.captionSettings.scale,
+        voiceEnvelope: latest.voiceEnvelope?.data,
+        voiceEnvelopeRateHz: latest.voiceEnvelope?.rateHz,
       });
     },
     [toast],
@@ -756,6 +784,8 @@ export function Step4PreviewAndExport({
         captionStyle: captionSettings.style,
         captionPosition: captionSettings.position,
         captionScale: captionSettings.scale,
+        voiceEnvelope: voiceEnvelope?.data,
+        voiceEnvelopeRateHz: voiceEnvelope?.rateHz,
         mixedAudioBuffer: mixToUse,
         visualAssets,
         fileHandle,
