@@ -49,6 +49,8 @@ Consequently three things are always true:
 │  React UI (src/App.tsx + src/components/*)                                      │
 │    ├── localStorage  opengen_byok_settings_v1   ← API keys (never leaves device  │
 │    │                                               except as request headers)     │
+│    ├── localStorage  opengen_project_draft_v1   ← wizard step, script, sync state,│
+│    │                                               caption + audio-mix settings    │
 │    ├── IndexedDB     zedking_visual_cache_v1     ← generated scene images         │
 │    ├── IndexedDB     zedking_audio_pack_v1       ← uploaded BGM / SFX slots       │
 │    │                                                                             │
@@ -96,7 +98,7 @@ where the invariant lives and how to check it.
 | 4 | **Procedural zero-DOM rendering.** `renderFrame`, `renderPuzzleFrame`, `renderLyricFrame`, the procedural character/world layers and `exportWorker` reference no `window`, `document`, `HTMLElement` or `SVGElement`. | All of `src/render/*` **except** the two intentional main-thread bridges in §1.6 | `grep -rn "window\.\|document\.\|HTMLElement\|SVGElement" src/render/*.ts \| grep -v test` → only `fonts.ts`, `exporter.ts` |
 | 5 | **Zod-first schemas.** Every persisted/parsed structure is a Zod schema; types are `z.infer` results, not hand-written duplicates. | `src/types/script.ts`, `puzzle.ts`, `lyric.ts` | Types are declared as `z.infer<typeof …Schema>` |
 | 6 | **Closed-form analytical physics.** No numeric integration, no frame-to-frame accumulator, no `Math.random()`. Springs, squash, trauma and visemes are pure functions of time. | `src/render/motionPhysics.ts` | `grep -n "random" src/render/*.ts` → no hits |
-| 7 | **Browser-local persistence.** API keys **only** in `localStorage`; binary assets in `IndexedDB`. Nothing is written server-side. | `src/store/settings.ts`, `src/visuals/imageCache.ts`, `src/audio/audioPack.ts` | Only two `indexedDB.open` sites and one `localStorage` key exist |
+| 7 | **Browser-local persistence.** API keys **only** in `localStorage`; binary assets in `IndexedDB`. Nothing is written server-side. | `src/store/settings.ts`, `src/visuals/imageCache.ts`, `src/audio/audioPack.ts` | Only two `indexedDB.open` sites and two `localStorage` keys exist (plus read-only legacy fallbacks) |
 | 8 | **Stateless allowlisted proxy.** `POST` only, `https:` only, hostname ∈ `{api.groq.com, generativelanguage.googleapis.com, api.cloudflare.com}`, credentials forwarded per-request. | `functions/api/proxyCore.ts` | `ALLOWED_PROXY_HOSTS` |
 | 9 | **Errors surface as toasts, never swallowed.** WebCodecs, `AudioContext`, IndexedDB and proxy failures reach `ToastProvider` with an actionable message. | `src/components/ToastProvider.tsx` + every `catch` that calls `toast.error` | Any `catch {}` should be a *documented* last-resort fallback (e.g. optional MP3 missing → synth) |
 | 10 | **No build-time secrets.** `dist/` is fully static; the function has no bindings, no KV, no D1. | `wrangler.jsonc`, `public/_routes.json` | `wrangler.jsonc` declares only `pages_build_output_dir` |
@@ -282,9 +284,14 @@ All type aliases in these files are `z.infer` results; do not hand-write paralle
 | File | Responsibility |
 |------|----------------|
 | `aligner.ts` (510 lines) | Three alignment modes + one shared primitive. `alignOfflineWordRatio` — offline, punctuation-weighted word-ratio distribution (Mode 2). `buildTapSyncedTimeline` — space-bar taps → monotonic scene windows with words interpolated inside each (Mode 3). `alignTranscriptWordsToScenes` — monotonic fuzzy match of Whisper words to script tokens (inflection/stem tolerant), with `distributeWordsInWindow` filling gaps. `alignWithGroqWhisper` (Mode 1) — encodes to 16 kHz mono WAV, POSTs to `/api/proxy` with `x-target-url: https://api.groq.com/openai/v1/audio/transcriptions`, `model: whisper-large-v3-turbo`. Missing key and empty-word responses throw actionable messages. |
-| `mixer.ts` (608 lines) | The `OfflineAudioContext` mix. `computeSpeechEnvelope` (50 ms RMS windows, threshold 0.018) drives BGM ducking; `inferSceneAutoSfx` turns scene `sfx`/`characters[].action`/`on` anchors into timed events under `MIN_SFX_SPACING_SEC = 0.35`, `MAX_SFX_PER_SCENE = 3`, `SFX_PERCEPTUAL_LEAD_SEC = 0.04`. Voice → normalizer → limiter; BGM → duck gain (fade to 0.001 by the end) → limiter; SFX bus gain is mapped into the 0.60–0.75 band and per-event ducked by −3 dB near speech. `mixProjectAudio` (bgm 0.24 / sfx 0.65) and `mixPuzzleAudio` (bgm 0.20 with voice, 0.28 without; sfx 0.72). |
-| `sfxSynth.ts` (1414 lines) | Deterministic procedural foley + ambient BGM. `synthesizeSfx` renders every non-`none` cue (whoosh/swoosh/whip, deep_boom/impact/explosion, pop/click/tick/ding/chime/coin/bell/temple_bell/gong, success/levelup/reveal, riser/heartbeat/sting/scream/glitch/laser/zap/thunder/roar, conch/damru/om/flute, applause, …) into a cached `Float32Array`, soft-clipped with `Math.tanh` and peak-normalized. `triggerSceneSfx` schedules any cue on an arbitrary Web Audio graph; `scheduleProceduralBgm` builds looped mood beds. Seeded hashing (`hashString`) keeps output identical across runs. |
-| `audioPack.ts` (667 lines) | The 3-tier resolver (§4.7). `AUDIO_PACK_SLOTS` = 8 descriptors (3 BGM + 5 SFX) with exact `filename`s. `resolveSlotAudio` caches hits in `resolvedCache` and de-dupes concurrent loads via `inflightLoads`. IndexedDB `zedking_audio_pack_v1` / store `slots`; MIME/extension validation on upload; `getAudioPackStatus`, `saveCustomAudioSlot`, `clearCustomAudioSlot`, `previewAudioSlot`, `invalidateAudioPackSlotCache`, `clearAudioPackCache`. |
+| `mixer.ts` (650 lines) | The `OfflineAudioContext` mix. `computeSpeechEnvelope` (50 ms RMS windows, threshold 0.018) drives ducking for both music and ambience through one shared `scheduleDuckedGain` helper; `inferSceneAutoSfx` turns scene `sfx`/`characters[].action`/`on` anchors into timed events under `MIN_SFX_SPACING_SEC = 0.35`, `MAX_SFX_PER_SCENE = 3`, `SFX_PERCEPTUAL_LEAD_SEC = 0.04`. Four buses into one limiter: voice → normalizer; BGM → duck gain (`0.26` during speech, fade to 0.001 by the end); SFX → gain mapped into the 0.60–0.75 band, per-event ducked −3 dB near speech; ambience → `AMBIENCE_BUS_GAIN = 0.6` with `AMBIENCE_SPEECH_DUCK_FACTOR = 0.4`. `mixProjectAudio` (bgm 0.24 / sfx 0.65 / ambience `auto` 0.35) and `mixPuzzleAudio` (bgm 0.20 with voice, 0.28 without; sfx 0.72, no ambience bus). |
+| `sfxSynth.ts` (1296 lines) | Deterministic procedural foley. `synthesizeSfx` renders every non-`none` cue (whoosh/swoosh/whip, deep_boom/impact/explosion, pop/click/tick/ding/chime/coin/bell/temple_bell/gong, success/levelup/reveal, riser/heartbeat/sting/scream/glitch/laser/zap/thunder/roar, conch/damru/om/flute, applause, …) into a cached `Float32Array`, soft-clipped with `Math.tanh` and peak-normalized. `triggerSceneSfx` schedules any cue on an arbitrary Web Audio graph. Re-exports `scheduleProceduralBgm` / `scheduleProceduralAmbience` so the mixer keeps one import surface. |
+| `bgmSynth.ts` (497 lines) | Bar/beat BGM scheduler. `BGM_PATTERNS` holds one `BgmPattern` per non-`none` mood (`bpm`, `beatsPerBar`, `chords`, pad/bass/kick/hat/snare/arp flags, `filterHz`, `swing`): suspense 60 with a 55/82 Hz drone + heartbeat kick, upbeat 120 arpeggio, calm 60 sine pad, lofi 84 with swing, cinematic 70 rising filter sweep, comic 132 square staccato, documentary 90 sparse arp. `scheduleProceduralBgm(ctx, destination, mood, durationSec)` runs pad/bass/arp through a per-bar-swept lowpass and percussion direct to the bus; noise hits reuse one seeded 1 s buffer with a rotating read offset. |
+| `ambience.ts` (116 lines) | Scene-to-bed mapping (no audio nodes). `AMBIENCE_KINDS` (16), `SETTING_AMBIENCE` and `WEATHER_AMBIENCE` tables — weather overrides setting — `inferSceneAmbience(scene, mode)` and `buildAmbienceSegments(scenes, totalDurationSec, mode)`, which clamps to `[0, total]`, merges adjacent identical kinds, drops sub-10 ms slivers and stretches the last bed to the mix end. |
+| `ambienceSynth.ts` (313 lines) | `scheduleProceduralAmbience(ctx, destination, segments, totalDurationSec)`: one 2 s looped noise bed per segment (white/pink/brown per `RECIPES`), filtered, optionally LFO-wobbled, hummed, and punctuated by deterministic chirps spaced at `1 / rateHz`. Segment gains crossfade with `fadeSec = min(0.4, length / 2)`. |
+| `noise.ts` (53 lines) | Deterministic noise: `hashString` (FNV-1a), `createNoise(seed)` (LCG), `createNoiseData(seed, length, color)` with pink (3-pole Kellet) and brown (leaky integrator) shaping. Never `Math.random` — that is what keeps a preview mix and an exported mix bit-identical. |
+| `voiceEnvelope.ts` (65 lines) | `computeVoiceEnvelope(buffer, rateHz = 60)` → `{ data, rateHz, durationSec }`: per-window RMS across channels, normalized by the 95th-percentile RMS (floor 1e-4), then one symmetric 3-tap smoothing pass (order-independent by design). `sampleVoiceEnvelope(env, t)` linearly interpolates and clamps. Feeds mouth openness in `render/lipSync.ts`; always derived from `voiceBuffer`, never the mixed buffer. |
+| `audioPack.ts` (667 lines) | The 3-tier resolver (§4.8). `AUDIO_PACK_SLOTS` = 8 descriptors (3 BGM + 5 SFX) with exact `filename`s; moods without a pack slot (`lofi`, `cinematic`, `comic`, `documentary`) fall through to procedural synth rather than widening the slot table. `resolveSlotAudio` caches hits in `resolvedCache` and de-dupes concurrent loads via `inflightLoads`. IndexedDB `zedking_audio_pack_v1` / store `slots`; MIME/extension validation on upload; `getAudioPackStatus`, `saveCustomAudioSlot`, `clearCustomAudioSlot`, `previewAudioSlot`, `invalidateAudioPackSlotCache`, `clearAudioPackCache`. |
 | `lyricAudio.ts` (140 lines) | 30 FPS spectrum extraction. Hann-windowed **Goertzel** over 40 Hz–14 kHz, log-spaced bands (`bandCount = 24` default), window ≤ 1024 samples. Returns one packed `Float32Array` of `totalFrames * bandCount` values normalized to `[0, 1]` — a single transferable buffer instead of thousands of small arrays. `getFrameBands(packed, frameIndex, bandCount)` reads a frame, zero-filling out of range. |
 | `geminiTts.ts` (238 lines) | Optional built-in voiceover. `GEMINI_TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']`. Groups scene narration into ~1,800-character chunks, calls `generateContent` with `responseModalities: ['AUDIO']`, `speechConfig.prebuiltVoiceConfig.voiceName`, `systemInstruction` for voice direction, forwarded through `/api/proxy` with `x-goog-api-key`. Decodes base64 PCM16 (sample rate parsed from the MIME type), concatenates chunks, and returns an `AudioBuffer` plus a downloadable WAV blob. |
 | `audioUtils.ts` (356 lines) | Environment-safe audio primitives: `decodeAudioFile`/`decodeAudioBytes`, `trimDeadAir(buffer, 0.25, 0.015)` (threshold + max-silence arguments), `mixAudioBufferToMono`, `encodePcm16WavBytes` / `encodeMono16kWav(Bytes)` (16 kHz mono, for Whisper), `encodeWavBlob`, `decodePcm16Samples`, `pcm16ToAudioBuffer`, `parseSampleRateFromMime`, `concatenateAudioBuffers`, and the structural `AudioBufferLike` type that lets tests and the worker slice buffers without a real `AudioContext`. |
@@ -293,9 +300,12 @@ All type aliases in these files are `z.infer` results; do not hand-write paralle
 
 | File | Responsibility |
 |------|----------------|
-| `director.ts` (2154 lines) | The story renderer. Owns theme palettes (`THEME_PALETTES`), timing constants (`TRANSITION_DURATION_SEC` 0.35, `HOOK_CARD_DURATION_SEC` 2.5, `END_SCREEN_DURATION_SEC` 2.5), easing functions, safe-frame camera helpers, `resolveBeatTime`, `getCanvasDimensions`, scene lookup (`findActiveSceneAtTime`), retention captions (`getCaptionChunks` / `getActiveCaptionChunk`), per-shot camera transforms (`getShotCameraTransform`), and the entry point `renderFrame(ctx, timeSec, options)` which composes background → procedural world → characters → overlays/captions → transitions → hook/end cards. Re-exports the five `motionPhysics` helpers so callers have one import surface. |
-| `motionPhysics.ts` (186 lines) | Closed-form physics, all pure time functions: `evalDampedSpring` (under/critically/over-damped branches, settles to 1, exact at `t ≥ 6`), `evalSquashStretch` (volume-preserving, anticipation → peak at 45% → spring settle, `scaleX * scaleY === 1`), `evalCameraTrauma` (0.5 s quadratic decay, sine/cosine jitter), `classifyWordViseme` (5 visemes), `getActiveSpeechState`. |
-| `proceduralCharacters.ts` (1347 lines) | Offline character animation. `buildCharacterTraits(seed, id)` (deterministic palette/proportions, multi-arm/halo/crown/cape/aura variants), `inferCharacterActing(narration)` (keyword → action/emotion), `resolveSceneCharacters` (scene `characters`/`people` + `cast` merge), `drawProceduralCharacters` (poses, speech bubbles, viseme mouth shapes driven by the live word). |
+| `director.ts` (2059 lines) | The story renderer. Owns timing constants (`TRANSITION_DURATION_SEC` 0.35, `HOOK_CARD_DURATION_SEC` 2.5, `END_SCREEN_DURATION_SEC` 2.5), easing functions, safe-frame camera helpers, `getCanvasDimensions`, scene lookup (`findActiveSceneAtTime`), retention captions (`getCaptionChunks` / `getActiveCaptionChunk` / `drawStyledSceneCaptions`), per-shot camera transforms (`getShotCameraTransform`), and the entry point `renderFrame(ctx, timeSec, options)` which composes background → procedural world → characters → overlays/captions → transitions → hook/end cards. Palettes now live in `themePalettes.ts` and beat math in `beatTiming.ts`, both re-exported so callers keep one import surface; `RenderFrameOptions` additionally carries `captionEnabled`, `captionColorPreset`, `voiceEnvelope` and `voiceEnvelopeRateHz`. |
+| `themePalettes.ts` (115 lines) | `THEME_PALETTES` (the three video-output themes) and `resolveCaptionColors(preset, theme)`, which maps the 7 caption colour presets onto `{ text, active, stroke, accent }`. `theme` reproduces the palette exactly, so the default render is byte-identical to the pre-preset behaviour; the other six are theme-independent. |
+| `beatTiming.ts` (114 lines) | `resolveBeatTime` and the word-stem helpers, moved out of `director.ts` so `proceduralCharacters.ts` can anchor impacts to spoken words without importing the whole renderer (and without a cycle). Re-exported from `director.ts` for existing callers such as `audio/mixer.ts`. |
+| `lipSync.ts` (121 lines) | `evalMouthShape(t, words, envelope?)` → `{ viseme, openness, isSpeaking }`: word timing picks the viseme, the loudness envelope sets openness, and a floor of 0.06 forces the `rest` shape so silence never leaves the mouth open. ±40 ms smoothstep blends across word boundaries. |
+| `motionPhysics.ts` (430 lines) | Closed-form physics, all pure time functions: `evalDampedSpring` (under/critically/over-damped branches, settles to 1, exact at `t ≥ 6`), `evalSquashStretch` (volume-preserving, anticipation → peak at 45% → spring settle, `scaleX * scaleY === 1`), `evalCameraTrauma` (0.5 s quadratic decay, sine/cosine jitter), `classifyWordViseme` (7 visemes over a grapheme-cluster tokenizer), `getActiveSpeechState`, plus the impact primitives `evalBallisticArc`, `evalHitStop`, `evalTumble`, `evalFootPlant`, `evalMomentumLean`, `evalFollowThrough`, `evalAnticipation` and `evalMouthShape`. |
+| `proceduralCharacters.ts` (2315 lines) | Offline character animation. `buildCharacterTraits(seed, id)` (deterministic palette/proportions, multi-arm/halo/crown/cape/aura variants), `inferCharacterActing(narration)` (keyword → action/emotion), `resolveSceneCharacters` (scene `characters`/`people` + `cast` merge), `drawProceduralCharacters` (poses, speech bubbles, viseme mouths driven by the live word **and** the loudness envelope). Each character gets one `CharacterMotionState` per frame — lift, lean, squash, tumble, hit-stop local clock, foot plant, secondary lag, elevation — computed from `action`, beat anchors and `timeSec`, passed as an optional trailing argument to the rigs and applied additively so tuning never cliffs. |
 | `proceduralWorld.ts` (1650 lines) | Settings and weather backdrops. `inferSceneSetting` / `inferSceneWeather` (from `setting`/`weather` or narration keywords), `drawProceduralWorld` (biome layers, parallax, weather particles, `WHITEBOARD_INK_REVEAL_SEC = 0.7` ink reveal), `drawForegroundParallax` (a third layer drawn *after* characters at 1.4× camera speed for 2.5D depth). |
 | `puzzleRenderer.ts` (1209 lines) | Pure canvas renderer for quiz mode. Theme palettes, `FORMAT_LABELS`, `springPop` entry animation, backdrop, progress strip, `drawCountdownRing` (intro/thinking/revealed phases, colour shifts to amber ≤ 3 s then red, `✓` vs `💬` glyph by reveal mode), deterministic confetti, per-format layouts (equation stacks, odd-one-out grids up to 8×7, sequence slots, MCQ option cards, riddle text), `explain` footer, end card. Entry point `renderPuzzleFrame`. |
 | `lyricRenderer.ts` (574 lines) | Pure canvas kinetic lyric tower. `LYRIC_RENDER_FPS = 30`, 5 theme palettes, animated backdrop + header + `drawEqualizer` (24-band mirrored bars with bass-reactive glow), and the tower itself: the active line is chosen by timestamp, the scroll position springs between line indices via `evalDampedSpring(sinceStart * 4.5, 180, 18)`, only ±3 lines are drawn as ghosts with distance-based opacity, and the active line gets a progress-clipped highlight sweep (`isHighlight` supported). Entry point `renderLyricFrame`. |
@@ -324,10 +334,17 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 
 | File | Responsibility |
 |------|----------------|
-| `Step1PromptBuilder.tsx` (592) | Brief + prompt compiler UI. Four workflow tabs (`one_shot`, `director_chat`, `puzzle_master`, `lyrical_tower`), topic, language (English / Hindi / Roman Urdu), aspect, the 8 core style grid plus backwards-compatible style chips, theme, BGM mood, target length, horror sub-format, puzzle controls (thinking seconds, reveal mode), copy-prompt, sample loaders. |
-| `Step2ScriptWorkspace.tsx` (428) | Paste/parse workspace: tolerant JSON parsing with a Zod error list, voice script extraction with word count and duration estimate, `Append Next Part` multi-part merge, parsed scene cards (narration, visual prompt, voice direction), back/forward navigation. |
-| `Step3VoiceAndSync.tsx` (861) | Voiceover + alignment. Tabs `upload` \| `gemini_tts`; drag-drop `.mp3`/`.wav`/`.m4a`, decode waveform, trim dead air (`trimDeadAir(buffer, 0.25, 0.015)` then re-export WAV), Gemini model/voice pickers, and the three sync buttons with per-mode status; keyboard `Space` capture drives Tap-to-Sync. |
-| `Step4PreviewAndExport.tsx` (1480) | Visuals, mix and export. Visual mode `procedural` \| `ai_images`, batched generation with progress, per-scene regenerate and manual upload, image-cache clear, camera mode (`director_cuts` \| `slow_zoom`), acting mode, character seed reroll, end-screen CTA, custom BGM upload, mix rebuild via `mixProjectAudio` (auto-rebuilt when a mix is missing), scrubbable preview, 1080p/720p export with live fps/ETA and cancel. |
+| `Step1PromptBrief.tsx` (461) | Step 1 — Understand the prompt. Plain-language explainer of what makes the script work, plus the inputs that shape it: topic, language (English / Hindi / Roman Urdu), aspect ratio, style, theme, BGM mood (`BGM_LABELS`), target length, workflow style. Compiles nothing on its own; the CTA is "Continue". |
+| `Step2PromptCopy.tsx` (145) | Step 2 — Copy the prompt. Renders the compiled Master Prompt with `Copy prompt` / `View prompt`, deep links to ChatGPT / Gemini / Claude, and the sample-script loaders. Clipboard state is intentionally never a gate — it is not observable after a reload. |
+| `Step2ScriptWorkspace.tsx` (554) | Step 3 — Script. Paste/parse workspace: tolerant JSON parsing with a Zod error list, voice script extraction with word count and duration estimate, `Append Next Part` multi-part merge, parsed scene cards (narration, visual prompt, voice direction), back/forward navigation. |
+| `Step3VoiceAndSync.tsx` (1029) | Step 4 — Voice. Tabs `upload` \| `gemini_tts`; drag-drop `.mp3`/`.wav`/`.m4a`, decode waveform, trim dead air (`trimDeadAir(buffer, 0.25, 0.015)` then re-export WAV), Gemini model/voice pickers, and the three sync buttons with per-mode status; keyboard `Space` capture drives Tap-to-Sync. |
+| `Step4PreviewAndExport.tsx` (1586) | Steps 5 and 6, rendered from **one** branch (`mode: 'look_and_sound' \| 'download'`) so React preserves the canvas, RAF loop, `AudioContext`, mixed buffer and export controller across the step change. Step 5: visual mode `procedural` \| `ai_images`, batched generation with progress, per-scene regenerate and manual upload, image-cache clear, camera mode (`director_cuts` \| `slow_zoom`), acting mode, character seed reroll, caption style/colour presets + on/off, BGM mood, ambience mode and volume, custom BGM upload, mix rebuild via `mixProjectAudio` (auto-rebuilt when a mix is missing). Step 6: 1080p/720p export with live fps/ETA and cancel. |
+| `StickyPreviewStage.tsx` (15) | Thin wrapper that keeps the 9:16 `PreviewPlayer` pinned beside the step-5 controls (`lg:sticky lg:top-24`); steps 1–4 render a placeholder frame so the layout never jumps. |
+| `CaptionStylePicker.tsx` (348) | Caption style grid, on/off segmented control, and the 7 colour-preset chips (each previewing `resolveCaptionColors` against the active theme). |
+| `bgmLabels.ts` (12) | `BGM_LABELS: Record<BgmMood, string>` — one display-name source for every BGM select in the app (story, prompt brief, voice, puzzle). |
+| `ui/` (Button, Card, Field, Segmented, Pill, SectionHeader + `index.ts`) | The editorial paper-and-ink primitives the wizard is built from: thin variant/size/`className` passthroughs, hairline rules, mono labels, one vermilion accent. Keeps the single-primary-CTA rule honest in `StepActionBar`. |
+| `StepWizardNav.tsx` (128) | Six-step stepper; `isLocked` reflects real prerequisites (including a re-upload reason once the decoded audio is gone) and renders a disabled button with `aria-disabled`, replacing the old "Finish Step 2 first" toasts. |
+| `StepActionBar.tsx` (149) | Back / Continue bar with `nextDisabledReason` support. |
 | `PuzzleStudioPanel.tsx` (1086) | Viral Puzzle / Quiz studio (§3.2). |
 | `LyricStudioPanel.tsx` (1045) | Lyrical Tower studio (§3.3). |
 | `SettingsModal.tsx` (225) | BYOK key entry (masked inputs), save/clear, per-key hints and links. |
@@ -346,8 +363,8 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 
 ## 3. The Three Studio Modes & Pipelines
 
-`App.tsx` switches on `studioMode: 'story' | 'puzzle' | 'lyric'`. Only story mode uses the four-step
-shell; puzzle and lyric are self-contained single-panel pipelines.
+`App.tsx` switches on `studioMode: 'story' | 'puzzle' | 'lyric'`. Only story mode uses the six-step
+shell; puzzle and lyric are self-contained single-panel pipelines that bypass the wizard entirely.
 
 | | Story / Explainer | Viral Puzzle / Quiz | Lyrical Tower |
 |---|---|---|---|
@@ -361,8 +378,12 @@ shell; puzzle and lyric are self-contained single-panel pipelines.
 
 ### 3.1 Story / Explainer Studio
 
-**Step 1 — `Step1PromptBuilder`.** Builds the prompt you paste into any LLM. It is a *prompt
-compiler*, not a model caller. Four workflows:
+**Steps 1–2 — `Step1PromptBrief` + `Step2PromptCopy`.** Step 1 explains, in plain language, what the
+prompt must contain and collects the few inputs that matter; step 2 renders the compiled prompt for
+copying, with deep links into ChatGPT / Gemini / Claude. Splitting the two is deliberate: nobody should
+be copying JSON while still deciding what the video is about. Together they are a *prompt compiler*,
+not a model caller. Four workflows — step 1 keeps one-shot front and centre and tucks the other three
+behind the "More prompt styles" disclosure:
 
 - **One-Shot Instant JSON** (`buildViralMasterPrompt`) — single prompt, full Master Script JSON.
   Retention rules force a 3-second hook, 25–35 scenes, a visual reset every 4–6 s, word-anchored
@@ -390,14 +411,14 @@ canvas treatment. Backwards-compatible aliases still fully supported: `story_ai`
 **Languages.** `en`, `hi`, `roman_urdu`, canonicalized by `ScriptLanguageSchema` (accepts `ur`,
 `ur-Latn`, `urdu`, `english`, `hindi`, …).
 
-**Step 2 — `Step2ScriptWorkspace`.** Paste the JSON. `stripJsonFencesAndNoise` recovers JSON from
+**Step 3 — `Step2ScriptWorkspace`.** Paste the JSON. `stripJsonFencesAndNoise` recovers JSON from
 markdown fences and surrounding prose; `parseMasterScript` validates against `MasterScriptSchema` and
 renders Zod errors as a readable list. `Append Next Part` (`appendScriptPart`) merges part 2+ into
 part 1: scenes are concatenated, renumbered, and `part`/`parts` reconciled — this is the only
 supported multi-part path. The same screen extracts the clean voice script (`extractVoiceScript`),
 with word count and an ~150 WPM duration estimate, for recording or TTS.
 
-**Step 3 — `Step3VoiceAndSync`.** Two ingestion paths: upload `.mp3`/`.wav`/`.m4a` (optionally trim
+**Step 4 — `Step3VoiceAndSync`.** Two ingestion paths: upload `.mp3`/`.wav`/`.m4a` (optionally trim
 dead air) or synthesize with Gemini TTS (`gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts`, voice
 picker, voice direction taken from `script.voiceDirection`). Then pick a sync mode:
 
@@ -406,14 +427,23 @@ picker, voice direction taken from `script.voiceDirection`). Then pick a sync mo
 3. **Interactive Tap-to-Sync** — zero keys; press `Space` as each scene starts; words are
    interpolated inside each tapped window. Best determinism guarantee when the voiceover is uneven.
 
-Output is `SyncedScene[]` + `SyncMode`, stored in `App.tsx`.
+Output is `SyncedScene[]` + `SyncMode`, stored in `App.tsx`. The decoded voice buffer is also the
+source for `computeVoiceEnvelope`, which feeds mouth openness at render time.
 
-**Step 4 — `Step4PreviewAndExport`.** Choose `procedural` (zero keys, canvas-animated characters and
-worlds, lip-sync to timed words) or `ai_images` (Cloudflare Workers AI, batches of 4, cache-first,
-manual upload/regenerate per scene). Pick camera mode, acting mode, character seed and end-screen CTA,
-rebuild the mix (`mixProjectAudio`), scrub the preview, then export 1080p or 720p. Export duration is
+**Steps 5–6 — `Step4PreviewAndExport` (`mode: 'look_and_sound' | 'download'`).** One component renders
+both steps from a single branch, so React preserves the canvas, RAF loop, `AudioContext`, mixed buffer
+and export controller when the step changes. Step 5: choose `procedural` (zero keys, canvas-animated
+characters and worlds, lip sync from word timings plus the voice loudness envelope) or `ai_images`
+(Cloudflare Workers AI, batches of 4, cache-first, manual upload/regenerate per scene); pick camera
+mode, acting mode, character seed, caption style/colour preset and end-screen CTA; set BGM mood,
+ambience mode and volumes; rebuild the mix (`mixProjectAudio`) and scrub the sticky 9:16 preview.
+Step 6: export 1080p or 720p. Export duration is
 `computeTotalExportDurationSec` = max(voice duration, last scene end) `+ 2.5 s` when the end screen is
 enabled; missing audio is padded with silence, never truncated.
+
+**Step ↔ file.** Component filenames kept their original numbering, so the mapping is
+1 → `Step1PromptBrief`, 2 → `Step2PromptCopy`, 3 → `Step2ScriptWorkspace`, 4 → `Step3VoiceAndSync`,
+5 and 6 → `Step4PreviewAndExport`.
 
 ### 3.2 Viral Puzzle / Quiz Studio — `PuzzleStudioPanel.tsx`
 
@@ -480,7 +510,7 @@ differ. When adding a fourth mode, that is the seam to plug into: extend `studio
 ### 4.1 Word-anchored beat scheduling — `resolveBeatTime`
 
 Script JSON can place a mid-scene cue (overlay, SFX, number pop, list item) two ways: `on: "<word>"`
-or `at: <seconds>`. `resolveBeatTime` (`src/render/director.ts`) resolves them in this order:
+or `at: <seconds>`. `resolveBeatTime` (`src/render/beatTiming.ts`, re-exported from `director.ts`) resolves them in this order:
 
 1. **`on` anchor.** Normalize the target (NFD, strip marks, lowercase, drop punctuation) and search
    the scene's `TimedWord[]` for an exact match.
@@ -552,22 +582,35 @@ angleRad = sin(elapsed * 53) * 0.018 * trauma
 
 Sub-`0.002` trauma short-circuits to zeros, so settled frames are bit-identical to no-shake frames.
 
-### 4.6 Five-viseme lip-sync — `classifyWordViseme`
+### 4.6 Lip sync — word timing plus a loudness envelope
 
-Deterministic, no ML, no phoneme dictionary. Letters are stripped to `[a-z\u0900-\u097f]`; the intra-word
-progress selects a character index (`floor(p * length)`, clamped), which maps to one of five visemes:
+Deterministic, no ML, no phoneme dictionary. Letters are stripped to `[a-z\u0900-\u097f]` (Devanagari
+included); grapheme clusters are tokenized first (`sh`, `ch`, `th`, `ph`, `wh`, `ng`, `oo`, `ee`, `ou`,
+`ea`, `ai`) so a two-letter sound does not flicker through two shapes. The intra-word progress selects
+a character index (`floor(p * length)`, clamped), which maps to one of seven visemes:
 
-| Viseme | Trigger letters |
+| Viseme | Trigger |
 |---|---|
 | `closed_mbp` | `m`, `b`, `p` |
 | `round_ou` | `o`, `u`, `w` |
 | `wide_a` | `a` |
 | `spread_ei` | `e`, `i`, `y` |
+| `dental_fv` | `f`, `v` and the `th`/`ph` clusters |
+| `alveolar_tdnl` | `t`, `d`, `n`, `l` and the `sh`/`ch`/`ng` clusters |
 | `rest` | everything else (and any empty/non-finite input) |
 
 `getActiveSpeechState(words, timeSec)` finds the containing `TimedWord`, derives `progress` over a
-floor of 0.03 s, and returns `{ word, viseme, progress }` — which `drawProceduralCharacters` uses to
-shape the mouth and which drives speech-bubble timing.
+floor of 0.03 s, and returns `{ word, viseme, progress }` — which also drives speech-bubble timing.
+
+Shape alone is not lip sync, so amplitude is layered on top. `computeVoiceEnvelope(voiceBuffer, 60)`
+samples 60 Hz RMS windows, normalized by the 95th percentile and smoothed once with a **symmetric**
+3-tap kernel (a one-pole attack/release filter would be order-dependent, and preview/export would
+diverge). `evalMouthShape(t, words, envelope?)` combines them into `{ viseme, openness, isSpeaking }`:
+`openness` is the clamped envelope, anything below `0.06` forces `rest` and stops speaking — so a
+silence inside a held word closes the mouth instead of leaving it frozen mid-vowel. ±40 ms smoothstep
+blends across word boundaries. `drawMouthByViseme` scales vertical radii by `0.35 + 0.65 * openness`
+(default openness `1`, i.e. the pre-envelope behaviour). The envelope comes from `voiceBuffer`, never
+from the mixed buffer, and is copied then transferred to the worker exactly like `packedBands`.
 
 ### 4.7 Retention captions
 
@@ -576,7 +619,17 @@ shape the mouth and which drives speech-bubble timing.
 `getActiveCaptionChunk` returns the chunk plus the active word index, so captions can highlight
 karaoke-style without re-chunking per frame.
 
-### 4.8 The 3-tier audio resolution chain — `audioPack.ts`
+Colour is not baked into the style renderers. `drawStyledSceneCaptions` asks
+`resolveCaptionColors(captionColorPreset, theme)` for `{ text, active, stroke, accent }` and every
+literal in `captionRenderer.ts` reads from it, so the seven presets (`theme`, `ink_on_paper`,
+`paper_on_ink`, `vermilion_pop`, `highlighter`, `blueprint`, `mono_white`) apply to all styles.
+`theme` returns the palette's own caption colours — byte-identical to the pre-preset renderer — and the
+comic burst maps badge to `text` and inactive words to `stroke` so no preset can produce light-on-light
+text. `captionEnabled: false` returns before drawing anything; the `karaoke_pill` scrim stays black
+because it is a legibility device, not a colour choice. Both settings travel with `RenderFrameOptions`
+into the export payload, so a caption change cannot make preview and MP4 disagree.
+
+### 4.8 The 3-tier audio chain and the four mix buses — `audioPack.ts` / `mixer.ts`
 
 Every BGM/SFX request resolves through the same order, once, and is then cached:
 
@@ -587,7 +640,7 @@ Every BGM/SFX request resolves through the same order, once, and is then cached:
 2. public/audio/<slot>.mp3                            (optional CC0 pack, exact filenames)
         │ 404 / undecodable
         ▼
-3. src/audio/sfxSynth.ts                              (procedural, always succeeds)
+3. src/audio/{sfx,bgm,ambience}Synth.ts                  (procedural, always succeeds)
 ```
 
 Slots are exactly 8: `bgm-suspense`, `bgm-upbeat`, `bgm-calm`, `sfx-deep_boom`, `sfx-whoosh`,
@@ -598,7 +651,25 @@ guarantee. `playSfxWithFallback` and `preloadOptionalSfxMap` are the only call s
 which is why swapping in real CC0 audio requires zero mixer changes.
 
 `null` returns are meaningful and must be preserved: `loadOptionalBgmBuffer(ctx, 'none')` returns
-`null` to mean "no BGM", which the mixer distinguishes from "synth it" via the `bgmMood` value.
+`null` to mean "no BGM", which the mixer distinguishes from "synth it" via the `bgmMood` value. Moods
+with no pack slot (`lofi`, `cinematic`, `comic`, `documentary`) are skipped by name before the lookup,
+so the slot table stays at exactly 8 and the Sound Pack badge keeps meaning what it says.
+
+Beside the pack chain, the mix itself is four buses into one limiter:
+
+- **Voice** — normalized, never ducked.
+- **BGM** — `scheduleProceduralBgm` runs a bar/beat grid per mood (`BGM_PATTERNS`: tempo, chord cycle,
+  pad/bass/arp voicing, percussion, per-bar filter sweep, swing for lofi), with pad/bass/arp through the
+  swept lowpass and percussion straight to the bus.
+- **SFX** — beat-snapped foley events.
+- **Ambience** — `buildAmbienceSegments` turns scenes into merged, gapless beds (16 kinds; weather
+  overrides setting), and `scheduleProceduralAmbience` crossfades them at 0.4 s boundaries.
+
+BGM and ambience share one ducking function (`scheduleDuckedGain`) driven by the same speech envelope,
+with ambience deliberately quieter than music — bus gain 0.6 × default 0.35 and a 0.4 duck factor —
+because four buses pumping one limiter is the fastest way to make a mix sound broken. All noise beds
+come from `createNoiseData(hashString(kind), …)`; `Math.random()` in an audio scheduler would make the
+preview mix and the exported mix differ.
 
 ### 4.9 PCM handoff and export math — `exportUtils.ts`
 
@@ -653,22 +724,34 @@ If you add code that draws or schedules, keep these true:
 
 ### 5.2 Test suite
 
-13 Vitest files / **93 tests**, all DOM-free (no jsdom, no browser bridge):
+25 Vitest files / **219 tests**, all DOM-free (no jsdom, no browser bridge):
 
 | Suite | Covers |
 |---|---|
 | `src/utils/scriptParser.test.ts` (10) | fence stripping, error formatting, multi-part append, voice extraction |
-| `src/utils/lyricParser.test.ts` (7) | `.xx`/`.xxx`/whole-second stamps, fallback distribution, LRC round-trip |
+| `src/utils/projectStorage.test.ts` (15) | draft v1→v2 step remap, clamp 1–6, tolerant normalizers, legacy key fallback |
+| `src/utils/lyricParser.test.ts` (25) | `.xx`/`.xxx`/whole-second stamps, fallback distribution, LRC round-trip |
+| `src/store/settings.test.ts` (4) | `opengen_*` read/write, legacy migration, corrupt-entry recovery, clear |
 | `src/prompts/puzzleTemplates.test.ts` (6) | 5-format pack generation, timeline math, SFX events, lenient JSON parsing |
 | `src/prompts/romanUrdu.test.ts` (3) | language canonicalization + Roman Urdu prompt rules |
+| `src/render/goldenFrames.test.ts` (5) | **determinism contract**: identical op logs, seek invariance, export-order invariance |
 | `src/render/director.test.ts` (10) | camera clamps, beat resolution, caption chunking, scene lookup, duration |
-| `src/render/procedural.test.ts` (15) | springs/squash/trauma/visemes, trait determinism, prompt builders, export duration, shot transforms |
+| `src/render/procedural.test.ts` (15) | springs/squash/trauma/visemes, trait determinism, prompt builders, DOM purity of every render module |
+| `src/render/proceduralEnvironments.test.ts` (10) | biome layers, settings/weather inference, parallax bounds |
+| `src/render/stickman.test.ts` (7) | emotion × action × theme × aspect coverage, accessories, settings, source purity incl. comments |
+| `src/render/motionPhysics.test.ts` (15) | ballistic arcs, hit stop, tumble restitution, foot plant, momentum lean, follow-through, anticipation |
+| `src/render/lipSync.test.ts` (10) | amplitude gating inside word windows, boundary continuity, seek invariance, viseme table |
+| `src/render/captionRenderer.test.ts` (5) | style layouts, active-word highlight, colour routing |
+| `src/render/themePalettes.test.ts` (9) | `theme` preset palette parity, 4 valid colours per preset, caption/audio-mix normalizers |
+| `src/render/lyricRenderer.test.ts` (11) | band extraction and lyric frame rendering |
 | `src/render/exportUtils.test.ts` (4) | planar chunking, frame math, metrics |
-| `src/render/lyricRenderer.test.ts` (7) | band extraction and lyric frame rendering |
 | `src/audio/aligner.test.ts` (5) | monotonic fuzzy alignment, offline ratio, tap sync |
 | `src/audio/audio.test.ts` (11) | auto-SFX inference, spacing/cap limits, deterministic synthesis |
-| `src/audio/audioPack.test.ts` (6) | 3-tier resolution with a fake IndexedDB factory |
+| `src/audio/audioPack.test.ts` (6) | 3-tier resolution with a fake IndexedDB factory; exactly 8 slots |
 | `src/audio/audioUtils.test.ts` (4) | WAV header/16 kHz mono encoding, PCM16 decode |
+| `src/audio/bgmSynth.test.ts` (9) | every mood schedules in-bounds against a stub context, determinism, ambience crossfades |
+| `src/audio/ambience.test.ts` (9) | setting/weather coverage, mode behaviour, segment merge and gapless coverage |
+| `src/audio/voiceEnvelope.test.ts` (6) | silence → zeros, full-scale sine → ~1, determinism, interpolation, order-independent smoothing |
 | `src/visuals/imageFetcher.test.ts` (5) | cache-key determinism, styled prompt, response parsing |
 
 ### 5.3 $0 Cloudflare Pages deployment
@@ -761,8 +844,18 @@ Before you finish any change:
 | Key | Storage | Contents |
 |---|---|---|
 | `opengen_byok_settings_v1` | `localStorage` | `{ geminiApiKey, groqApiKey, cloudflareAccountId, cloudflareApiToken }` |
-| `zedking_visual_cache_v1` / store `images` | IndexedDB | generated scene image blobs, keyed by FNV-1a of model+ratio+prompt |
-| `zedking_audio_pack_v1` / store `slots` | IndexedDB | 8 custom BGM/SFX blobs (+ filename, updatedAt) |
+| `zedking_byok_settings_v1` | `localStorage` | read-only legacy fallback; on a hit the value is rewritten under the `opengen_` key and the legacy key is removed on clear |
+| `opengen_project_draft_v1` | `localStorage` | `PROJECT_DRAFT_VERSION` 2: `{ version, savedAt, activeStep (1–6), rawJson, script, promptState, captionSettings, audioMix, syncedScenes, syncMode, audioFileName }` |
+| `zedking_project_draft_v1` | `localStorage` | legacy v1 draft; `migrateDraft` remaps `activeStep` 1→1, 2→3, 3→4, 4→5 and seeds the caption/ambience defaults |
+| `zedking_visual_cache_v1` / store `images` | IndexedDB | generated scene image blobs, keyed by FNV-1a of model+ratio+prompt — name kept deliberately; renaming would orphan every cached image |
+| `zedking_audio_pack_v1` / store `slots` | IndexedDB | 8 custom BGM/SFX blobs (+ filename, updatedAt) — same reason; migrate by copy only, never by rename |
+
+`syncedScenes` are plain numbers and therefore persist, while a decoded `AudioBuffer` cannot be put in
+`localStorage`. Boot therefore clamps to Voice (`syncedScenes ? 4 : 3` when a script exists), and
+`resolveStepAdvance` refuses to leave Step 4 when timings are present but `audioDurationSec` is not, so
+the user is asked to re-attach the voiceover instead of landing on the audio-less Look & sound panel.
+`StepWizardNav` gets the same fact as `hasVoice` (from `audioBuffer` in `App.tsx`), so Steps 5–6 stay
+locked with a re-upload reason until the track is back.
 
 ### Appendix B — Glossary
 

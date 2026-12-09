@@ -230,19 +230,32 @@ describe('resolveStepAdvance', () => {
     }
   });
 
-  it('preserves existing sync and errors without voiceover on Step 4', () => {
+  it('preserves existing sync on Step 4 and blocks the stale post-reload timeline', () => {
     const synced = alignOfflineWordRatio(SAMPLE_3_SCENE_SCRIPT.scenes, 12);
     const preserved = resolveStepAdvance({
       step: 4,
       rawJson: SAMPLE_3_SCENE_JSON,
       script: SAMPLE_3_SCENE_SCRIPT,
       syncedScenes: synced,
-      audioDurationSec: null,
+      audioDurationSec: 12,
     });
     expect(preserved.ok).toBe(true);
     if (preserved.ok) {
       expect(preserved.syncedScenes).toBe(synced);
       expect(preserved.notice).toBeNull();
+    }
+
+    // Timings persist in the draft while the decoded AudioBuffer cannot.
+    const staleTimeline = resolveStepAdvance({
+      step: 4,
+      rawJson: SAMPLE_3_SCENE_JSON,
+      script: SAMPLE_3_SCENE_SCRIPT,
+      syncedScenes: synced,
+      audioDurationSec: null,
+    });
+    expect(staleTimeline.ok).toBe(false);
+    if (!staleTimeline.ok) {
+      expect(staleTimeline.error).toContain('Re-attach the voiceover');
     }
 
     const noAudio = resolveStepAdvance({

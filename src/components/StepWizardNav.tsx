@@ -4,6 +4,7 @@ interface StepWizardNavProps {
   activeStep: WizardStep;
   hasScript: boolean;
   hasSync: boolean;
+  hasVoice: boolean;
   exportComplete: boolean;
   onSelect: (step: WizardStep) => void;
 }
@@ -25,6 +26,7 @@ export function StepWizardNav({
   activeStep,
   hasScript,
   hasSync,
+  hasVoice,
   exportComplete,
   onSelect,
 }: StepWizardNavProps) {
@@ -37,7 +39,7 @@ export function StepWizardNav({
       case 3:
         return hasScript;
       case 4:
-        return hasSync;
+        return hasSync && hasVoice;
       case 5:
         return activeStep === 6;
       case 6:
@@ -49,8 +51,13 @@ export function StepWizardNav({
     if (step === 4 && !hasScript) {
       return 'Add a script in Step 3 first.';
     }
-    if ((step === 5 || step === 6) && !hasSync) {
-      return 'Sync a voiceover in Step 4 first.';
+    if (step === 5 || step === 6) {
+      if (!hasSync) {
+        return 'Sync a voiceover in Step 4 first.';
+      }
+      if (!hasVoice) {
+        return 'Re-upload the voiceover in Step 4 first (audio is not stored between visits).';
+      }
     }
     return null;
   };

@@ -15,7 +15,7 @@ export interface MouthShape {
 }
 
 export const MOUTH_OPENNESS_GAIN = 1.6;
-/** Below this loudness the mouth is treated as silent even inside a word window. */
+/** Below this loudness the mouth is treated as silent even inside a spoken word. */
 export const MOUTH_SILENCE_FLOOR = 0.06;
 export const COARTICULATION_SEC = 0.04;
 
@@ -95,7 +95,7 @@ export function evalMouthShape(
   let viseme = classifyWordViseme(word.word, progress);
 
   // Coarticulation: hold the previous word's terminal shape across the first
-  // half of a short smoothstep window so the mouth does not snap at the cut.
+  // half of a short smoothstep span so the mouth does not snap at the cut.
   const previous = activeIndex > 0 ? words[activeIndex - 1] : null;
   if (
     previous &&

@@ -111,7 +111,7 @@ export function SettingsModal({
       aria-modal="true"
       aria-labelledby="byok-settings-title"
     >
-      <div className="w-full max-w-xl rounded-sm border border-rule bg-paper-2">
+      <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-y-auto rounded-sm border border-rule bg-paper-2">
         <div className="flex items-center justify-between border-b border-rule px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent-ink">

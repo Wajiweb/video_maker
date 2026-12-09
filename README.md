@@ -7,7 +7,7 @@ A 100% browser-based AI video creator built with **Vite + React + TypeScript + T
 1. **Viral Master Prompt Builder** — Generates schema-locked prompts enforcing a 3-second hook, 25–35 scenes, and clean spoken narration.
 2. **Tolerant Script Parser & Voice Script Extractor** — Strips markdown fences/prose, merges multi-part JSON (`Append Next Part`), and extracts clean voiceover scripts with word count and ~150 WPM duration estimates.
 3. **Voiceover Ingestion & 3-Mode Alignment** — Upload `.mp3`/`.wav`/`.m4a` (with optional dead-air trimming) or synthesize via Gemini TTS (`gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts`), then align via **Groq Whisper** (`whisper-large-v3-turbo`), **Offline Word-Ratio**, or **Interactive Space-bar Tap-to-Sync**.
-4. **Parallel Scene Visuals, Procedural Animation & OfflineAudioContext Mix** — Generates visuals via Cloudflare Workers AI or runs 100% offline with 8 procedural styles (`whiteboard_sketch`, `stick_figure`, `neon_cyber`, `comic`, `horror`, `flat_vector`, `paper_cutout`, `story_ai`), speech bubbles, Director Camera framing, and speech-ducked BGM + SFX (`deep_boom`, `whoosh`, `pop`, `ding`, `tick`).
+4. **Parallel Scene Visuals, Procedural Animation & OfflineAudioContext Mix** — Generates visuals via Cloudflare Workers AI or runs 100% offline with 8 procedural styles (`whiteboard_sketch`, `stick_figure`, `neon_cyber`, `comic`, `horror`, `flat_vector`, `paper_cutout`, `story_ai`), speech bubbles, Director Camera framing, closed-form character physics, word-timing + loudness-envelope lip sync, and a four-bus mix (voice, 7-mood bar/beat BGM, beat-snapped SFX, scene-derived ambience beds) with speech ducking through the limiter.
 5. **100% Zero-API Viral Puzzle / Quiz Studio** — Built-in 5-round generator for `emoji_maths`, `odd_one_out`, `number_sequence`, and `trivia_mcq` with configurable 3s–10s countdown ring, Answer Reveal vs Comment-Answer CTA modes, deterministic confetti, and tick-tock/ding audio mix (zero voiceover required).
 6. **Hardware-Accelerated Web Worker MP4 Export** — Renders 30 FPS frames on `OffscreenCanvas`, encodes H.264 + AAC/Opus via `mediabunny` (`CanvasSource` + `AudioSampleSource`), and streams directly to disk via `showSaveFilePicker()` + `StreamTarget` (with `BufferTarget` download fallback).
 
@@ -19,9 +19,53 @@ For the internal design — the pieces you need before changing code — see **[
 
 - **System architecture & key invariants** — the 100% client-side React + TypeScript + Vite studio, the deterministic 30 FPS `OffscreenCanvas` + WebCodecs export graph (`mediabunny` `CanvasSource`, `AudioSampleSource`, `StreamTarget` / `BufferTarget`) inside `src/render/exportWorker.ts`, the zero-DOM rendering rule, Zod-first schemas, closed-form physics, browser-local persistence, and the stateless allowlisted proxy.
 - **Repository & module map** — a file-by-file responsibility table for `functions/api/`, `public/`, `src/types/`, `src/prompts/`, `src/utils/`, `src/audio/`, `src/render/`, `src/visuals/`, `src/store/`, `src/components/`, and the root build config.
-- **The three studio pipelines** — Story / Explainer (4 steps, 8 core styles + presets, 4 aspect ratios, 3 languages, one-shot vs. 3-step director chat, multi-part merge), Viral Puzzle / Quiz (zero-API 5-round generator, reveal modes, `explain` footers), and Lyrical Tower (LRC parsing, Space-bar tap-to-sync, 24-band Goertzel spectrum, kinetic towers).
+- **The three studio pipelines** — Story / Explainer (6 steps, 8 core styles + presets, 4 aspect ratios, 3 languages, one-shot vs. 3-step director chat, multi-part merge), Viral Puzzle / Quiz (zero-API 5-round generator, reveal modes, `explain` footers), and Lyrical Tower (LRC parsing, Space-bar tap-to-sync, 24-band Goertzel spectrum, kinetic towers).
 - **Core mechanics & audio resolution** — word-anchored beat scheduling, safe-frame camera math, analytical springs and squash/stretch, camera trauma, viseme lip-sync, and the 3-tier audio chain (`IndexedDB` → `public/audio/*.mp3` → procedural synth).
 - **Verification & deployment** — `npm run typecheck`, `npm test`, `npm run build`, and the $0 Cloudflare Pages setup.
+
+---
+
+## Story Studio Workflow
+
+The wizard is deliberately linear — one job per step, and a step stays locked until its prerequisite
+exists (the reason shows on the disabled stepper button instead of a toast):
+
+| Step | What you do | Gate to continue |
+| --- | --- | --- |
+| 1. Understand the prompt | Pick topic, language, aspect ratio, style and length; read what makes a viral script. | none |
+| 2. Copy the prompt | Copy the generated Master Prompt, or open ChatGPT / Gemini / Claude with it. | none |
+| 3. Script | Paste the JSON (or `Load example` / upload `.json`), review scene cards and the voice script. | valid `MasterScript` |
+| 4. Voice | Upload or synthesize the voiceover, then word-sync (Groq Whisper, Offline Word-Ratio, or Tap-to-Sync). | audio decoded |
+| 5. Look & sound | Visual style, characters, acting, camera, captions, BGM, ambience — with a sticky 9:16 preview. | none |
+| 6. Download | Quality, mix rebuild, MP4 export progress and result. | none |
+
+Step 5 carries the sound and subtitle controls: caption style plus an On/Off switch and seven colour
+presets (`theme`, `ink_on_paper`, `paper_on_ink`, `vermilion_pop`, `highlighter`, `blueprint`,
+`mono_white`), 7 BGM moods driven by a bar/beat scheduler (`suspense`, `upbeat`, `calm`, `lofi`,
+`cinematic`, `comic`, `documentary`, plus `none`), and scene ambience in `off` / `on` / `auto`, where
+`auto` infers one of 16 beds (`rain`, `city`, `forest_birds`, `market`, …) from each scene's setting
+and weather. Ambience and BGM are ducked by the same speech envelope, so the voice stays on top.
+
+Everything is stateless per frame: the same `renderFrame` inputs drive the preview and the export
+worker, so a scrubbed frame and the corresponding MP4 frame are pixel-identical
+(`src/render/goldenFrames.test.ts` enforces seek- and order-invariance).
+
+### Where your data lives
+
+| Data | Location |
+| --- | --- |
+| API keys | `localStorage` `opengen_byok_settings_v1` |
+| Draft (script, sync state, step, captions, audio mix) | `localStorage` `opengen_project_draft_v1` (v2 shape; v1 drafts migrate on load) |
+| Generated scene images | IndexedDB `zedking_visual_cache_v1` |
+| Custom BGM/SFX slots | IndexedDB `zedking_audio_pack_v1` |
+| Exported MP4 | Your disk, via `showSaveFilePicker()` (falls back to a normal browser download) |
+
+The IndexedDB names keep the legacy `zedking_` prefix on purpose — renaming a database would drop
+cached images and uploaded sound packs, so they migrate by copy instead. Nothing is uploaded to a
+server; the Cloudflare Pages Function only forwards your key to the provider you chose.
+
+Scene timings are plain numbers so they survive a reload; a decoded voiceover is not, so the studio
+resumes on the **Voice** step and asks you to re-attach the audio before preview and export.
 
 ---
 
@@ -78,7 +122,7 @@ All API keys are stored **exclusively in browser `localStorage`** inside the app
 
 ## Optional Real CC0 MP3 Audio Pack (`public/audio/`)
 
-By default, all BGM and SFX are synthesized 100% offline in the browser via Web Audio (`src/audio/sfxSynth.ts`) with zero external downloads. To override any track with real royalty-free (CC0) MP3 files, place files in `public/audio/` using these exact filenames:
+By default, all BGM, ambience and SFX are synthesized 100% offline in the browser via Web Audio (`src/audio/bgmSynth.ts`, `src/audio/ambienceSynth.ts`, `src/audio/sfxSynth.ts`) with zero external downloads. To override any track with real royalty-free (CC0) MP3 files, place files in `public/audio/` using these exact filenames:
 
 - Background Music (looped):
   - `public/audio/bgm-suspense.mp3`

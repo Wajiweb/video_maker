@@ -334,6 +334,13 @@ export function resolveStepAdvance(input: StepAdvanceInput): StepAdvanceResult {
 
     case 4: {
       if (input.syncedScenes && input.syncedScenes.length > 0) {
+        if (input.audioDurationSec === null || input.audioDurationSec <= 0) {
+          return {
+            ok: false,
+            error:
+              'Re-attach the voiceover in Step 4 — scene timings survive a reload, but the decoded audio is never stored.',
+          };
+        }
         return base;
       }
       if (!input.script) {

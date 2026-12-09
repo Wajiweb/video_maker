@@ -443,7 +443,7 @@ export default function App() {
   const handleSelectStep = (step: StudioStep) => {
     if (step === activeStep) return;
     if (step >= 4 && !script) return;
-    if (step >= 5 && !syncedScenes) return;
+    if (step >= 5 && (!syncedScenes || !audioBuffer)) return;
     setActiveStep(step);
     scrollWizardTop();
   };
@@ -597,6 +597,7 @@ export default function App() {
                 activeStep={activeStep}
                 hasScript={Boolean(script)}
                 hasSync={Boolean(syncedScenes)}
+                hasVoice={Boolean(audioBuffer)}
                 exportComplete={exportCompleted}
                 onSelect={handleSelectStep}
               />
