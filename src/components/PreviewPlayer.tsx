@@ -98,13 +98,13 @@ export function PreviewPlayer({
   const timelineTotal = Math.max(0.001, totalDurationSec);
 
   return (
-    <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
+    <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-ink">
+          <h2 className="text-base font-semibold text-fg">
             Real-Time Canvas Preview
           </h2>
-          <p className="text-xs text-ink-3">
+          <p className="text-xs text-fg-3">
             {aspectRatio} · {width}×{height} · {audioLabel}
           </p>
         </div>
@@ -116,7 +116,7 @@ export function PreviewPlayer({
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
               showSafeZones
                 ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
-                : 'border-rule bg-paper text-ink-2 hover:bg-rule'
+                : 'border-line bg-surface text-fg-2 hover:bg-surface-5'
             }`}
           >
             {showSafeZones ? (
@@ -126,19 +126,19 @@ export function PreviewPlayer({
             )}
             Social Safe Zones
           </button>
-          <span className="rounded-md border border-rule bg-paper px-2 py-1 text-[11px] font-mono text-accent-ink">
+          <span className="rounded-md border border-line bg-surface px-2 py-1 text-[11px] font-mono text-brand">
             {formatTimecode(currentTimeSec)} / {formatTimecode(totalDurationSec)}
           </span>
         </div>
       </div>
 
-      <div className="flex items-center justify-center rounded-xl border border-rule bg-black p-3">
+      <div className="flex items-center justify-center rounded-xl border border-line-strong bg-matte p-3">
         <div className="relative inline-flex max-h-[480px] max-w-full">
           <canvas
             ref={canvasRef}
             width={width}
             height={height}
-            className="w-auto h-auto max-h-[480px] max-w-full rounded-sm border border-ink"
+            className="w-auto h-auto max-h-[480px] max-w-full rounded-sm border border-fg"
           />
 
           {showSafeZones ? (
@@ -166,8 +166,8 @@ export function PreviewPlayer({
                 </span>
               </div>
 
-              <div className="absolute left-[3%] top-[2%] h-[7%] w-[34%] rounded border border-dashed border-ink-2/40 bg-ink/5">
-                <span className="absolute left-1.5 top-0.5 text-[8px] font-semibold uppercase tracking-wider text-ink-2/70">
+              <div className="absolute left-[3%] top-[2%] h-[7%] w-[34%] rounded border border-dashed border-fg-3/40 bg-scrim/30">
+                <span className="absolute left-1.5 top-0.5 text-[8px] font-semibold uppercase tracking-wider text-fg-3">
                   Top UI
                 </span>
               </div>
@@ -178,14 +178,14 @@ export function PreviewPlayer({
 
       {/* Proportional scene timeline scrubber */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] text-ink-3">
+        <div className="flex items-center justify-between text-[11px] text-fg-3">
           <span>Scene Timeline</span>
-          <span className="inline-flex items-center gap-1 text-ink-3">
+          <span className="inline-flex items-center gap-1 text-fg-3">
             <Keyboard className="h-3 w-3" />
             Space play · ←/→ step scene
           </span>
         </div>
-        <div className="flex h-8 w-full overflow-hidden rounded-lg border border-rule bg-paper">
+        <div className="flex h-8 w-full overflow-hidden rounded-lg border border-line bg-surface">
           {scenes.map((scene) => {
             const sceneDuration = Math.max(0, scene.endSec - scene.startSec);
             const widthPct = (sceneDuration / timelineTotal) * 100;
@@ -197,10 +197,10 @@ export function PreviewPlayer({
                 onClick={() => onScrub(scene.startSec)}
                 title={`Scene ${scene.id} · ${formatTimecode(scene.startSec)} – ${formatTimecode(scene.endSec)}`}
                 style={{ width: `${Math.max(widthPct, 0.5)}%` }}
-                className={`relative flex items-center justify-center border-r border-paper/80 text-[10px] font-semibold transition-colors last:border-r-0 ${
+                className={`relative flex items-center justify-center border-r border-line text-[10px] font-semibold transition-colors last:border-r-0 ${
                   isActive
-                    ? 'bg-accent text-white'
-                    : 'bg-rule/80 text-ink-3 hover:bg-rule'
+                    ? 'bg-brand text-on-brand'
+                    : 'bg-surface-5 text-fg-3 hover:bg-surface-5'
                 }`}
               >
                 {widthPct >= 7 ? `Scene ${scene.id}` : ''}
@@ -218,7 +218,7 @@ export function PreviewPlayer({
         step={0.02}
         value={currentTimeSec}
         onChange={(event) => onScrub(Number(event.target.value))}
-        className="w-full accent-accent"
+        className="w-full accent-brand"
       />
 
       <div className="flex items-center justify-between gap-2">
@@ -226,7 +226,7 @@ export function PreviewPlayer({
           <button
             type="button"
             onClick={onTogglePlay}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-ink"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand transition-colors hover:bg-brand-hi"
           >
             {isPlaying ? (
               <>
@@ -244,14 +244,14 @@ export function PreviewPlayer({
           <button
             type="button"
             onClick={() => onScrub(0)}
-            className="inline-flex items-center gap-1 rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink-2 hover:bg-rule"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg-2 hover:bg-surface-5"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
           </button>
         </div>
 
-        <span className="text-[11px] text-ink-3">{audioLabel}</span>
+        <span className="text-[11px] text-fg-3">{audioLabel}</span>
       </div>
     </section>
   );

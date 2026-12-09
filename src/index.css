@@ -1,109 +1,128 @@
-@import "@fontsource-variable/fraunces/opsz.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/ibm-plex-mono/600.css";
 @import "tailwindcss";
 
+/*
+ * One fixed dark theme, no light/dark toggle. Surfaces are separated by 1px
+ * lines rather than shadows, so the steps between them stay tiny by design
+ * (1.07:1 to 1.39:1). Hue carries meaning: brand orange for action, ok/warn/
+ * err/info for status, cat-* only where hue encodes data. Mono is reserved for
+ * numbers (timecode, fps, counts); sans does the rest.
+ */
 @theme {
-  --color-paper: #faf8f5;
-  --color-paper-2: #f3f0ea;
-  --color-paper-3: #ebe6dd;
-  --color-ink: #14110f;
-  --color-ink-2: #3a342e;
-  --color-ink-3: #6b635a;
-  --color-rule: #d9d2c6;
-  --color-accent: #d9480f;
-  --color-accent-ink: #a33508;
-  --color-accent-wash: #fbe9e1;
-  --color-ok: #2f6f4f;
-  --color-warn: #8a6a1f;
-  --color-err: #a32a1f;
+  --color-surface: #161513;
+  --color-surface-2: #1d1c19;
+  --color-surface-3: #242320;
+  --color-surface-4: #2c2b27;
+  --color-surface-5: #37352f;
+  --color-matte: #0a0a09;
+  --color-scrim: #0b0b0a;
+
+  --color-line: #33322d;
+  --color-line-strong: #6b6860;
+  --color-line-subtle: #242320;
+
+  --color-fg: #ecebe6;
+  --color-fg-2: #b3b0a8;
+  --color-fg-3: #8e8a81;
+  --color-fg-4: #605d56;
+
+  --color-brand: #e0824a;
+  --color-brand-hi: #ee9a63;
+  --color-brand-soft: #33231a;
+  --color-on-brand: #17120e;
+
+  --color-ok: #6cb48c;
+  --color-warn: #d9b23f;
+  --color-err: #e46f5f;
+  --color-info: #8ca8c4;
+  --color-focus: #e6e2da;
+
+  --color-cat-hook: #e46f5f;
+  --color-cat-story: #8ca8c4;
+  --color-cat-stat: #d9b23f;
+  --color-cat-quote: #8e8a81;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
 
   --radius-xs: 2px;
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
-  --radius-2xl: 2px;
-  --radius-3xl: 2px;
-  --radius-4xl: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
 
   /*
-   * Palette inversion. The UI was authored against a dark zinc/amber scheme,
-   * so every zinc step is remapped onto the paper/ink ramp (dark steps become
-   * light surfaces, light steps become dark ink) and amber becomes vermilion.
-   * Light tints of the semantic families are only ever used as text, so they
-   * are darkened to stay legible on paper.
+   * Temporary bridge for the Tailwind palette families still referenced by the
+   * step screens and studios. Each family now resolves to a dark-theme semantic
+   * value, so nothing looks half-migrated while the class sites are converted.
+   * Deleted once `src/theme/tokens.test.ts` proves no family class remains.
    */
-  --color-zinc-50: #14110f;
-  --color-zinc-100: #1c1815;
-  --color-zinc-200: #241f1b;
-  --color-zinc-300: #3a342e;
-  --color-zinc-400: #57504a;
-  --color-zinc-500: #6b635a;
-  --color-zinc-600: #7d746a;
-  --color-zinc-700: #bdb5a8;
-  --color-zinc-800: #d9d2c6;
-  --color-zinc-900: #f3f0ea;
-  --color-zinc-950: #faf8f5;
+  --color-emerald-100: #cfe6d9;
+  --color-emerald-200: #b0d9c2;
+  --color-emerald-300: #8fc9a8;
+  --color-emerald-400: #6cb48c;
+  --color-emerald-500: #6cb48c;
+  --color-emerald-600: #5aa37a;
+  --color-emerald-700: #488b66;
 
-  --color-amber-50: #fbe9e1;
-  --color-amber-100: #a33508;
-  --color-amber-200: #8a2d07;
-  --color-amber-300: #c2450f;
-  --color-amber-400: #b93d0c;
-  --color-amber-500: #d9480f;
-  --color-amber-600: #a33508;
-  --color-amber-700: #8a2d07;
-  --color-amber-800: #6e2406;
-  --color-amber-900: #571c05;
-  --color-amber-950: #3d1403;
+  --color-sky-100: #d5dfea;
+  --color-sky-200: #c3d2e0;
+  --color-sky-300: #aec2d6;
+  --color-sky-400: #9db6cf;
+  --color-sky-500: #8ca8c4;
+  --color-sky-600: #7a97b6;
 
-  --color-emerald-100: #1f5a3d;
-  --color-emerald-200: #246347;
-  --color-emerald-300: #2f6f4f;
-  --color-emerald-400: #256045;
-  --color-emerald-500: #2f6f4f;
-  --color-emerald-600: #235a40;
-  --color-emerald-700: #1c4834;
+  --color-cyan-200: #c3d2e0;
+  --color-cyan-300: #aec2d6;
+  --color-cyan-400: #9db6cf;
+  --color-cyan-500: #8ca8c4;
 
-  --color-sky-100: #14506f;
-  --color-sky-200: #17638c;
-  --color-sky-300: #1a6b96;
-  --color-sky-400: #145a80;
-  --color-sky-500: #17638c;
-  --color-sky-600: #12506f;
+  --color-rose-200: #f2bdb4;
+  --color-rose-300: #eda093;
+  --color-rose-400: #e88375;
+  --color-rose-500: #e46f5f;
+  --color-rose-950: #3a1d18;
 
-  --color-rose-200: #8f2419;
-  --color-rose-300: #a32a1f;
-  --color-rose-400: #8f2419;
-  --color-rose-500: #a32a1f;
-  --color-rose-950: #4a120d;
+  --color-orange-200: #e6cf8a;
+  --color-orange-400: #dfbf5f;
+  --color-orange-500: #d9b23f;
+  --color-yellow-200: #f2d16b;
+  --color-lime-300: #c7d17a;
 
-  --color-cyan-200: #0c637a;
-  --color-cyan-300: #0e7490;
-  --color-cyan-400: #0c637a;
-  --color-cyan-500: #0a5266;
+  --color-violet-300: #b3aea5;
+  --color-violet-400: #a09a90;
+  --color-violet-500: #8e8a81;
+  --color-fuchsia-300: #e6cf8a;
+  --color-fuchsia-500: #d9b23f;
+}
 
-  --color-orange-200: #96400e;
-  --color-orange-400: #ad4a12;
-  --color-orange-500: #96400e;
+@utility eyebrow {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fg-3);
+}
 
-  --color-violet-300: #4c3396;
-  --color-violet-400: #433088;
-  --color-violet-500: #4c3396;
+@utility panel {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-2);
+}
 
-  --color-fuchsia-300: #86198f;
-  --color-fuchsia-500: #701a75;
-
-  --color-lime-300: #3f6a0b;
-  --color-yellow-200: #8a6a1f;
+@utility field {
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-3);
+  color: var(--color-fg);
 }
 
 @layer base {
@@ -113,16 +132,30 @@
     height: 100%;
   }
 
+  html {
+    color-scheme: dark;
+  }
+
   body {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: var(--color-surface);
+    color: var(--color-fg);
     font-family: var(--font-sans);
   }
 
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
   }
 }

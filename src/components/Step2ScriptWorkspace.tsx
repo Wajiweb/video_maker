@@ -40,7 +40,7 @@ type WorkspaceTab = 'scenes' | 'voice';
 const SCENE_TYPE_BADGE: Record<SceneType, string> = {
   hook: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
   story: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-  stat: 'border-accent/40 bg-accent/15 text-accent-ink',
+  stat: 'border-brand/40 bg-brand-soft text-brand',
   quote: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
 };
 
@@ -155,17 +155,17 @@ export function Step2ScriptWorkspace({
   return (
     <div className="space-y-4">
     <div className="grid gap-6 lg:grid-cols-12">
-      <section className="lg:col-span-5 rounded-2xl border border-rule bg-paper-2/60 p-5 flex flex-col space-y-4">
+      <section className="lg:col-span-5 rounded-2xl border border-line bg-surface-2 p-5 flex flex-col space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">
+            <h2 className="text-base font-semibold text-fg">
               3. Master Script JSON
             </h2>
-            <p className="text-xs text-ink-3">
+            <p className="text-xs text-fg-3">
               Paste raw JSON or ```json fenced LLM output. Stray prose is stripped automatically.
             </p>
           </div>
-          <FileCode2 className="h-5 w-5 text-accent-ink shrink-0" />
+          <FileCode2 className="h-5 w-5 text-brand shrink-0" />
         </div>
 
         <textarea
@@ -174,7 +174,7 @@ export function Step2ScriptWorkspace({
           onChange={(e) => onRawJsonChange(e.target.value)}
           placeholder='Paste Master Script JSON here (e.g. ```json { "title": "...", "scenes": [...] } ```)...'
           spellCheck={false}
-          className="w-full flex-1 rounded-xl border border-rule bg-paper p-3.5 font-mono text-xs leading-relaxed text-ink-2 placeholder:text-ink-3 focus:border-accent focus:outline-none"
+          className="w-full flex-1 rounded-xl border border-line bg-surface p-3.5 font-mono text-xs leading-relaxed text-fg-2 placeholder:text-fg-3 focus:border-brand"
         />
 
         {errors.length > 0 ? (
@@ -195,7 +195,7 @@ export function Step2ScriptWorkspace({
           <button
             type="button"
             onClick={handleValidateAndLoad}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hi transition-colors"
           >
             <Check className="h-3.5 w-3.5" />
             Validate &amp; Load Script
@@ -204,7 +204,7 @@ export function Step2ScriptWorkspace({
           <button
             type="button"
             onClick={onLoadSample}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-rule/70 px-3 py-2 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-5 px-3 py-2 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
           >
             3-Scene Sample
           </button>
@@ -224,7 +224,7 @@ export function Step2ScriptWorkspace({
               setAppendErrors([]);
               setShowAppendPanel((prev) => !prev);
             }}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs font-medium text-accent-ink hover:bg-accent/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-brand/35 bg-brand-soft px-3 py-2 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             Append Next Part
@@ -232,12 +232,12 @@ export function Step2ScriptWorkspace({
         </div>
 
         {showAppendPanel && script ? (
-          <div className="rounded-xl border border-accent/30 bg-paper/90 p-4 space-y-3">
+          <div className="rounded-xl border border-brand/30 bg-surface-2 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-accent-ink">
+              <p className="text-xs font-semibold text-brand">
                 Append Part 2 / Part 3 JSON
               </p>
-              <span className="text-[11px] text-ink-3">
+              <span className="text-[11px] text-fg-3">
                 Current scenes: {script.scenes.length}
               </span>
             </div>
@@ -247,7 +247,7 @@ export function Step2ScriptWorkspace({
               onChange={(e) => setAppendInput(e.target.value)}
               placeholder='Paste Part 2 JSON ({ "scenes": [...] }, full script JSON, or [...] scenes array)...'
               spellCheck={false}
-              className="w-full rounded-lg border border-rule bg-paper-2 p-2.5 font-mono text-xs text-ink-2 placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              className="w-full rounded-lg border border-line bg-surface-2 p-2.5 font-mono text-xs text-fg-2 placeholder:text-fg-3 focus:border-brand"
             />
             {appendErrors.length > 0 ? (
               <ul className="list-disc pl-5 space-y-1 text-xs text-rose-300">
@@ -260,14 +260,14 @@ export function Step2ScriptWorkspace({
               <button
                 type="button"
                 onClick={() => setShowAppendPanel(false)}
-                className="rounded-lg border border-rule px-3 py-1.5 text-xs text-ink-2 hover:bg-rule"
+                className="rounded-lg border border-line px-3 py-1.5 text-xs text-fg-2 hover:bg-surface-5"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleAppendPart}
-                className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-ink"
+                className="rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-on-brand hover:bg-brand-hi"
               >
                 Merge &amp; Renumber
               </button>
@@ -276,16 +276,16 @@ export function Step2ScriptWorkspace({
         ) : null}
       </section>
 
-      <section className="lg:col-span-7 rounded-2xl border border-rule bg-paper-2/60 p-5 flex flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3 mb-4">
-          <div className="flex items-center gap-1.5 rounded-xl bg-paper p-1 border border-rule">
+      <section className="lg:col-span-7 rounded-2xl border border-line bg-surface-2 p-5 flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 mb-4">
+          <div className="flex items-center gap-1.5 rounded-xl bg-surface p-1 border border-line">
             <button
               type="button"
               onClick={() => setActiveTab('scenes')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'scenes'
-                  ? 'bg-rule text-ink'
-                  : 'text-ink-3 hover:text-ink-2'
+                  ? 'bg-surface-5 text-fg'
+                  : 'text-fg-3 hover:text-fg-2'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -296,8 +296,8 @@ export function Step2ScriptWorkspace({
               onClick={() => setActiveTab('voice')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'voice'
-                  ? 'bg-rule text-ink'
-                  : 'text-ink-3 hover:text-ink-2'
+                  ? 'bg-surface-5 text-fg'
+                  : 'text-fg-3 hover:text-fg-2'
               }`}
             >
               <Mic className="h-3.5 w-3.5" />
@@ -306,24 +306,24 @@ export function Step2ScriptWorkspace({
           </div>
 
           {script ? (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
-              <span className="rounded-md bg-rule px-2 py-0.5 text-ink-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
+              <span className="rounded-md bg-surface-5 px-2 py-0.5 text-fg-2">
                 {script.scenes.length} scenes
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-rule px-2 py-0.5">
-                <Clock className="h-3 w-3 text-accent-ink" />~
+              <span className="inline-flex items-center gap-1 rounded-md bg-surface-5 px-2 py-0.5">
+                <Clock className="h-3 w-3 text-brand" />~
                 {voiceExtraction?.formattedDuration ?? '0s'}
               </span>
-              <span className="rounded-md bg-rule px-2 py-0.5 text-ink-2">
+              <span className="rounded-md bg-surface-5 px-2 py-0.5 text-fg-2">
                 {script.aspectRatio}
               </span>
-              <span className="rounded-md bg-rule px-2 py-0.5">
+              <span className="rounded-md bg-surface-5 px-2 py-0.5">
                 {script.style}
               </span>
-              <span className="rounded-md bg-rule px-2 py-0.5">
+              <span className="rounded-md bg-surface-5 px-2 py-0.5">
                 {script.theme}
               </span>
-              <span className="rounded-md bg-rule px-2 py-0.5">
+              <span className="rounded-md bg-surface-5 px-2 py-0.5">
                 bgm: {script.bgmMood}
               </span>
               {script.style === 'stick_figure' ? (
@@ -336,23 +336,23 @@ export function Step2ScriptWorkspace({
         </div>
 
         {!script ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center py-16 px-6 border border-dashed border-rule rounded-xl">
-            <FileText className="h-10 w-10 text-ink-3 mb-3" />
-            <p className="text-sm font-medium text-ink-2">
+          <div className="flex-1 flex flex-col items-center justify-center text-center py-16 px-6 border border-dashed border-line rounded-xl">
+            <FileText className="h-10 w-10 text-fg-3 mb-3" />
+            <p className="text-sm font-medium text-fg-2">
               No validated script loaded yet
             </p>
-            <p className="mt-1 text-xs text-ink-3 max-w-sm">
+            <p className="mt-1 text-xs text-fg-3 max-w-sm">
               Paste your Master Script JSON on the left and click Validate &amp; Load Script,
               or load the Sample 3-Scene Script to inspect scene cards and voice extraction.
             </p>
           </div>
         ) : activeTab === 'scenes' ? (
           <div className="space-y-3 overflow-y-auto max-h-[600px] pr-1">
-            <div className="rounded-xl border border-rule bg-paper/70 px-4 py-3">
-              <h3 className="text-sm font-semibold text-ink">{script.title}</h3>
+            <div className="rounded-xl border border-line bg-surface-2 px-4 py-3">
+              <h3 className="text-sm font-semibold text-fg">{script.title}</h3>
               {script.voiceDirection ? (
-                <p className="mt-1 text-xs text-ink-3">
-                  <span className="text-ink-2 font-medium">Voice Direction:</span>{' '}
+                <p className="mt-1 text-xs text-fg-3">
+                  <span className="text-fg-2 font-medium">Voice Direction:</span>{' '}
                   {script.voiceDirection}
                 </p>
               ) : null}
@@ -361,11 +361,11 @@ export function Step2ScriptWorkspace({
             {script.scenes.map((scene) => (
               <article
                 key={scene.id}
-                className="rounded-xl border border-rule bg-paper/80 p-4 space-y-2.5"
+                className="rounded-xl border border-line bg-surface-2 p-4 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-rule px-1.5 text-xs font-semibold text-ink-2">
+                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-surface-5 px-1.5 text-xs font-semibold text-fg-2">
                       #{scene.id}
                     </span>
                     <span
@@ -374,7 +374,7 @@ export function Step2ScriptWorkspace({
                       {scene.type}
                     </span>
                     {scene.overlayText ? (
-                      <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent-ink">
+                      <span className="rounded-md border border-brand/30 bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
                         Overlay: {scene.overlayText}
                       </span>
                     ) : null}
@@ -385,20 +385,20 @@ export function Step2ScriptWorkspace({
                     ) : null}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
-                    <span className="inline-flex items-center gap-1 rounded bg-paper-2 border border-rule px-2 py-0.5">
-                      <Clock className="h-3 w-3 text-accent-ink" />~
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
+                    <span className="inline-flex items-center gap-1 rounded bg-surface-2 border border-line px-2 py-0.5">
+                      <Clock className="h-3 w-3 text-brand" />~
                       {estimateSceneRuntime(scene.narration)}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded bg-paper-2 border border-rule px-2 py-0.5">
-                      <Camera className="h-3 w-3 text-ink-3" />
+                    <span className="inline-flex items-center gap-1 rounded bg-surface-2 border border-line px-2 py-0.5">
+                      <Camera className="h-3 w-3 text-fg-3" />
                       {scene.camera}
                     </span>
-                    <span className="rounded bg-paper-2 border border-rule px-2 py-0.5">
+                    <span className="rounded bg-surface-2 border border-line px-2 py-0.5">
                       {scene.transition}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded bg-paper-2 border border-rule px-2 py-0.5">
-                      <Volume2 className="h-3 w-3 text-ink-3" />
+                    <span className="inline-flex items-center gap-1 rounded bg-surface-2 border border-line px-2 py-0.5">
+                      <Volume2 className="h-3 w-3 text-fg-3" />
                       {scene.sfx}
                     </span>
                     <button
@@ -410,8 +410,8 @@ export function Step2ScriptWorkspace({
                       }
                       className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-colors ${
                         editingSceneId === scene.id
-                          ? 'border-accent/60 bg-accent/15 text-accent-ink'
-                          : 'border-rule bg-paper-2 text-ink-2 hover:bg-rule'
+                          ? 'border-brand/60 bg-brand-soft text-brand'
+                          : 'border-line bg-surface-2 text-fg-2 hover:bg-surface-5'
                       }`}
                     >
                       <Pencil className="h-3 w-3" />
@@ -421,8 +421,8 @@ export function Step2ScriptWorkspace({
                 </div>
 
                 {editingSceneId === scene.id ? (
-                  <div className="space-y-2 rounded-lg border border-rule bg-paper-2/60 p-2.5">
-                    <label className="block text-[11px] font-medium text-ink-3">
+                  <div className="space-y-2 rounded-lg border border-line bg-surface-2 p-2.5">
+                    <label className="block text-[11px] font-medium text-fg-3">
                       Narration
                       <textarea
                         rows={3}
@@ -432,10 +432,10 @@ export function Step2ScriptWorkspace({
                             narration: event.target.value,
                           })
                         }
-                        className="mt-1 w-full rounded-md border border-rule bg-paper p-2 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-line bg-surface p-2 text-xs text-fg focus:border-brand"
                       />
                     </label>
-                    <label className="block text-[11px] font-medium text-ink-3">
+                    <label className="block text-[11px] font-medium text-fg-3">
                       Overlay Text
                       <input
                         type="text"
@@ -446,13 +446,13 @@ export function Step2ScriptWorkspace({
                           })
                         }
                         placeholder="Optional on-screen text"
-                        className="mt-1 w-full rounded-md border border-rule bg-paper px-2 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg focus:border-brand"
                       />
                     </label>
                   </div>
                 ) : (
                   <>
-                    <p className="text-sm leading-relaxed text-ink">
+                    <p className="text-sm leading-relaxed text-fg">
                       {scene.narration}
                     </p>
 
@@ -461,9 +461,9 @@ export function Step2ScriptWorkspace({
                         {scene.characters.map((slot) => (
                           <span
                             key={slot.id}
-                            className="rounded-md border border-rule bg-paper-2 px-2 py-0.5 text-[11px] text-ink-2"
+                            className="rounded-md border border-line bg-surface-2 px-2 py-0.5 text-[11px] text-fg-2"
                           >
-                            <span className="font-semibold text-ink">{slot.id}</span>
+                            <span className="font-semibold text-fg">{slot.id}</span>
                             {' · '}
                             {slot.action ?? 'auto'}
                             {slot.stickmanAccessory
@@ -474,8 +474,8 @@ export function Step2ScriptWorkspace({
                       </div>
                     ) : null}
 
-                    <p className="text-xs text-ink-3 border-t border-rule/80 pt-2">
-                      <span className="text-ink-3 font-medium">Visual Prompt:</span>{' '}
+                    <p className="text-xs text-fg-3 border-t border-line pt-2">
+                      <span className="text-fg-3 font-medium">Visual Prompt:</span>{' '}
                       {scene.visualPrompt}
                     </p>
                   </>
@@ -485,30 +485,30 @@ export function Step2ScriptWorkspace({
           </div>
         ) : (
           <div className="flex-1 flex flex-col space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rule bg-paper/70 px-4 py-3">
-              <div className="flex flex-wrap items-center gap-4 text-xs text-ink-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-fg-2">
                 <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={includeVoiceDirection}
                     onChange={(e) => setIncludeVoiceDirection(e.target.checked)}
-                    className="h-4 w-4 rounded border-rule bg-paper-2 accent-accent"
+                    className="h-4 w-4 rounded border-line bg-surface-2 accent-brand"
                   />
                   Include voiceDirection header
                 </label>
 
-                <span className="inline-flex items-center gap-1.5 text-ink-3">
-                  <FileText className="h-3.5 w-3.5 text-accent-ink" />
-                  <strong className="text-ink-2">
+                <span className="inline-flex items-center gap-1.5 text-fg-3">
+                  <FileText className="h-3.5 w-3.5 text-brand" />
+                  <strong className="text-fg-2">
                     {voiceExtraction?.wordCount ?? 0}
                   </strong>{' '}
                   words
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 text-ink-3">
-                  <Clock className="h-3.5 w-3.5 text-accent-ink" />
+                <span className="inline-flex items-center gap-1.5 text-fg-3">
+                  <Clock className="h-3.5 w-3.5 text-brand" />
                   Est.{' '}
-                  <strong className="text-ink-2">
+                  <strong className="text-fg-2">
                     {voiceExtraction?.formattedDuration ?? '0s'}
                   </strong>{' '}
                   (~150 wpm)
@@ -518,7 +518,7 @@ export function Step2ScriptWorkspace({
               <button
                 type="button"
                 onClick={handleCopyVoiceScript}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-ink transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-on-brand hover:bg-brand-hi transition-colors"
               >
                 {copiedVoice ? (
                   <>
@@ -534,7 +534,7 @@ export function Step2ScriptWorkspace({
               </button>
             </div>
 
-            <pre className="flex-1 overflow-auto rounded-xl border border-rule bg-paper p-4 text-sm leading-relaxed text-ink-2 whitespace-pre-wrap max-h-[520px]">
+            <pre className="flex-1 overflow-auto rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed text-fg-2 whitespace-pre-wrap max-h-[520px]">
               {voiceExtraction?.text ?? ''}
             </pre>
           </div>

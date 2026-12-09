@@ -532,8 +532,8 @@ export default function App() {
         : null;
 
   return (
-    <div className="min-h-screen bg-paper text-ink flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-rule bg-paper">
+    <div className="min-h-screen bg-surface text-fg flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -542,14 +542,14 @@ export default function App() {
             title="Back to the studio picker"
             className="flex items-center gap-3 text-left hover:opacity-90"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-ink bg-ink text-paper">
+            <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-fg bg-fg text-surface">
               <Film className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-display text-lg tracking-tight text-ink">
+              <h1 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">
                 OpenGen
               </h1>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
                 Browser AI Video Maker · BYOK + WebCodecs
               </p>
             </div>
@@ -558,7 +558,7 @@ export default function App() {
           <div
             role="tablist"
             aria-label="Studio mode"
-            className="inline-flex flex-wrap items-center justify-center gap-1 rounded-sm border border-rule bg-paper-2 p-1"
+            className="inline-flex flex-wrap items-center justify-center gap-1 rounded-sm border border-line bg-surface-2 p-1"
           >
             <button
               type="button"
@@ -567,8 +567,8 @@ export default function App() {
               onClick={() => openStudioMode('story')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'story'
-                  ? 'bg-ink text-paper font-semibold'
-                  : 'text-ink-2 hover:text-ink'
+                  ? 'bg-fg text-surface font-semibold'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <Clapperboard className="h-3.5 w-3.5" />
@@ -582,8 +582,8 @@ export default function App() {
               onClick={() => openStudioMode('puzzle')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'puzzle'
-                  ? 'bg-ink text-paper font-semibold'
-                  : 'text-ink-2 hover:text-ink'
+                  ? 'bg-fg text-surface font-semibold'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <BrainCircuit className="h-3.5 w-3.5" />
@@ -597,8 +597,8 @@ export default function App() {
               onClick={() => openStudioMode('lyric')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'lyric'
-                  ? 'bg-ink text-paper font-semibold'
-                  : 'text-ink-2 hover:text-ink'
+                  ? 'bg-fg text-surface font-semibold'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <Music className="h-3.5 w-3.5" />
@@ -618,9 +618,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleResetProject}
-                className="inline-flex items-center gap-2 rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
+                className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
               >
-                <FilePlus2 className="h-3.5 w-3.5 text-ink-3" />
+                <FilePlus2 className="h-3.5 w-3.5 text-fg-3" />
                 <span className="hidden sm:inline">New Project</span>
               </button>
             ) : null}
@@ -628,7 +628,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setAudioPackOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
             >
               <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
               <span>Sound Pack</span>
@@ -642,11 +642,11 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-rule transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
             >
-              <KeyRound className="h-3.5 w-3.5 text-accent-ink" />
+              <KeyRound className="h-3.5 w-3.5 text-brand" />
               <span>API Keys</span>
-              <span className="rounded bg-rule px-1.5 py-0.5 text-[10px] text-ink-3">
+              <span className="rounded bg-surface-5 px-1.5 py-0.5 text-[10px] text-fg-3">
                 {configuredCount}/3
               </span>
             </button>
@@ -654,7 +654,7 @@ export default function App() {
         </div>
 
         {view === 'studio' && studioMode === 'story' ? (
-          <div className="border-t border-rule/60 bg-paper/70">
+          <div className="border-t border-line-subtle bg-surface-2">
             <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
               <StepWizardNav
                 activeStep={activeStep}

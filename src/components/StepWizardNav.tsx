@@ -81,19 +81,19 @@ export function StepWizardNav({
                 title={locked ? `${title} — ${reason}` : `Go to ${title}`}
                 className={`flex min-w-0 flex-1 items-center gap-2 border px-2 py-1.5 text-left transition-colors sm:px-3 ${
                   active
-                    ? 'border-accent bg-accent/10'
+                    ? 'border-brand bg-brand-soft'
                     : locked
-                      ? 'cursor-not-allowed border-rule/60 bg-paper opacity-60'
-                      : 'border-rule bg-paper-2 hover:bg-paper-3'
+                      ? 'cursor-not-allowed border-line-subtle bg-surface opacity-60'
+                      : 'border-line bg-surface-2 hover:bg-surface-3'
                 }`}
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[11px] ${
                     active
-                      ? 'bg-accent text-white'
+                      ? 'bg-brand text-on-brand'
                       : complete
-                        ? 'bg-ink text-paper'
-                        : 'border border-rule text-ink-3'
+                        ? 'bg-fg text-surface'
+                        : 'border border-line text-fg-3'
                   }`}
                 >
                   {id}
@@ -102,22 +102,22 @@ export function StepWizardNav({
                   <span
                     className={`block truncate text-xs ${
                       active
-                        ? 'font-semibold text-accent-ink'
+                        ? 'font-semibold text-brand'
                         : locked
-                          ? 'text-ink-3'
-                          : 'text-ink-2'
+                          ? 'text-fg-3'
+                          : 'text-fg-2'
                     }`}
                   >
                     <span className="hidden md:inline">{title}</span>
                     <span className="md:hidden">{shortTitle}</span>
                   </span>
-                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3 lg:block">
+                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3 lg:block">
                     {locked ? 'Locked' : complete ? 'Done' : active ? 'Now' : 'Ready'}
                   </span>
                 </span>
               </button>
               {index < WIZARD_STEPS.length - 1 ? (
-                <span aria-hidden className="h-px w-3 shrink-0 bg-rule sm:w-5" />
+                <span aria-hidden className="h-px w-3 shrink-0 bg-surface-5 sm:w-5" />
               ) : null}
             </li>
           );

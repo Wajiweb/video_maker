@@ -54,27 +54,27 @@ export function StepActionBar({
   hidePrimary = false,
 }: StepActionBarProps) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-rule bg-paper px-4 py-3 sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {onBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-paper-2 px-3.5 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-rule"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3.5 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-5"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {backLabel}
             </button>
           ) : null}
 
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-paper-2/60 px-2.5 py-1 text-[11px] text-ink-3">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-[11px] text-fg-3">
             <Clock className="h-3 w-3 text-emerald-400" />
             {formatSavedAt(autoSavedAt)}
           </span>
 
           {hint ? (
-            <span className="hidden text-[11px] text-ink-3 md:inline">
+            <span className="hidden text-[11px] text-fg-3 md:inline">
               {hint}
             </span>
           ) : null}
@@ -85,7 +85,7 @@ export function StepActionBar({
             type="button"
             onClick={onExport}
             disabled={exportDisabled || isExporting}
-            className="inline-flex items-center gap-2 rounded-sm border border-accent bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isExporting ? (
               <>
@@ -102,14 +102,14 @@ export function StepActionBar({
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             {nextDisabled && nextDisabledReason ? (
-              <span className="text-[11px] text-ink-3">{nextDisabledReason}</span>
+              <span className="text-[11px] text-fg-3">{nextDisabledReason}</span>
             ) : null}
             <button
               type="button"
               onClick={onNext}
               disabled={nextDisabled}
               title={nextDisabled ? nextDisabledReason : undefined}
-              className="inline-flex items-center gap-2 rounded-sm border border-accent bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
             >
               {nextIcon ?? null}
               {nextLabel}
@@ -135,7 +135,7 @@ export function StatusPill({
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
         state === 'ready'
           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-          : 'border-accent/40 bg-accent/10 text-accent-ink'
+          : 'border-brand/40 bg-brand-soft text-brand'
       }`}
     >
       {state === 'ready' ? (

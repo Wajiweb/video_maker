@@ -830,18 +830,18 @@ export function Step4PreviewAndExport({
 
   if (!script) {
     return (
-      <section className="rounded-2xl border border-dashed border-rule bg-paper-2/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
-        <ImageIcon className="mx-auto h-10 w-10 text-ink-3" />
-        <h2 className="text-base font-semibold text-ink">
+      <section className="rounded-2xl border border-dashed border-line bg-surface-2 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
+        <ImageIcon className="mx-auto h-10 w-10 text-fg-3" />
+        <h2 className="text-base font-semibold text-fg">
           Load a Master Script First
         </h2>
-        <p className="text-xs text-ink-3">
+        <p className="text-xs text-fg-3">
           Validate a script in Step 3 and sync your voiceover in Step 4 before previewing visuals.
         </p>
         <button
           type="button"
           onClick={onBackToStep2}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hi"
         >
           Go to Step 3
         </button>
@@ -851,18 +851,18 @@ export function Step4PreviewAndExport({
 
   if (!syncedScenes || !voiceBuffer) {
     return (
-      <section className="rounded-2xl border border-dashed border-rule bg-paper-2/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
-        <Clapperboard className="mx-auto h-10 w-10 text-ink-3" />
-        <h2 className="text-base font-semibold text-ink">
+      <section className="rounded-2xl border border-dashed border-line bg-surface-2 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
+        <Clapperboard className="mx-auto h-10 w-10 text-fg-3" />
+        <h2 className="text-base font-semibold text-fg">
           Sync Voiceover Audio in Step 4 First
         </h2>
-        <p className="text-xs text-ink-3">
+        <p className="text-xs text-fg-3">
           Step 5 needs your decoded voiceover and aligned scene timeline from Step 4.
         </p>
         <button
           type="button"
           onClick={onBackToStep3}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hi"
         >
           Go to Step 4
         </button>
@@ -881,13 +881,13 @@ export function Step4PreviewAndExport({
       {mode === 'look_and_sound' ? (
       <div className="lg:col-span-7 space-y-6">
         {/* Scene Visuals Panel */}
-        <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
+        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-ink">
+              <h2 className="text-base font-semibold text-fg">
                 5A. Visual Mode &amp; Stage
               </h2>
-              <p className="text-xs text-ink-3">
+              <p className="text-xs text-fg-3">
                 Choose zero-API animated characters &amp; parallax worlds or Cloudflare AI / uploaded scene images.
               </p>
             </div>
@@ -896,23 +896,23 @@ export function Step4PreviewAndExport({
               <button
                 type="button"
                 onClick={handleClearCache}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-paper px-2.5 py-1.5 text-[11px] font-medium text-ink-2 hover:bg-rule"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-fg-2 hover:bg-surface-5"
               >
-                <Trash2 className="h-3.5 w-3.5 text-ink-3" />
+                <Trash2 className="h-3.5 w-3.5 text-fg-3" />
                 Clear Cache
               </button>
             ) : null}
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2 rounded-xl bg-paper p-1.5 border border-rule">
+          <div className="grid gap-2 sm:grid-cols-2 rounded-xl bg-surface p-1.5 border border-line">
             <button
               type="button"
               disabled={isExporting}
               onClick={() => onVisualModeChange('procedural')}
               className={`rounded-lg px-3 py-2 text-left transition-colors ${
                 visualMode === 'procedural'
-                  ? 'bg-accent text-white'
-                  : 'text-ink-2 hover:bg-paper-2'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-fg-2 hover:bg-surface-2'
               }`}
             >
               <div className="text-xs font-semibold">
@@ -920,7 +920,7 @@ export function Step4PreviewAndExport({
               </div>
               <div
                 className={`text-[11px] ${
-                  visualMode === 'procedural' ? 'text-paper-2/80' : 'text-ink-3'
+                  visualMode === 'procedural' ? 'text-surface' : 'text-fg-3'
                 }`}
               >
                 Animated parallax settings, weather &amp; talking characters
@@ -933,8 +933,8 @@ export function Step4PreviewAndExport({
               onClick={() => onVisualModeChange('ai_images')}
               className={`rounded-lg px-3 py-2 text-left transition-colors ${
                 visualMode === 'ai_images'
-                  ? 'bg-accent text-white'
-                  : 'text-ink-2 hover:bg-paper-2'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-fg-2 hover:bg-surface-2'
               }`}
             >
               <div className="text-xs font-semibold">
@@ -942,7 +942,7 @@ export function Step4PreviewAndExport({
               </div>
               <div
                 className={`text-[11px] ${
-                  visualMode === 'ai_images' ? 'text-paper-2/80' : 'text-ink-3'
+                  visualMode === 'ai_images' ? 'text-surface' : 'text-fg-3'
                 }`}
               >
                 Generated images with procedural fallback if missing
@@ -951,12 +951,12 @@ export function Step4PreviewAndExport({
           </div>
 
           {/* Procedural Acting & Character Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rule bg-paper/70 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <Users className="h-4 w-4 text-accent-ink" />
+              <Users className="h-4 w-4 text-brand" />
               <label
                 htmlFor="acting-mode-select"
-                className="text-xs font-medium text-ink-2"
+                className="text-xs font-medium text-fg-2"
               >
                 Acting:
               </label>
@@ -965,7 +965,7 @@ export function Step4PreviewAndExport({
                 disabled={isExporting}
                 value={actingMode}
                 onChange={(e) => onActingModeChange(e.target.value as ActingMode)}
-                className="rounded-lg border border-rule bg-paper-2 px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg focus:border-brand"
               >
                 <option value="auto">Auto from words</option>
                 <option value="script_only">Script only</option>
@@ -974,7 +974,7 @@ export function Step4PreviewAndExport({
 
               <label
                 htmlFor="camera-mode-select"
-                className="text-xs font-medium text-ink-2 ml-1"
+                className="text-xs font-medium text-fg-2 ml-1"
               >
                 Camera:
               </label>
@@ -983,7 +983,7 @@ export function Step4PreviewAndExport({
                 disabled={isExporting}
                 value={cameraMode}
                 onChange={(e) => onCameraModeChange(e.target.value as CameraMode)}
-                className="rounded-lg border border-rule bg-paper-2 px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg focus:border-brand"
               >
                 <option value="director_cuts">Director Cuts</option>
                 <option value="slow_zoom">Slow Zoom</option>
@@ -994,7 +994,7 @@ export function Step4PreviewAndExport({
               type="button"
               disabled={isExporting || actingMode === 'off'}
               onClick={onRerollCharacters}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-ink hover:bg-accent/20 disabled:opacity-45 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-45 transition-colors"
             >
               <Dices className="h-3.5 w-3.5" />
               New Characters (Cast #{characterSeed})
@@ -1002,8 +1002,8 @@ export function Step4PreviewAndExport({
           </div>
 
           {/* Animated End Screen CTA */}
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rule bg-paper/70 px-3.5 py-2.5">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-2 cursor-pointer select-none">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 disabled={isExporting}
@@ -1011,7 +1011,7 @@ export function Step4PreviewAndExport({
                 onChange={(e) =>
                   onEndScreenChange({ ...endScreen, enabled: e.target.checked })
                 }
-                className="h-4 w-4 rounded border-rule bg-paper-2 accent-accent"
+                className="h-4 w-4 rounded border-line bg-surface-2 accent-brand"
               />
               Animated End Screen (+2.5s CTA)
             </label>
@@ -1026,10 +1026,10 @@ export function Step4PreviewAndExport({
                 }
                 placeholder="Follow for Part 2!"
                 aria-label="End screen CTA text"
-                className="flex-1 min-w-[180px] rounded-lg border border-rule bg-paper-2 px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+                className="flex-1 min-w-[180px] rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg placeholder:text-fg-3 focus:border-brand"
               />
             ) : (
-              <span className="text-[11px] text-ink-3">
+              <span className="text-[11px] text-fg-3">
                 Optional 2.5s outro card appended to preview &amp; MP4
               </span>
             )}
@@ -1051,7 +1051,7 @@ export function Step4PreviewAndExport({
                   onChange={(e) =>
                     setImageModel(e.target.value as CloudflareImageModel)
                   }
-                  className="rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                  className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
                 >
                   {CLOUDFLARE_IMAGE_MODELS.map((model) => (
                     <option key={model} value={model}>
@@ -1064,7 +1064,7 @@ export function Step4PreviewAndExport({
                   type="button"
                   disabled={isGeneratingAll}
                   onClick={handleGenerateAllVisuals}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hi disabled:opacity-50 transition-colors"
                 >
                   {isGeneratingAll ? (
                     <>
@@ -1084,7 +1084,7 @@ export function Step4PreviewAndExport({
                   <button
                     type="button"
                     onClick={onOpenSettings}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs font-medium text-accent-ink hover:bg-accent/20"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand/35 bg-brand-soft px-3 py-2 text-xs font-medium text-brand hover:bg-brand-soft"
                   >
                     <KeyRound className="h-3.5 w-3.5" />
                     Add Cloudflare Keys
@@ -1093,9 +1093,9 @@ export function Step4PreviewAndExport({
               </div>
 
               {batchProgress ? (
-                <div className="w-full h-1.5 rounded-full bg-paper overflow-hidden border border-rule">
+                <div className="w-full h-1.5 rounded-full bg-surface overflow-hidden border border-line">
                   <div
-                    className="h-full bg-accent transition-all duration-200"
+                    className="h-full bg-brand transition-all duration-200"
                     style={{
                       width: `${
                         batchProgress.total > 0
@@ -1114,9 +1114,9 @@ export function Step4PreviewAndExport({
                   return (
                     <div
                       key={scene.id}
-                      className="rounded-xl border border-rule bg-paper/80 overflow-hidden flex flex-col"
+                      className="rounded-xl border border-line bg-surface-2 overflow-hidden flex flex-col"
                     >
-                      <div className="relative aspect-video bg-paper-2 flex items-center justify-center overflow-hidden">
+                      <div className="relative aspect-video bg-surface-2 flex items-center justify-center overflow-hidden">
                         {asset?.previewUrl ? (
                           <img
                             src={asset.previewUrl}
@@ -1124,20 +1124,20 @@ export function Step4PreviewAndExport({
                             className="h-full w-full object-cover"
                           />
                         ) : status === 'generating' ? (
-                          <div className="flex flex-col items-center gap-1 text-accent-ink">
+                          <div className="flex flex-col items-center gap-1 text-brand">
                             <Loader2 className="h-5 w-5 animate-spin" />
                             <span className="text-[10px]">Generating…</span>
                           </div>
                         ) : (
                           <div className="px-3 text-center">
-                            <ImageIcon className="mx-auto h-5 w-5 text-ink-3 mb-1" />
-                            <span className="text-[10px] text-ink-3">
+                            <ImageIcon className="mx-auto h-5 w-5 text-fg-3 mb-1" />
+                            <span className="text-[10px] text-fg-3">
                               Procedural fallback
                             </span>
                           </div>
                         )}
 
-                        <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-ink">
+                        <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-fg">
                           #{scene.id} · {scene.type}
                         </span>
 
@@ -1149,7 +1149,7 @@ export function Step4PreviewAndExport({
                       </div>
 
                       <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
-                        <p className="text-[11px] text-ink-3 line-clamp-2">
+                        <p className="text-[11px] text-fg-3 line-clamp-2">
                           {asset?.error ? (
                             <span className="text-rose-300">{asset.error}</span>
                           ) : (
@@ -1158,7 +1158,7 @@ export function Step4PreviewAndExport({
                         </p>
 
                         <div className="flex items-center gap-1.5">
-                          <label className="flex-1 cursor-pointer inline-flex items-center justify-center gap-1 rounded-md border border-rule bg-paper-2 px-2 py-1 text-[10px] font-medium text-ink-2 hover:bg-rule">
+                          <label className="flex-1 cursor-pointer inline-flex items-center justify-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-1 text-[10px] font-medium text-fg-2 hover:bg-surface-5">
                             <Upload className="h-3 w-3" />
                             Upload
                             <input
@@ -1173,7 +1173,7 @@ export function Step4PreviewAndExport({
                             type="button"
                             disabled={isGeneratingAll || status === 'generating'}
                             onClick={() => void handleRegenerateScene(idx)}
-                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-rule bg-paper-2 px-2 py-1 text-[10px] font-medium text-ink-2 hover:bg-rule disabled:opacity-45"
+                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-1 text-[10px] font-medium text-fg-2 hover:bg-surface-5 disabled:opacity-45"
                           >
                             <RefreshCw className="h-3 w-3" />
                             Regen
@@ -1189,18 +1189,18 @@ export function Step4PreviewAndExport({
         </section>
 
         {/* Audio Mix Controls */}
-        <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
+        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-accent-ink" />
-              <h2 className="text-sm font-semibold text-ink">
+              <Sliders className="h-4 w-4 text-brand" />
+              <h2 className="text-sm font-semibold text-fg">
                 5B. OfflineAudioContext Mix (Voice + Ducked BGM + SFX)
               </h2>
             </div>
 
             <div className="flex items-center gap-2">
               {isMixStale ? (
-                <span className="rounded-md border border-accent/40 bg-accent/10 px-2 py-1 text-[10px] font-medium text-accent-ink">
+                <span className="rounded-md border border-brand/40 bg-brand-soft px-2 py-1 text-[10px] font-medium text-brand">
                   Mix outdated
                 </span>
               ) : null}
@@ -1208,7 +1208,7 @@ export function Step4PreviewAndExport({
                 type="button"
                 disabled={isMixingAudio}
                 onClick={() => void handleRebuildMix(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rule px-3 py-1.5 text-xs font-medium text-ink hover:bg-rule disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-5 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-5 disabled:opacity-50"
               >
                 {isMixingAudio ? (
                   <>
@@ -1237,12 +1237,12 @@ export function Step4PreviewAndExport({
             />
 
             <div>
-              <span className="block text-xs font-medium text-ink-2 mb-1">
+              <span className="block text-xs font-medium text-fg-2 mb-1">
                 Custom BGM Track (Optional)
               </span>
               <div className="flex items-center gap-2">
-                <label className="flex-1 cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink-2 hover:bg-rule truncate">
-                  <Music className="h-3.5 w-3.5 text-accent-ink shrink-0" />
+                <label className="flex-1 cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg-2 hover:bg-surface-5 truncate">
+                  <Music className="h-3.5 w-3.5 text-brand shrink-0" />
                   <span className="truncate">
                     {customBgmName ?? 'Upload .mp3 / .wav'}
                   </span>
@@ -1261,7 +1261,7 @@ export function Step4PreviewAndExport({
                       setCustomBgmName(null);
                       setIsMixStale(true);
                     }}
-                    className="rounded-lg border border-rule px-2.5 py-2 text-xs text-ink-2 hover:bg-rule"
+                    className="rounded-lg border border-line px-2.5 py-2 text-xs text-fg-2 hover:bg-surface-5"
                   >
                     Clear
                   </button>
@@ -1272,9 +1272,9 @@ export function Step4PreviewAndExport({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <div className="flex justify-between text-xs text-ink-2 mb-1">
+              <div className="flex justify-between text-xs text-fg-2 mb-1">
                 <span>BGM Volume (capped low under narration)</span>
-                <span className="font-mono text-ink-3">
+                <span className="font-mono text-fg-3">
                   {Math.round(Math.min(audioMix.bgmVolume, 0.5) * 100)}%
                 </span>
               </div>
@@ -1291,14 +1291,14 @@ export function Step4PreviewAndExport({
                   });
                   setIsMixStale(true);
                 }}
-                className="w-full accent-accent"
+                className="w-full accent-brand"
               />
             </div>
 
             <div>
-              <div className="flex justify-between text-xs text-ink-2 mb-1">
+              <div className="flex justify-between text-xs text-fg-2 mb-1">
                 <span>Transition SFX Volume</span>
-                <span className="font-mono text-ink-3">
+                <span className="font-mono text-fg-3">
                   {Math.round(audioMix.sfxVolume * 100)}%
                 </span>
               </div>
@@ -1315,15 +1315,15 @@ export function Step4PreviewAndExport({
                   });
                   setIsMixStale(true);
                 }}
-                className="w-full accent-accent"
+                className="w-full accent-brand"
               />
             </div>
 
-            <div className="sm:col-span-2 grid gap-4 border-t border-rule pt-4">
+            <div className="sm:col-span-2 grid gap-4 border-t border-line pt-4">
               <div>
                 <label
                   htmlFor="mix-ambience-mode"
-                  className="block text-xs font-medium text-ink-2 mb-1"
+                  className="block text-xs font-medium text-fg-2 mb-1"
                 >
                   Scene Ambience
                 </label>
@@ -1337,7 +1337,7 @@ export function Step4PreviewAndExport({
                     });
                     setIsMixStale(true);
                   }}
-                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
                 >
                   <option value="auto">Auto — from each scene setting</option>
                   <option value="on">On — bed under every scene</option>
@@ -1346,9 +1346,9 @@ export function Step4PreviewAndExport({
               </div>
 
               <div>
-                <div className="flex justify-between text-xs text-ink-2 mb-1">
+                <div className="flex justify-between text-xs text-fg-2 mb-1">
                   <span>Ambience Volume</span>
-                  <span className="font-mono text-ink-3">
+                  <span className="font-mono text-fg-3">
                     {Math.round(audioMix.ambienceVolume * 100)}%
                   </span>
                 </div>
@@ -1365,7 +1365,7 @@ export function Step4PreviewAndExport({
                     });
                     setIsMixStale(true);
                   }}
-                  className="w-full accent-accent"
+                  className="w-full accent-brand"
                 />
               </div>
             </div>
@@ -1404,12 +1404,12 @@ export function Step4PreviewAndExport({
 
         {/* Caption Style & Layout */}
         {mode === 'look_and_sound' ? (
-        <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
+        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-ink">
+            <h3 className="text-sm font-semibold text-fg">
               5C. Caption Style &amp; Layout
             </h3>
-            <p className="text-xs text-ink-3">
+            <p className="text-xs text-fg-3">
               Word-timed viral captions rendered in the Canvas 2D pipeline — previewed and exported identically.
             </p>
           </div>
@@ -1424,19 +1424,19 @@ export function Step4PreviewAndExport({
 
         {/* Export MP4 (Web Worker + Mediabunny WebCodecs) */}
         {mode === 'download' ? (
-        <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
+        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-ink">
+              <h3 className="text-sm font-semibold text-fg">
                 Export MP4 (WebCodecs Worker)
               </h3>
-              <p className="text-xs text-ink-3">
+              <p className="text-xs text-fg-3">
                 {EXPORT_FPS} FPS ·{' '}
                 {computeTotalFrameCount(totalDurationSec, EXPORT_FPS)} frames ·{' '}
                 {totalDurationSec.toFixed(1)}s
               </p>
             </div>
-            <div className="flex items-center gap-1 rounded-lg bg-paper p-1 border border-rule">
+            <div className="flex items-center gap-1 rounded-lg bg-surface p-1 border border-line">
               {(['720p', '1080p'] as const).map((q) => (
                 <button
                   key={q}
@@ -1445,8 +1445,8 @@ export function Step4PreviewAndExport({
                   onClick={() => onExportQualityChange(q)}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                     exportQuality === q
-                      ? 'bg-accent text-white font-semibold'
-                      : 'text-ink-3 hover:text-ink-2'
+                      ? 'bg-brand text-on-brand font-semibold'
+                      : 'text-fg-3 hover:text-fg-2'
                   }`}
                 >
                   {q === '1080p' ? '1080p Full HD' : '720p Fast'}
@@ -1456,24 +1456,24 @@ export function Step4PreviewAndExport({
           </div>
 
           {isExporting && exportProgress ? (
-            <div className="rounded-xl border border-accent/30 bg-paper/90 p-3.5 space-y-2.5">
+            <div className="rounded-xl border border-brand/30 bg-surface-2 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-accent-ink capitalize">
+                <span className="font-medium text-brand capitalize">
                   {exportProgress.stage.replace('_', ' ')}…
                 </span>
-                <span className="font-mono text-ink-2">
+                <span className="font-mono text-fg-2">
                   {exportProgress.percent.toFixed(1)}%
                 </span>
               </div>
 
-              <div className="h-2 w-full overflow-hidden rounded-full bg-paper-2 border border-rule">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2 border border-line">
                 <div
-                  className="h-full bg-accent transition-all duration-150"
+                  className="h-full bg-brand transition-all duration-150"
                   style={{ width: `${Math.min(100, exportProgress.percent)}%` }}
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-3">
                 <span>
                   Frame {exportProgress.renderedFrames}/{exportProgress.totalFrames}
                 </span>
@@ -1510,7 +1510,7 @@ export function Step4PreviewAndExport({
               type="button"
               disabled={isExporting || isMixingAudio}
               onClick={() => void handleExportMp4()}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-ink disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-xs font-semibold text-on-brand hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isExporting ? (
                 <>

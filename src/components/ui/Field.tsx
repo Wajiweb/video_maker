@@ -13,12 +13,12 @@ export function Field({ label, hint, htmlFor, children, className = '' }: FieldP
     <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
       <label
         htmlFor={htmlFor}
-        className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3"
+        className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3"
       >
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs text-ink-3">{hint}</p> : null}
+      {hint ? <p className="text-xs text-fg-3">{hint}</p> : null}
     </div>
   );
 }

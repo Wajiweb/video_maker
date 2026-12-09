@@ -58,12 +58,12 @@ export function Step2PromptCopy({
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
-          <section className="space-y-4 border border-rule bg-paper-2 p-5">
+          <section className="space-y-4 border border-line bg-surface-2 p-5">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-2 border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-ink"
+                className="inline-flex items-center gap-2 border border-brand bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hi"
               >
                 {copied ? (
                   <>
@@ -82,14 +82,14 @@ export function Step2PromptCopy({
                 type="button"
                 onClick={() => setShowPrompt((prev) => !prev)}
                 aria-expanded={showPrompt}
-                className="border border-rule bg-paper px-4 py-2.5 text-sm font-medium text-ink-2 transition-colors hover:bg-paper-3"
+                className="border border-line bg-surface px-4 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-surface-3"
               >
                 {showPrompt ? 'Hide prompt' : 'View prompt'}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-3">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
+            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
                 Open in
               </span>
               {AI_LINKS.map((link) => (
@@ -98,7 +98,7 @@ export function Step2PromptCopy({
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="border-b border-rule pb-0.5 text-sm text-ink-2 hover:border-accent hover:text-accent-ink"
+                  className="border-b border-line pb-0.5 text-sm text-fg-2 hover:border-brand hover:text-brand"
                 >
                   {link.label}
                 </a>
@@ -106,20 +106,20 @@ export function Step2PromptCopy({
             </div>
 
             {showPrompt ? (
-              <pre className="max-h-[540px] overflow-auto border border-rule bg-paper p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2">
+              <pre className="max-h-[540px] overflow-auto border border-line bg-surface p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-fg-2">
                 {prompt}
               </pre>
             ) : (
-              <p className="text-xs text-ink-3">
+              <p className="text-xs text-fg-3">
                 {prompt.length.toLocaleString()} characters, generated locally from your
                 Step 1 answers.
               </p>
             )}
           </section>
 
-          <section className="border border-rule bg-paper-2 p-5">
-            <h3 className="text-sm font-semibold text-ink">What to expect</h3>
-            <p className="mt-1 text-sm text-ink-2">
+          <section className="border border-line bg-surface-2 p-5">
+            <h3 className="text-sm font-semibold text-fg">What to expect</h3>
+            <p className="mt-1 text-sm text-fg-2">
               Your AI replies with a JSON block. Copy the whole block — including the
               outer braces — and paste it into Step 3. If the reply is not valid JSON,
               ask the AI to return only the JSON.

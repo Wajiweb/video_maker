@@ -32,18 +32,18 @@ const VARIANT_STYLES: Record<
   { container: string; iconColor: string; Icon: typeof CheckCircle2 }
 > = {
   success: {
-    container: 'border-emerald-500/40 bg-paper-2/95 text-ink',
+    container: 'border-emerald-500/40 bg-surface-2 text-fg',
     iconColor: 'text-emerald-400',
     Icon: CheckCircle2,
   },
   error: {
-    container: 'border-rose-500/50 bg-paper-2/95 text-ink',
+    container: 'border-rose-500/50 bg-surface-2 text-fg',
     iconColor: 'text-rose-400',
     Icon: AlertCircle,
   },
   info: {
-    container: 'border-accent/40 bg-paper-2/95 text-ink',
-    iconColor: 'text-accent-ink',
+    container: 'border-brand/40 bg-surface-2 text-fg',
+    iconColor: 'text-brand',
     Icon: Info,
   },
 };
@@ -97,7 +97,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium leading-snug">{item.title}</p>
                 {item.description ? (
-                  <p className="mt-1 text-xs text-ink-3 break-words">
+                  <p className="mt-1 text-xs text-fg-3 break-words">
                     {item.description}
                   </p>
                 ) : null}
@@ -106,7 +106,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="rounded-md p-1 text-ink-3 hover:bg-rule hover:text-ink-2 transition-colors"
+                className="rounded-md p-1 text-fg-3 hover:bg-surface-5 hover:text-fg-2 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>

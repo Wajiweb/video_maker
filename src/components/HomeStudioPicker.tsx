@@ -29,12 +29,12 @@ export function HomeStudioPicker({
       />
 
       {draftSummary ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 border-accent/50 bg-accent/5">
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-brand/50 bg-brand-soft">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-ink">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand">
               Unfinished project
             </p>
-            <p className="mt-1 truncate text-sm text-ink-2">{draftSummary}</p>
+            <p className="mt-1 truncate text-sm text-fg-2">{draftSummary}</p>
           </div>
           <Button variant="primary" size="sm" onClick={onResumeDraft}>
             Resume where you left off
@@ -45,11 +45,11 @@ export function HomeStudioPicker({
 
       {STYLE_GROUPS.map((group) => (
         <section key={group.id} className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule/70 pb-2">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
               {group.title}
             </h3>
-            <p className="text-xs text-ink-3">{group.note}</p>
+            <p className="text-xs text-fg-3">{group.note}</p>
           </div>
 
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -65,12 +65,12 @@ export function HomeStudioPicker({
                     aria-label={`Build in ${info.label}`}
                     className={`flex min-w-0 flex-1 flex-col gap-2 border p-4 text-left transition-colors ${
                       isCurrent
-                        ? 'border-accent bg-accent/5'
-                        : 'border-rule bg-paper-2 hover:border-ink-3 hover:bg-paper-3'
+                        ? 'border-brand bg-brand-soft'
+                        : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] tracking-[0.14em] text-ink-3">
+                      <span className="font-mono text-[11px] tracking-[0.14em] text-fg-3">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="flex items-center gap-1.5">
@@ -79,11 +79,11 @@ export function HomeStudioPicker({
                       </span>
                     </div>
 
-                    <span className="font-display text-base leading-snug tracking-tight text-ink">
+                    <span className="text-sm font-semibold leading-snug tracking-[-0.01em] text-fg">
                       {info.label}
                     </span>
-                    <span className="text-sm leading-snug text-ink-2">{info.blurb}</span>
-                    <span className="mt-auto pt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3">
+                    <span className="text-sm leading-snug text-fg-2">{info.blurb}</span>
+                    <span className="mt-auto pt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3">
                       {info.bestFor}
                     </span>
                   </button>
@@ -96,20 +96,20 @@ export function HomeStudioPicker({
 
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
             Other studios
           </p>
-          <p className="mt-1 text-sm text-ink-2">
+          <p className="mt-1 text-sm text-fg-2">
             Two formats skip the script prompt entirely and build the video from their own panels.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={onOpenPuzzle}>
-            <BrainCircuit className="h-4 w-4 text-ink-3" />
+            <BrainCircuit className="h-4 w-4 text-fg-3" />
             Puzzle / Quiz
           </Button>
           <Button variant="secondary" onClick={onOpenLyric}>
-            <Music className="h-4 w-4 text-ink-3" />
+            <Music className="h-4 w-4 text-fg-3" />
             Lyrical Tower
           </Button>
         </div>

@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 export type PillTone = 'neutral' | 'ok' | 'warn' | 'err' | 'accent';
 
 const TONE_CLASSES: Record<PillTone, string> = {
-  neutral: 'border-rule bg-paper-2 text-ink-3',
+  neutral: 'border-line bg-surface-2 text-fg-3',
   ok: 'border-ok/40 bg-ok/10 text-ok',
   warn: 'border-warn/40 bg-warn/10 text-warn',
   err: 'border-err/40 bg-err/10 text-err',
-  accent: 'border-accent/40 bg-accent/10 text-accent-ink',
+  accent: 'border-brand/40 bg-brand-soft text-brand',
 };
 
 interface PillProps {

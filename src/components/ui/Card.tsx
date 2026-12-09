@@ -8,7 +8,7 @@ interface CardProps {
 
 export function Card({ children, className = '', as: Tag = 'section' }: CardProps) {
   return (
-    <Tag className={`border border-rule bg-paper-2 p-4 sm:p-5 ${className}`.trim()}>
+    <Tag className={`border border-line bg-surface-2 p-4 sm:p-5 ${className}`.trim()}>
       {children}
     </Tag>
   );

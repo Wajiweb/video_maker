@@ -46,7 +46,7 @@ const SOURCE_BADGE: Record<
   },
   synth: {
     label: 'Built-in Synth',
-    className: 'border-rule bg-rule/80 text-ink-2',
+    className: 'border-line bg-surface-5 text-fg-2',
   },
 };
 
@@ -200,11 +200,11 @@ export function AudioPackModal({
     return (
       <div
         key={item.slot}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rule bg-paper/75 px-3.5 py-2.5"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5"
       >
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-ink">
+            <span className="text-xs font-semibold text-fg">
               {item.label}
             </span>
             <span
@@ -213,7 +213,7 @@ export function AudioPackModal({
               {badge.label}
             </span>
           </div>
-          <p className="truncate font-mono text-[11px] text-ink-3">
+          <p className="truncate font-mono text-[11px] text-fg-3">
             {item.source === 'custom_upload' && item.customFileName
               ? `${item.filename} ← ${item.customFileName}`
               : `/audio/${item.filename}`}
@@ -227,8 +227,8 @@ export function AudioPackModal({
             onClick={() => handleTogglePreview(item.slot)}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
               isPlaying
-                ? 'border-accent/50 bg-accent/20 text-accent-ink'
-                : 'border-rule bg-paper-2 text-ink-2 hover:bg-rule'
+                ? 'border-brand/50 bg-brand-soft text-brand'
+                : 'border-line bg-surface-2 text-fg-2 hover:bg-surface-5'
             }`}
             title={
               item.kind === 'bgm'
@@ -250,7 +250,7 @@ export function AudioPackModal({
           </button>
 
           <label
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rule bg-paper-2 px-2.5 py-1.5 text-[11px] font-medium text-ink-2 hover:bg-rule transition-colors ${
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[11px] font-medium text-fg-2 hover:bg-surface-5 transition-colors ${
               isBusy ? 'opacity-50 pointer-events-none' : ''
             }`}
           >
@@ -269,7 +269,7 @@ export function AudioPackModal({
             type="button"
             disabled={isBusy || item.source !== 'custom_upload'}
             onClick={() => handleResetSlot(item.slot)}
-            className="inline-flex items-center gap-1 rounded-lg border border-rule bg-paper-2/70 px-2.5 py-1.5 text-[11px] text-ink-2 hover:bg-rule disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[11px] text-fg-2 hover:bg-surface-5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Clear custom browser upload and revert to Public MP3 or Built-in Synth"
           >
             <RotateCcw className="h-3 w-3" />
@@ -282,13 +282,13 @@ export function AudioPackModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-scrim/70 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="audio-pack-modal-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-sm border border-rule bg-paper-2">
-        <div className="flex items-center justify-between border-b border-rule px-6 py-4">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-sm border border-line bg-surface-2">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
               <Volume2 className="h-4 w-4" />
@@ -296,13 +296,13 @@ export function AudioPackModal({
             <div>
               <h2
                 id="audio-pack-modal-title"
-                className="text-sm font-semibold text-ink"
+                className="text-sm font-semibold text-fg"
               >
                 Sound Pack Manager (BGM &amp; SFX)
               </h2>
-              <p className="text-[11px] text-ink-3">
+              <p className="text-[11px] text-fg-3">
                 Priority: Browser Upload (IndexedDB) →{' '}
-                <code className="text-ink-2">public/audio/*.mp3</code> → Built-in Synth
+                <code className="text-fg-2">public/audio/*.mp3</code> → Built-in Synth
               </p>
             </div>
           </div>
@@ -314,7 +314,7 @@ export function AudioPackModal({
               onClose();
             }}
             aria-label="Close Sound Pack Manager"
-            className="rounded-lg p-1.5 text-ink-3 hover:bg-rule hover:text-ink-2"
+            className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-5 hover:text-fg-2"
           >
             <X className="h-4 w-4" />
           </button>
@@ -322,19 +322,19 @@ export function AudioPackModal({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-4">
           {loading && slots.length === 0 ? (
-            <p className="text-xs text-ink-3">Checking audio slots...</p>
+            <p className="text-xs text-fg-3">Checking audio slots...</p>
           ) : (
             <>
               <div className="space-y-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  <Music className="h-3.5 w-3.5 text-accent-ink" />
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
+                  <Music className="h-3.5 w-3.5 text-brand" />
                   Background Music (3-Second Preview)
                 </h3>
                 <div className="space-y-2">{bgmSlots.map(renderSlotRow)}</div>
               </div>
 
               <div className="space-y-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
                   <Volume2 className="h-3.5 w-3.5 text-cyan-400" />
                   Sound Effects
                 </h3>
@@ -344,7 +344,7 @@ export function AudioPackModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-rule px-6 py-3 text-[11px] text-ink-3">
+        <div className="flex items-center justify-between border-t border-line px-6 py-3 text-[11px] text-fg-3">
           <span>
             Stored locally in this browser (IndexedDB). Works offline on Cloudflare Pages.
           </span>
@@ -354,7 +354,7 @@ export function AudioPackModal({
               stopActivePreview();
               onClose();
             }}
-            className="rounded-lg border border-rule bg-rule px-3 py-1.5 text-xs font-medium text-ink hover:bg-rule"
+            className="rounded-lg border border-line bg-surface-5 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-5"
           >
             Done
           </button>

@@ -55,7 +55,7 @@ export function BgmModeControl({
     <div>
       <label
         htmlFor={`${idPrefix}-mode`}
-        className="block text-xs font-medium text-ink-2 mb-1"
+        className="block text-xs font-medium text-fg-2 mb-1"
       >
         BGM Selection
       </label>
@@ -68,7 +68,7 @@ export function BgmModeControl({
             bgmMode: event.target.value as BgmMode,
           });
         }}
-        className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
       >
         {BGM_MODES.map((mode) => (
           <option key={mode} value={mode}>
@@ -79,7 +79,7 @@ export function BgmModeControl({
 
       <label
         htmlFor={`${idPrefix}-mood`}
-        className="block text-xs font-medium text-ink-2 mt-3 mb-1"
+        className="block text-xs font-medium text-fg-2 mt-3 mb-1"
       >
         {isAuto ? 'Declared Mood (hint for Auto)' : 'BGM Mood'}
       </label>
@@ -92,7 +92,7 @@ export function BgmModeControl({
             bgmMood: event.target.value as BgmMood,
           });
         }}
-        className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
       >
         {BGM_MOODS.map((mood) => (
           <option key={mood} value={mood}>
@@ -101,8 +101,8 @@ export function BgmModeControl({
         ))}
       </select>
 
-      <p className="mt-1.5 text-[11px] leading-snug text-ink-3">
-        <span className="text-ink-2">
+      <p className="mt-1.5 text-[11px] leading-snug text-fg-3">
+        <span className="text-fg-2">
           {detected ? `Using ${BGM_LABELS[detected]}` : BGM_LABELS[effectiveMood]}
         </span>{' '}
         — {BGM_USAGE_NOTES[effectiveMood]}
@@ -113,7 +113,7 @@ export function BgmModeControl({
           : ''}
       </p>
       {reasons.length > 0 ? (
-        <p className="mt-1 text-[11px] leading-snug text-ink-3">
+        <p className="mt-1 text-[11px] leading-snug text-fg-3">
           Evidence: {reasons.join(' · ')}
         </p>
       ) : null}

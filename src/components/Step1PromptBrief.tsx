@@ -54,10 +54,10 @@ const WORKFLOW_OPTIONS: Array<{ id: PromptWorkflowMode; label: string; note: str
 ];
 
 const INPUT_CLASS =
-  'w-full border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none';
+  'w-full border border-line bg-surface px-3 py-2 text-sm text-fg focus:border-brand';
 
 const LABEL_CLASS =
-  'block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 mb-1';
+  'block font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3 mb-1';
 
 export function Step1PromptBrief({
   promptState,
@@ -89,25 +89,25 @@ export function Step1PromptBrief({
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
-          <section className="border border-rule bg-paper-2 p-5">
-            <h3 className="text-sm font-semibold text-ink">How this works</h3>
-            <ol className="mt-3 space-y-2 text-sm text-ink-2">
+          <section className="border border-line bg-surface-2 p-5">
+            <h3 className="text-sm font-semibold text-fg">How this works</h3>
+            <ol className="mt-3 space-y-2 text-sm text-fg-2">
               <li>
-                <span className="font-mono text-xs text-ink-3">01</span> You describe the
+                <span className="font-mono text-xs text-fg-3">01</span> You describe the
                 video: topic, language, length, look and music mood.
               </li>
               <li>
-                <span className="font-mono text-xs text-ink-3">02</span> OpenGen turns
+                <span className="font-mono text-xs text-fg-3">02</span> OpenGen turns
                 that into a prompt with the exact JSON schema and scene rules baked in.
               </li>
               <li>
-                <span className="font-mono text-xs text-ink-3">03</span> You paste the
+                <span className="font-mono text-xs text-fg-3">03</span> You paste the
                 prompt into your own AI, then bring the JSON back here.
               </li>
             </ol>
           </section>
 
-          <section className="space-y-4 border border-rule bg-paper-2 p-5">
+          <section className="space-y-4 border border-line bg-surface-2 p-5">
             <div>
               <label htmlFor="prompt-topic" className={LABEL_CLASS}>
                 Topic / video idea
@@ -183,7 +183,7 @@ export function Step1PromptBrief({
             </div>
 
             {normalizePromptLanguage(config.language) === 'roman_urdu' ? (
-              <p className="border border-accent/25 bg-accent/10 px-2.5 py-1.5 text-xs leading-snug text-accent-ink">
+              <p className="border border-brand/25 bg-brand-soft px-2.5 py-1.5 text-xs leading-snug text-brand">
                 Tip: in Step 4 use Gemini TTS or offline word-ratio sync. Groq Whisper
                 returns Urdu script for Roman Urdu audio.
               </p>
@@ -219,11 +219,11 @@ export function Step1PromptBrief({
             ) : null}
 
             {workflowMode !== 'puzzle_master' && config.style === 'stick_figure' ? (
-              <div className="border border-accent/40 bg-accent/5 p-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-ink">
+              <div className="border border-brand/40 bg-brand-soft p-3">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand">
                   Flagship stickman
                 </p>
-                <p className="mt-1 text-xs leading-snug text-ink-2">
+                <p className="mt-1 text-xs leading-snug text-fg-2">
                   12fps ink boil, expressive faces, fight / dodge / shrug / facepalm
                   poses, role accessories, and Comic Burst captions by default.
                 </p>
@@ -299,7 +299,7 @@ export function Step1PromptBrief({
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-ink-3">
+                <p className="mt-1 text-[11px] text-fg-3">
                   Saved into the script — Auto BGM can adjust it from the narration.
                 </p>
               </div>
@@ -349,12 +349,12 @@ export function Step1PromptBrief({
               </div>
             ) : null}
 
-            <div className="border-t border-rule pt-3">
+            <div className="border-t border-line pt-3">
               <button
                 type="button"
                 onClick={() => setShowMoreStyles((prev) => !prev)}
                 aria-expanded={showMoreStyles}
-                className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 hover:text-ink"
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3 hover:text-fg"
               >
                 {showMoreStyles ? 'Hide' : 'More prompt styles'}
               </button>
@@ -375,12 +375,12 @@ export function Step1PromptBrief({
                         }
                         className={`border px-3 py-2 text-left transition-colors ${
                           active
-                            ? 'border-accent bg-accent/10 text-accent-ink'
-                            : 'border-rule bg-paper text-ink-2 hover:bg-paper-3'
+                            ? 'border-brand bg-brand-soft text-brand'
+                            : 'border-line bg-surface text-fg-2 hover:bg-surface-3'
                         }`}
                       >
                         <div className="text-xs font-semibold">{option.label}</div>
-                        <div className="text-[11px] text-ink-3">{option.note}</div>
+                        <div className="text-[11px] text-fg-3">{option.note}</div>
                       </button>
                     );
                   })}
@@ -389,39 +389,39 @@ export function Step1PromptBrief({
             </div>
           </section>
 
-          <section className="border border-rule bg-paper-2 p-5">
-            <h3 className="text-sm font-semibold text-ink">
+          <section className="border border-line bg-surface-2 p-5">
+            <h3 className="text-sm font-semibold text-fg">
               Skip the prompt entirely
             </h3>
-            <p className="mt-1 text-xs text-ink-3">
+            <p className="mt-1 text-xs text-fg-3">
               Load a finished project to see how the studio behaves end to end.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onLoadDemoProject}
-                className="border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-ink"
+                className="border border-brand bg-brand px-3.5 py-2 text-xs font-semibold text-on-brand transition-colors hover:bg-brand-hi"
               >
                 Load instant demo project
               </button>
               <button
                 type="button"
                 onClick={onLoadSample}
-                className="border border-rule bg-paper px-3 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-paper-3"
+                className="border border-line bg-surface px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3"
               >
                 3-scene sample
               </button>
               <button
                 type="button"
                 onClick={onLoadActingSample}
-                className="border border-rule bg-paper px-3 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-paper-3"
+                className="border border-line bg-surface px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3"
               >
                 4-scene acting sample
               </button>
               <button
                 type="button"
                 onClick={onLoadStickmanSample}
-                className="border border-rule bg-paper px-3 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-paper-3"
+                className="border border-line bg-surface px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3"
               >
                 Stickman demo
               </button>

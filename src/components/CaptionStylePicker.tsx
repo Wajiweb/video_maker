@@ -95,7 +95,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       return (
         <div className="flex items-center justify-center">
           <span
-            className="text-[13px] font-black uppercase tracking-tight text-accent-ink"
+            className="text-[13px] font-black uppercase tracking-tight text-brand"
             style={{ textShadow: '0 2px 0 #000, 0 0 2px #000, 2px 0 0 #000' }}
           >
             THIS IS
@@ -112,7 +112,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       return (
         <div className="mx-auto inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1">
           <span className="text-[11px] font-bold text-white">watch</span>
-          <span className="rounded-full bg-accent-ink px-1.5 text-[11px] font-bold text-white">
+          <span className="rounded-full bg-brand-hi px-1.5 text-[11px] font-bold text-white">
             this
           </span>
           <span className="text-[11px] font-bold text-white">now</span>
@@ -144,16 +144,16 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
     case 'comic':
       return (
         <div className="-rotate-2 rounded-md border-2 border-black bg-yellow-200 px-2 py-1 shadow-[3px_3px_0_0_#000]">
-          <span className="text-[13px] font-black uppercase text-paper-2">
+          <span className="text-[13px] font-black uppercase text-surface">
             POW!
           </span>
         </div>
       );
     case 'mono':
       return (
-        <div className="rounded border border-ink-3/70 bg-black/80 px-2 py-1 font-mono text-[10px] text-ink">
+        <div className="rounded border border-line-strong bg-black/80 px-2 py-1 font-mono text-[10px] text-fg">
           &gt; hello wor
-          <span className="ml-0.5 inline-block h-3 w-1 align-middle bg-accent-ink" />
+          <span className="ml-0.5 inline-block h-3 w-1 align-middle bg-brand-hi" />
         </div>
       );
     case 'minimal':
@@ -187,8 +187,8 @@ export function CaptionStylePicker({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-ink-3">Captions</span>
-          <div className="flex items-center gap-1 rounded-lg border border-rule bg-paper p-0.5">
+          <span className="text-[11px] font-medium text-fg-3">Captions</span>
+          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
             {[
               { id: true, label: 'On' },
               { id: false, label: 'Off' },
@@ -201,8 +201,8 @@ export function CaptionStylePicker({
                 aria-pressed={value.enabled === option.id}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   value.enabled === option.id
-                    ? 'bg-accent text-white'
-                    : 'text-ink-3 hover:text-ink'
+                    ? 'bg-brand text-white'
+                    : 'text-fg-3 hover:text-fg'
                 }`}
               >
                 {option.label}
@@ -212,7 +212,7 @@ export function CaptionStylePicker({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-ink-3">Color</span>
+          <span className="text-[11px] font-medium text-fg-3">Color</span>
           {CAPTION_COLOR_PRESETS.map((preset) => {
             const colors = resolveCaptionColors(preset, theme);
             const active = value.colorPreset === preset;
@@ -226,8 +226,8 @@ export function CaptionStylePicker({
                 title={COLOR_PRESET_LABELS[preset]}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   active
-                    ? 'border-accent bg-accent/10'
-                    : 'border-rule bg-paper hover:border-ink-3'
+                    ? 'border-brand bg-brand-soft'
+                    : 'border-line bg-surface hover:border-line-strong'
                 }`}
               >
                 <span
@@ -249,7 +249,7 @@ export function CaptionStylePicker({
                 </span>
                 <span
                   className={`text-[10px] font-medium ${
-                    active ? 'text-accent-ink' : 'text-ink-3'
+                    active ? 'text-brand' : 'text-fg-3'
                   }`}
                 >
                   {COLOR_PRESET_LABELS[preset]}
@@ -276,22 +276,22 @@ export function CaptionStylePicker({
               aria-pressed={active}
               className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 active
-                  ? 'border-accent bg-accent/10'
-                  : 'border-rule bg-paper/70 hover:border-ink-3'
+                  ? 'border-brand bg-brand-soft'
+                  : 'border-line bg-surface-2 hover:border-line-strong'
               }`}
             >
-              <div className="flex h-12 items-center justify-center overflow-hidden rounded-sm bg-[#14110f] px-1.5">
+              <div className="flex h-12 items-center justify-center overflow-hidden rounded-sm bg-matte px-1.5">
                 <Swatch kind={card.swatch} />
               </div>
               <div className="min-w-0">
                 <p
                   className={`truncate text-[11px] font-semibold ${
-                    active ? 'text-accent-ink' : 'text-ink-2'
+                    active ? 'text-brand' : 'text-fg-2'
                   }`}
                 >
                   {card.label}
                 </p>
-                <p className="text-[10px] leading-tight text-ink-3">
+                <p className="text-[10px] leading-tight text-fg-3">
                   {card.blurb}
                 </p>
               </div>
@@ -302,8 +302,8 @@ export function CaptionStylePicker({
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-ink-3">Position</span>
-          <div className="flex items-center gap-1 rounded-lg border border-rule bg-paper p-0.5">
+          <span className="text-[11px] font-medium text-fg-3">Position</span>
+          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
             {POSITIONS.map((position) => (
               <button
                 key={position.id}
@@ -312,8 +312,8 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, position: position.id })}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                   value.position === position.id
-                    ? 'bg-accent text-white'
-                    : 'text-ink-3 hover:text-ink'
+                    ? 'bg-brand text-white'
+                    : 'text-fg-3 hover:text-fg'
                 }`}
               >
                 {position.label}
@@ -323,8 +323,8 @@ export function CaptionStylePicker({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-ink-3">Size</span>
-          <div className="flex items-center gap-1 rounded-lg border border-rule bg-paper p-0.5">
+          <span className="text-[11px] font-medium text-fg-3">Size</span>
+          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
             {SIZES.map((size) => (
               <button
                 key={size.label}
@@ -333,8 +333,8 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, scale: size.scale })}
                 className={`h-6 w-7 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                   Math.abs(value.scale - size.scale) < 0.01
-                    ? 'bg-accent text-white'
-                    : 'text-ink-3 hover:text-ink'
+                    ? 'bg-brand text-white'
+                    : 'text-fg-3 hover:text-fg'
                 }`}
               >
                 {size.label}
