@@ -11,10 +11,7 @@ interface FieldProps {
 export function Field({ label, hint, htmlFor, children, className = '' }: FieldProps) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
-      <label
-        htmlFor={htmlFor}
-        className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3"
-      >
+      <label htmlFor={htmlFor} className="eyebrow">
         {label}
       </label>
       {children}

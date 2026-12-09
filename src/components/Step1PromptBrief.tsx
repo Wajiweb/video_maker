@@ -57,7 +57,7 @@ const INPUT_CLASS =
   'w-full border border-line bg-surface px-3 py-2 text-sm text-fg focus:border-brand';
 
 const LABEL_CLASS =
-  'block font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3 mb-1';
+  'block eyebrow text-fg-3 mb-1';
 
 export function Step1PromptBrief({
   promptState,
@@ -220,7 +220,7 @@ export function Step1PromptBrief({
 
             {workflowMode !== 'puzzle_master' && config.style === 'stick_figure' ? (
               <div className="border border-brand/40 bg-brand-soft p-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand">
+                <p className="eyebrow text-brand">
                   Flagship stickman
                 </p>
                 <p className="mt-1 text-xs leading-snug text-fg-2">
@@ -354,7 +354,7 @@ export function Step1PromptBrief({
                 type="button"
                 onClick={() => setShowMoreStyles((prev) => !prev)}
                 aria-expanded={showMoreStyles}
-                className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3 hover:text-fg"
+                className="eyebrow text-fg-3 hover:text-fg"
               >
                 {showMoreStyles ? 'Hide' : 'More prompt styles'}
               </button>

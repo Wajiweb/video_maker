@@ -89,7 +89,7 @@ export function Step2PromptCopy({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
+              <span className="eyebrow text-fg-3">
                 Open in
               </span>
               {AI_LINKS.map((link) => (

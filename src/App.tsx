@@ -549,7 +549,7 @@ export default function App() {
               <h1 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">
                 OpenGen
               </h1>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
+              <p className="eyebrow text-fg-3">
                 Browser AI Video Maker · BYOK + WebCodecs
               </p>
             </div>

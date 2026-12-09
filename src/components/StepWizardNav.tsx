@@ -111,7 +111,7 @@ export function StepWizardNav({
                     <span className="hidden md:inline">{title}</span>
                     <span className="md:hidden">{shortTitle}</span>
                   </span>
-                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3 lg:block">
+                  <span className="hidden eyebrow text-fg-3 lg:block">
                     {locked ? 'Locked' : complete ? 'Done' : active ? 'Now' : 'Ready'}
                   </span>
                 </span>

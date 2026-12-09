@@ -31,7 +31,7 @@ export function HomeStudioPicker({
       {draftSummary ? (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-brand/50 bg-brand-soft">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand">
+            <p className="eyebrow text-brand">
               Unfinished project
             </p>
             <p className="mt-1 truncate text-sm text-fg-2">{draftSummary}</p>
@@ -46,7 +46,7 @@ export function HomeStudioPicker({
       {STYLE_GROUPS.map((group) => (
         <section key={group.id} className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
+            <h3 className="eyebrow text-fg-3">
               {group.title}
             </h3>
             <p className="text-xs text-fg-3">{group.note}</p>
@@ -83,7 +83,7 @@ export function HomeStudioPicker({
                       {info.label}
                     </span>
                     <span className="text-sm leading-snug text-fg-2">{info.blurb}</span>
-                    <span className="mt-auto pt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3">
+                    <span className="mt-auto pt-1 eyebrow text-fg-3">
                       {info.bestFor}
                     </span>
                   </button>
@@ -96,7 +96,7 @@ export function HomeStudioPicker({
 
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
+          <p className="eyebrow text-fg-3">
             Other studios
           </p>
           <p className="mt-1 text-sm text-fg-2">

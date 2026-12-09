@@ -22,7 +22,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap items-center gap-1 border border-line bg-surface-2 p-1 ${className}`.trim()}
+      className={`inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface-3 p-1 ${className}`.trim()}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -36,7 +36,7 @@ export function Segmented<T extends string>({
             className={`rounded-sm px-3 py-1.5 text-xs transition-colors ${
               selected
                 ? 'bg-fg font-semibold text-surface'
-                : 'text-fg-2 hover:text-fg'
+                : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
             }`}
           >
             {option.label}

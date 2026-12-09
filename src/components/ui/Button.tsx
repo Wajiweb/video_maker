@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'border-brand bg-brand text-on-brand hover:bg-brand-hi',
-  secondary: 'border-line bg-surface-2 text-fg hover:bg-surface-3',
-  ghost: 'border-transparent bg-transparent text-fg-2 hover:bg-surface-3',
-  danger: 'border-err/40 bg-surface text-err hover:bg-err/10',
+  secondary: 'border-line-strong bg-surface-3 text-fg hover:bg-surface-4',
+  tertiary: 'border-line bg-surface-2 text-fg-2 hover:bg-surface-4 hover:text-fg',
+  ghost: 'border-transparent bg-transparent text-fg-2 hover:bg-surface-3 hover:text-fg',
+  danger: 'border-err/45 bg-err text-on-brand hover:bg-err/85',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

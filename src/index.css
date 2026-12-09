@@ -103,13 +103,13 @@
   --color-fuchsia-500: #d9b23f;
 }
 
+/* Typographic recipe only — color stays at the call site. */
 @utility eyebrow {
   font-size: 11px;
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-fg-3);
 }
 
 @utility panel {

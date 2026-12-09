@@ -19,7 +19,7 @@ interface PillProps {
 export function Pill({ tone = 'neutral', children, className = '' }: PillProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] ${TONE_CLASSES[tone]} ${className}`.trim()}
+      className={`eyebrow inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 ${TONE_CLASSES[tone]} ${className}`.trim()}
     >
       {children}
     </span>

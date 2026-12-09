@@ -21,7 +21,7 @@ export function SectionHeader({
     >
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3">
+          <p className="eyebrow text-fg-3">
             {eyebrow}
           </p>
         ) : null}
