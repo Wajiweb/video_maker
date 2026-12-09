@@ -1,7 +1,11 @@
 import { computePuzzleTimeline } from '../prompts/puzzleTemplates';
 import type { LyricProject } from '../types/lyric';
 import type { PuzzlePack } from '../types/puzzle';
-import type { MasterScript } from '../types/script';
+import type {
+  CaptionPosition,
+  CaptionStyle,
+  MasterScript,
+} from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import type { SceneVisualAsset } from '../visuals/imageFetcher';
 import {
@@ -279,6 +283,10 @@ export async function startMp4Export(params: {
   characterSeed: number;
   cameraMode: CameraMode;
   endScreen: EndScreenConfig;
+  captionStyle?: CaptionStyle;
+  captionPosition?: CaptionPosition;
+  captionScale?: number;
+  showProgressBar?: boolean;
   mixedAudioBuffer: AudioBuffer;
   visualAssets: Record<number, SceneVisualAsset>;
   fileHandle: FileHandleLike | null;
@@ -300,6 +308,10 @@ export async function startMp4Export(params: {
     characterSeed,
     cameraMode,
     endScreen,
+    captionStyle,
+    captionPosition,
+    captionScale,
+    showProgressBar,
     mixedAudioBuffer,
     visualAssets,
     fileHandle,
@@ -351,6 +363,10 @@ export async function startMp4Export(params: {
       cameraMode,
       endScreen,
       cast: script.cast,
+      captionStyle,
+      captionPosition,
+      captionScale,
+      showProgressBar,
       durationSec,
       scenes,
       sceneImages: clonedSceneImages,

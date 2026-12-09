@@ -9,6 +9,7 @@ import {
   FileText,
   Layers,
   Mic,
+  Pencil,
   PlusCircle,
   Sparkles,
   Volume2,
@@ -17,8 +18,10 @@ import type { MasterScript, SceneType } from '../types/script';
 import {
   appendScriptPart,
   extractVoiceScript,
+  formatDurationSeconds,
   parseMasterScript,
 } from '../utils/scriptParser';
+import { StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
 interface Step2ScriptWorkspaceProps {
@@ -28,6 +31,9 @@ interface Step2ScriptWorkspaceProps {
   onScriptChange: (next: MasterScript | null) => void;
   onLoadSample: () => void;
   onLoadActingSample: () => void;
+  onBack: () => void;
+  onNext: () => void;
+  autoSavedAt: string | null;
 }
 
 type WorkspaceTab = 'scenes' | 'voice';
@@ -46,6 +52,9 @@ export function Step2ScriptWorkspace({
   onScriptChange,
   onLoadSample,
   onLoadActingSample,
+  onBack,
+  onNext,
+  autoSavedAt,
 }: Step2ScriptWorkspaceProps) {
   const toast = useToast();
   const [errors, setErrors] = useState<string[]>([]);
@@ -55,11 +64,32 @@ export function Step2ScriptWorkspace({
   const [appendErrors, setAppendErrors] = useState<string[]>([]);
   const [includeVoiceDirection, setIncludeVoiceDirection] = useState(true);
   const [copiedVoice, setCopiedVoice] = useState(false);
+  const [editingSceneId, setEditingSceneId] = useState<number | null>(null);
 
   const voiceExtraction = useMemo(() => {
     if (!script) return null;
     return extractVoiceScript(script, { includeVoiceDirection });
   }, [script, includeVoiceDirection]);
+
+  const estimateSceneRuntime = (narration: string): string => {
+    const wordCount = narration.trim().split(/\s+/).filter(Boolean).length;
+    return formatDurationSeconds(wordCount / 2.5);
+  };
+
+  const handleScenePatch = (
+    sceneId: number,
+    patch: { narration?: string; overlayText?: string | null },
+  ) => {
+    if (!script) return;
+    const next: MasterScript = {
+      ...script,
+      scenes: script.scenes.map((scene) =>
+        scene.id === sceneId ? { ...scene, ...patch } : scene,
+      ),
+    };
+    onScriptChange(next);
+    onRawJsonChange(JSON.stringify(next, null, 2));
+  };
 
   const handleValidateAndLoad = () => {
     const result = parseMasterScript(rawJson);
@@ -124,6 +154,7 @@ export function Step2ScriptWorkspace({
   };
 
   return (
+    <div className="space-y-4">
     <div className="grid gap-6 lg:grid-cols-12">
       <section className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col space-y-4">
         <div className="flex items-start justify-between gap-3">
@@ -280,6 +311,13 @@ export function Step2ScriptWorkspace({
           {script ? (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
               <span className="rounded-md bg-zinc-800 px-2 py-0.5 text-zinc-200">
+                {script.scenes.length} scenes
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-0.5">
+                <Clock className="h-3 w-3 text-amber-400" />~
+                {voiceExtraction?.formattedDuration ?? '0s'}
+              </span>
+              <span className="rounded-md bg-zinc-800 px-2 py-0.5 text-zinc-200">
                 {script.aspectRatio}
               </span>
               <span className="rounded-md bg-zinc-800 px-2 py-0.5">
@@ -338,9 +376,18 @@ export function Step2ScriptWorkspace({
                         Overlay: {scene.overlayText}
                       </span>
                     ) : null}
+                    {scene.setting ? (
+                      <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                        {scene.setting.replace(/_/g, ' ')}
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+                    <span className="inline-flex items-center gap-1 rounded bg-zinc-900 border border-zinc-800 px-2 py-0.5">
+                      <Clock className="h-3 w-3 text-amber-400" />~
+                      {estimateSceneRuntime(scene.narration)}
+                    </span>
                     <span className="inline-flex items-center gap-1 rounded bg-zinc-900 border border-zinc-800 px-2 py-0.5">
                       <Camera className="h-3 w-3 text-zinc-500" />
                       {scene.camera}
@@ -352,17 +399,67 @@ export function Step2ScriptWorkspace({
                       <Volume2 className="h-3 w-3 text-zinc-500" />
                       {scene.sfx}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingSceneId((prev) =>
+                          prev === scene.id ? null : scene.id,
+                        )
+                      }
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-colors ${
+                        editingSceneId === scene.id
+                          ? 'border-amber-500/60 bg-amber-500/15 text-amber-200'
+                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+                      }`}
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {editingSceneId === scene.id ? 'Done' : 'Quick Edit'}
+                    </button>
                   </div>
                 </div>
 
-                <p className="text-sm leading-relaxed text-zinc-100">
-                  {scene.narration}
-                </p>
+                {editingSceneId === scene.id ? (
+                  <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900/60 p-2.5">
+                    <label className="block text-[11px] font-medium text-zinc-400">
+                      Narration
+                      <textarea
+                        rows={3}
+                        value={scene.narration}
+                        onChange={(event) =>
+                          handleScenePatch(scene.id, {
+                            narration: event.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 p-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      />
+                    </label>
+                    <label className="block text-[11px] font-medium text-zinc-400">
+                      Overlay Text
+                      <input
+                        type="text"
+                        value={scene.overlayText ?? ''}
+                        onChange={(event) =>
+                          handleScenePatch(scene.id, {
+                            overlayText: event.target.value || null,
+                          })
+                        }
+                        placeholder="Optional on-screen text"
+                        className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm leading-relaxed text-zinc-100">
+                      {scene.narration}
+                    </p>
 
-                <p className="text-xs text-zinc-400 border-t border-zinc-800/80 pt-2">
-                  <span className="text-zinc-500 font-medium">Visual Prompt:</span>{' '}
-                  {scene.visualPrompt}
-                </p>
+                    <p className="text-xs text-zinc-400 border-t border-zinc-800/80 pt-2">
+                      <span className="text-zinc-500 font-medium">Visual Prompt:</span>{' '}
+                      {scene.visualPrompt}
+                    </p>
+                  </>
+                )}
               </article>
             ))}
           </div>
@@ -423,6 +520,15 @@ export function Step2ScriptWorkspace({
           </div>
         )}
       </section>
+    </div>
+
+    <StepActionBar
+      onBack={onBack}
+      onNext={onNext}
+      nextLabel="Next Step: Voice & Audio Sync"
+      autoSavedAt={autoSavedAt}
+      hint="Next validates & normalizes your Master Script JSON automatically."
+    />
     </div>
   );
 }

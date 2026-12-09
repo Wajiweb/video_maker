@@ -262,7 +262,8 @@ STRICT CREATIVE & STRUCTURAL RULES:
 7. STYLE DIRECTIVES FOR "${config.style.toUpperCase()}":
 ${styleSpecific}
 8. AUTO-FOLEY: Give every action, reveal, transition, or emotion beat 1–3 well-placed SFX cues; anchor action/reveal/emotion cues to exact spoken words via their "on": "<word>" field, use scene-level "sfx" for the cut, and keep cues sparse (never more than 3 per scene).
-9. Output ONLY valid JSON matching the exact schema below—no prose before or after.${languageCode === 'roman_urdu' ? `\n\n${ROMAN_URDU_OUTPUT_RULES}` : ''}`;
+9. Output ONLY valid JSON matching the exact schema below—no prose before or after.
+10. MATCH STORY LOCATIONS EXACTLY: pick the "setting" that fits each beat's real location—use "beach" for shores/tropical coast, "mountain" for peaks/hills/valleys, "stadium" for arenas/pitches, "market" for bazaars/street stalls, "classroom" for schools/lectures, "night_rooftop" for terraces/rooftops, "hospital" for clinics/wards, and "desert" for dunes/oasis—instead of defaulting every scene to "city" or "abstract".${languageCode === 'roman_urdu' ? `\n\n${ROMAN_URDU_OUTPUT_RULES}` : ''}`;
 }
 
 export function BASE_SCHEMA_SPEC(config: MasterPromptConfig): string {
@@ -308,7 +309,7 @@ export function BASE_SCHEMA_SPEC(config: MasterPromptConfig): string {
       "transition": "flash_cut" | "whip_pan" | "cross_dissolve",
       "sfx": ${sfxEnum},
       "overlayText": "string | null",
-      "setting": "city" | "forest" | "room" | "night_sky" | "ocean" | "desert" | "office" | "stage" | "abstract",
+      "setting": "city" | "forest" | "room" | "night_sky" | "ocean" | "desert" | "office" | "stage" | "abstract" | "beach" | "mountain" | "stadium" | "market" | "classroom" | "night_rooftop" | "hospital",
       "weather": "none" | "rain" | "snow" | "embers" | "stars" | "fog",
       "shot": "wide" | "medium" | "closeup" | "split",
       "characters": [

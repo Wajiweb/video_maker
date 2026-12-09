@@ -29,9 +29,39 @@ export interface ProceduralWorldOptions {
 
 const SETTING_KEYWORDS: Array<{ setting: SceneSetting; pattern: RegExp }> = [
   {
+    setting: 'beach',
+    pattern:
+      /\b(beach|beachside|shore|seashore|seaside|coast|coastline|tropical|palm|palms|surf|surfboard|sandcastle|lighthouse|tide)\b/i,
+  },
+  {
+    setting: 'night_rooftop',
+    pattern:
+      /\b(rooftop|rooftops|roof|terrace|balcony|parapet|penthouse|skyline view)\b/i,
+  },
+  {
+    setting: 'market',
+    pattern:
+      /\b(market|bazaar|stall|stalls|vendor|vendors|merchant|merchants|street food|souk|bodega|shop|storefront)\b/i,
+  },
+  {
+    setting: 'classroom',
+    pattern:
+      /\b(classroom|school|lecture hall|lecture|chalkboard|blackboard|teacher|desks|students|college|university)\b/i,
+  },
+  {
+    setting: 'stadium',
+    pattern:
+      /\b(stadium|arena|pitch|ground|bleachers|floodlight|floodlights|athlete|athletes|match|tournament|scoreboard)\b/i,
+  },
+  {
+    setting: 'hospital',
+    pattern:
+      /\b(hospital|clinic|ward|infirmary|emergency room|corridor|patient|patients|doctor|doctors|nurse|nurses|ecg|heart monitor|surgery)\b/i,
+  },
+  {
     setting: 'ocean',
     pattern:
-      /\b(ocean|sea|water|wave|waves|submarine|hydrophone|whale|ship|boat|glacier|iceberg|abyss|beach|coast|river|underwater|sonar|marine)\b/i,
+      /\b(ocean|sea|water|wave|waves|submarine|hydrophone|whale|ship|boat|glacier|iceberg|abyss|river|underwater|sonar|marine)\b/i,
   },
   {
     setting: 'office',
@@ -46,7 +76,7 @@ const SETTING_KEYWORDS: Array<{ setting: SceneSetting; pattern: RegExp }> = [
   {
     setting: 'forest',
     pattern:
-      /\b(forest|tree|trees|woods|jungle|pine|leaves|camp|trail|cabin|mountain|meadow|wilderness|park)\b/i,
+      /\b(forest|tree|trees|woods|jungle|pine|pines|leaves|camp|trail|cabin|meadow|wilderness|park)\b/i,
   },
   {
     setting: 'room',
@@ -61,12 +91,17 @@ const SETTING_KEYWORDS: Array<{ setting: SceneSetting; pattern: RegExp }> = [
   {
     setting: 'stage',
     pattern:
-      /\b(stage|spotlight|theater|concert|microphone|podium|arena|curtain|crowd|audience)\b/i,
+      /\b(stage|spotlight|theater|concert|microphone|podium|curtain|crowd|audience)\b/i,
   },
   {
     setting: 'night_sky',
     pattern:
       /\b(night|moon|star|stars|galaxy|space|planet|cosmos|midnight|eclipse|constellation|comet|twilight)\b/i,
+  },
+  {
+    setting: 'mountain',
+    pattern:
+      /\b(mountain|mountains|peak|peaks|mountainous|valley|valleys|hills|hillside|summit|alpine|ridge|ridges|snowfall|altitude|cliff)\b/i,
   },
 ];
 
@@ -123,6 +158,79 @@ interface WorldPalette {
   litWindow: string;
   outline: string;
 }
+
+const CLEAN_LIGHT_ENVIRONMENT_PALETTES: Partial<Record<SceneSetting, WorldPalette>> = {
+  beach: {
+    skyTop: '#7dd3fc',
+    skyBottom: '#fde68a',
+    farLayer: '#38bdf8',
+    midLayer: '#0ea5e9',
+    nearLayer: '#fde68a',
+    accent: '#fef9c3',
+    litWindow: '#fff7ed',
+    outline: '#075985',
+  },
+  mountain: {
+    skyTop: '#bae6fd',
+    skyBottom: '#e2e8f0',
+    farLayer: '#cbd5e1',
+    midLayer: '#64748b',
+    nearLayer: '#334155',
+    accent: '#f8fafc',
+    litWindow: '#f0f9ff',
+    outline: '#1e293b',
+  },
+  stadium: {
+    skyTop: '#c7d2fe',
+    skyBottom: '#fbcfe8',
+    farLayer: '#a5b4fc',
+    midLayer: '#818cf8',
+    nearLayer: '#22c55e',
+    accent: '#fde047',
+    litWindow: '#fef9c3',
+    outline: '#1e1b4b',
+  },
+  market: {
+    skyTop: '#fde68a',
+    skyBottom: '#fdba74',
+    farLayer: '#f59e0b',
+    midLayer: '#b45309',
+    nearLayer: '#78716c',
+    accent: '#ef4444',
+    litWindow: '#fef3c7',
+    outline: '#292524',
+  },
+  classroom: {
+    skyTop: '#fef3c7',
+    skyBottom: '#fde68a',
+    farLayer: '#fcd34d',
+    midLayer: '#d6a245',
+    nearLayer: '#a16207',
+    accent: '#fde047',
+    litWindow: '#fffbeb',
+    outline: '#451a03',
+  },
+  night_rooftop: {
+    skyTop: '#1e1b4b',
+    skyBottom: '#4338ca',
+    farLayer: '#312e81',
+    midLayer: '#1e1b4b',
+    nearLayer: '#475569',
+    accent: '#fde047',
+    litWindow: '#fde68a',
+    outline: '#1e1b4b',
+  },
+  hospital: {
+    skyTop: '#eff6ff',
+    skyBottom: '#e0f2fe',
+    farLayer: '#f8fafc',
+    midLayer: '#cbd5e1',
+    nearLayer: '#e2e8f0',
+    accent: '#7dd3fc',
+    litWindow: '#ffffff',
+    outline: '#94a3b8',
+  },
+};
 
 function getWorldPalette(
   setting: SceneSetting,
@@ -234,6 +342,8 @@ function getWorldPalette(
   }
 
   if (theme === 'clean_light' && style !== 'comic') {
+    const envPalette = CLEAN_LIGHT_ENVIRONMENT_PALETTES[setting];
+    if (envPalette) return envPalette;
     return {
       skyTop: setting === 'desert' ? '#fde68a' : '#bae6fd',
       skyBottom: setting === 'desert' ? '#fdba74' : '#e0f2fe',
@@ -302,6 +412,83 @@ function getWorldPalette(
         accent: theme === 'neon' ? '#f472b6' : '#fbbf24',
         litWindow: '#fef08a',
         outline: '#000000',
+      };
+    case 'beach':
+      return {
+        skyTop: '#1d4ed8',
+        skyBottom: '#fcd34d',
+        farLayer: '#0e7490',
+        midLayer: '#0891b2',
+        nearLayer: '#fbbf24',
+        accent: '#fef9c3',
+        litWindow: '#fff7ed',
+        outline: '#0c4a6e',
+      };
+    case 'mountain':
+      return {
+        skyTop: '#1e3a8a',
+        skyBottom: '#bae6fd',
+        farLayer: '#93c5fd',
+        midLayer: '#475569',
+        nearLayer: '#1e293b',
+        accent: '#f8fafc',
+        litWindow: '#e0f2fe',
+        outline: '#0f172a',
+      };
+    case 'stadium':
+      return {
+        skyTop: '#1e1b4b',
+        skyBottom: '#7c3aed',
+        farLayer: '#312e81',
+        midLayer: '#1e1b4b',
+        nearLayer: '#15803d',
+        accent: theme === 'neon' ? '#a3e635' : '#fde047',
+        litWindow: '#fef9c3',
+        outline: '#09090b',
+      };
+    case 'market':
+      return {
+        skyTop: '#1c1917',
+        skyBottom: '#b45309',
+        farLayer: '#78350f',
+        midLayer: '#451a03',
+        nearLayer: '#292524',
+        accent: '#fbbf24',
+        litWindow: '#fde68a',
+        outline: '#0c0a09',
+      };
+    case 'classroom':
+      return {
+        skyTop: '#fde68a',
+        skyBottom: '#fcd34d',
+        farLayer: '#fbbf24',
+        midLayer: '#b45309',
+        nearLayer: '#78350f',
+        accent: '#fde047',
+        litWindow: '#fffbeb',
+        outline: '#451a03',
+      };
+    case 'night_rooftop':
+      return {
+        skyTop: '#050816',
+        skyBottom: '#312e81',
+        farLayer: '#1e1b4b',
+        midLayer: '#0f172a',
+        nearLayer: '#1c1917',
+        accent: theme === 'neon' ? '#22d3ee' : '#fde047',
+        litWindow: '#fde68a',
+        outline: '#020617',
+      };
+    case 'hospital':
+      return {
+        skyTop: '#eff6ff',
+        skyBottom: '#e0f2fe',
+        farLayer: '#f1f5f9',
+        midLayer: '#cbd5e1',
+        nearLayer: '#e2e8f0',
+        accent: '#7dd3fc',
+        litWindow: '#f8fafc',
+        outline: '#94a3b8',
       };
     default:
       return {
@@ -697,23 +884,946 @@ function drawRoomOrOfficeWorld(
   ctx.restore();
 }
 
-function drawDesertWorld(
+/**
+ * Shared style treatment for environment geometry so new settings honor every
+ * visual style: chalk outlines on slate, neon wireframes, ink outlines for
+ * comic, layered drop-shadows for paper_cutout, and flat fills otherwise.
+ */
+function applyEnvironmentLayerStyle(
+  ctx: ProceduralCanvas2DContext,
+  style: VisualStyle,
+  scale: number,
+  pal: WorldPalette,
+): void {
+  if (style === 'chalkboard') {
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = Math.max(1.5, 2 * scale);
+    ctx.stroke();
+    return;
+  }
+  if (style === 'glow_sketch') {
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+    ctx.stroke();
+    return;
+  }
+  applyLayerStyle(ctx, style, scale, pal.outline);
+}
+
+/** Recursive palm silhouette used by the beach and desert oasis backdrops. */
+function drawPalmSilhouette(
+  ctx: ProceduralCanvas2DContext,
+  x: number,
+  baseY: number,
+  palmHeight: number,
+  scale: number,
+  color: string,
+  lean: number,
+): void {
+  const crownX = x + lean * palmHeight * 0.3;
+  const crownY = baseY - palmHeight;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(3, 9 * scale);
+  ctx.beginPath();
+  ctx.moveTo(x, baseY);
+  ctx.quadraticCurveTo(x + lean * palmHeight * 0.1, baseY - palmHeight * 0.55, crownX, crownY);
+  ctx.stroke();
+
+  for (let f = 0; f < 6; f += 1) {
+    const spread = (f / 5 - 0.5) * 2;
+    const frondLen = palmHeight * (0.34 + hash01(f * 7.3 + x) * 0.1);
+    const tipX = crownX + spread * frondLen;
+    const tipY = crownY + Math.abs(spread) * frondLen * 0.42 - 8 * scale;
+    ctx.lineWidth = Math.max(2, 5 * scale);
+    ctx.beginPath();
+    ctx.moveTo(crownX, crownY);
+    ctx.quadraticCurveTo(
+      crownX + spread * frondLen * 0.55,
+      crownY - frondLen * 0.34,
+      tipX,
+      tipY,
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBeachWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width;
+  const groundY = height * 0.66;
+  const foam = 'rgba(248, 250, 252, 0.55)';
+
+  // Warm low sun over the horizon
+  ctx.save();
+  const sunGrad = ctx.createLinearGradient(0, height * 0.3, 0, height * 0.52);
+  sunGrad.addColorStop(0, pal.accent);
+  sunGrad.addColorStop(1, pal.skyBottom);
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(width * 0.52 + px * 0.12, height * 0.4, 92 * scale, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Rolling ocean bands with time-driven wave phase, ending at the shoreline
+  const waveTiers = [
+    { yFrac: 0.45, amp: 7, freq: 0.014, speed: 1.1, color: pal.farLayer },
+    { yFrac: 0.5, amp: 11, freq: 0.017, speed: -1.6, color: pal.midLayer },
+    { yFrac: 0.57, amp: 14, freq: 0.02, speed: 2.1, color: pal.farLayer },
+  ];
+
+  waveTiers.forEach((tier, idx) => {
+    ctx.save();
+    ctx.fillStyle = tier.color;
+    ctx.beginPath();
+    ctx.moveTo(-20, groundY + 14 * scale);
+    const baseY = height * tier.yFrac;
+    for (let x = -20; x <= width + 20; x += 22 * scale) {
+      const y =
+        baseY +
+        Math.sin(x * tier.freq + timeSec * tier.speed + idx * 1.7) * tier.amp * scale;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width + 20, groundY + 14 * scale);
+    ctx.closePath();
+    applyEnvironmentLayerStyle(ctx, style, scale, pal);
+    ctx.restore();
+  });
+
+  // Foam crests along the shoreline
+  ctx.save();
+  ctx.strokeStyle = foam;
+  ctx.lineWidth = Math.max(1.5, 3 * scale);
+  for (let band = 0; band < 3; band += 1) {
+    ctx.beginPath();
+    const bandY = groundY - (6 - band * 4) * scale;
+    for (let x = -20; x <= width + 20; x += 26 * scale) {
+      const y = bandY + Math.sin(x * 0.02 + timeSec * 1.9 + band) * 5 * scale;
+      if (x === -20) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Golden sand shoreline from the character ground plane down
+  ctx.save();
+  ctx.fillStyle = pal.nearLayer;
+  ctx.beginPath();
+  ctx.moveTo(-20, groundY);
+  ctx.quadraticCurveTo(width * 0.5 + px * 0.2, groundY - 12 * scale, width + 20, groundY + 4 * scale);
+  ctx.lineTo(width + 20, height + 20);
+  ctx.lineTo(-20, height + 20);
+  ctx.closePath();
+  applyEnvironmentLayerStyle(ctx, style, scale, pal);
+  ctx.restore();
+
+  // Wet-sand reflection band
+  ctx.save();
+  ctx.fillStyle = 'rgba(12, 74, 110, 0.22)';
+  ctx.fillRect(0, groundY + 2 * scale, width, 14 * scale);
+  ctx.restore();
+
+  // Curved palm silhouettes framing both edges
+  drawPalmSilhouette(ctx, width * 0.1 + px * 0.9, groundY + 60 * scale, 330 * scale, scale, 'rgba(4, 47, 46, 0.88)', 0.9);
+  drawPalmSilhouette(ctx, width * 0.9 + px * 0.9, groundY + 74 * scale, 290 * scale, scale, 'rgba(4, 47, 46, 0.78)', -0.8);
+
+  // Scattered shells on the sand
+  for (let i = 0; i < 9; i += 1) {
+    const sx = hash01(i * 13.7) * width;
+    const sy = groundY + (30 + hash01(i * 5.1) * (height - groundY - 40));
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.7)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, (7 + hash01(i * 3.3) * 6) * scale, 3.5 * scale, i * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawMountainWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width;
+  const groundY = height * 0.66;
+
+  // Glowing high-altitude sun
+  ctx.save();
+  ctx.fillStyle = pal.litWindow;
+  ctx.globalAlpha = 0.8;
+  ctx.beginPath();
+  ctx.arc(width * 0.72 + px * 0.1, height * 0.2, 62 * scale, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Multi-layered snow-capped peaks, far to near, with atmospheric haze
+  const ranges = [
+    { baseY: 0.62, peakH: 0.4, color: pal.farLayer, parallax: 0.18, snow: true, seed: 3 },
+    { baseY: 0.68, peakH: 0.34, color: pal.midLayer, parallax: 0.42, snow: true, seed: 17 },
+    { baseY: 0.74, peakH: 0.26, color: pal.nearLayer, parallax: 0.72, snow: false, seed: 31 },
+  ];
+
+  ranges.forEach((range) => {
+    const peaks = 5;
+    const stepW = (width * 1.2) / peaks;
+    const startX = -width * 0.1 + px * range.parallax;
+    const baseLine = height * range.baseY;
+
+    ctx.save();
+    ctx.fillStyle = range.color;
+    ctx.beginPath();
+    ctx.moveTo(startX - stepW * 0.5, baseLine);
+    for (let i = 0; i < peaks; i += 1) {
+      const peakX = startX + i * stepW + stepW * 0.5;
+      const peakY =
+        baseLine - height * range.peakH * (0.6 + hash01(i * 7.1 + range.seed) * 0.55);
+      ctx.lineTo(peakX - stepW * 0.5, baseLine);
+      ctx.lineTo(peakX, peakY);
+      ctx.lineTo(peakX + stepW * 0.5, baseLine);
+    }
+    ctx.lineTo(startX + peaks * stepW + stepW * 0.5, height + 20);
+    ctx.lineTo(startX - stepW * 0.5, height + 20);
+    ctx.closePath();
+    applyEnvironmentLayerStyle(ctx, style, scale, pal);
+    ctx.restore();
+
+    if (range.snow) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+      for (let i = 0; i < peaks; i += 1) {
+        const peakX = startX + i * stepW + stepW * 0.5;
+        const peakY = baseLine - height * range.peakH * (0.6 + hash01(i * 7.1 + range.seed) * 0.55);
+        const capH = height * 0.055;
+        ctx.beginPath();
+        ctx.moveTo(peakX, peakY);
+        ctx.lineTo(peakX + stepW * 0.17, peakY + capH);
+        ctx.lineTo(peakX + stepW * 0.05, peakY + capH * 0.68);
+        ctx.lineTo(peakX - stepW * 0.06, peakY + capH);
+        ctx.lineTo(peakX - stepW * 0.18, peakY + capH * 0.9);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  });
+
+  // Atmospheric depth haze between ranges
+  ctx.save();
+  const haze = ctx.createLinearGradient(0, height * 0.42, 0, height * 0.72);
+  haze.addColorStop(0, 'rgba(186, 230, 253, 0.05)');
+  haze.addColorStop(0.55, 'rgba(186, 230, 253, 0.22)');
+  haze.addColorStop(1, 'rgba(186, 230, 253, 0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, height * 0.42, width, height * 0.32);
+  ctx.restore();
+
+  // Slowly drifting valley clouds
+  for (let i = 0; i < 4; i += 1) {
+    const drift = (timeSec * (9 + i * 4) * scale) % (width * 1.4);
+    const cx = width * 0.05 + i * width * 0.28 + drift - width * 0.2;
+    const cy = height * (0.56 + (i % 2) * 0.05);
+    ctx.save();
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, width * 0.16, 20 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + width * 0.1, cy + 6 * scale, width * 0.12, 15 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Pine treeline silhouette hugging the ground plane
+  ctx.save();
+  ctx.fillStyle = pal.nearLayer;
+  ctx.beginPath();
+  ctx.moveTo(-20, groundY + 30 * scale);
+  for (let i = 0; i <= 18; i += 1) {
+    const tx = (i / 18) * (width + 40) - 20 + px * 0.2;
+    const th = (44 + hash01(i * 11.3) * 46) * scale;
+    ctx.lineTo(tx - 18 * scale, groundY + 30 * scale);
+    ctx.lineTo(tx, groundY + 30 * scale - th);
+    ctx.lineTo(tx + 18 * scale, groundY + 30 * scale);
+  }
+  ctx.lineTo(width + 20, height + 20);
+  ctx.lineTo(-20, height + 20);
+  ctx.closePath();
+  applyEnvironmentLayerStyle(ctx, style, scale, pal);
+  ctx.restore();
+
+  // Rocky path across the ground plane
+  ctx.save();
+  ctx.fillStyle = pal.midLayer;
+  ctx.beginPath();
+  ctx.moveTo(width * 0.36 + px * 0.15, groundY);
+  ctx.lineTo(width * 0.64 + px * 0.15, groundY);
+  ctx.lineTo(width * 0.82 + px * 0.15, height + 20);
+  ctx.lineTo(width * 0.18 + px * 0.15, height + 20);
+  ctx.closePath();
+  applyEnvironmentLayerStyle(ctx, style, scale, pal);
+  ctx.restore();
+
+  for (let i = 0; i < 7; i += 1) {
+    const rx = width * (0.24 + hash01(i * 9.1) * 0.5);
+    const ry = groundY + (16 + hash01(i * 4.7) * (height - groundY - 30));
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, (12 + hash01(i * 2.3) * 12) * scale, 6 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawStadiumWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width;
+  const fieldTop = height * 0.55;
+  const groundY = height * 0.66;
+
+  // Tiered bleachers behind the field
+  const tiers = [
+    { y: 0.34, h: 0.1, color: pal.farLayer, parallax: 0.25 },
+    { y: 0.42, h: 0.1, color: pal.midLayer, parallax: 0.45 },
+  ];
+  tiers.forEach((tier, tierIdx) => {
+    ctx.save();
+    ctx.fillStyle = tier.color;
+    ctx.beginPath();
+    ctx.rect(-width * 0.1 + px * tier.parallax, height * tier.y, width * 1.2, height * tier.h);
+    applyEnvironmentLayerStyle(ctx, style, scale, pal);
+    ctx.restore();
+
+    // Spectator dots with subtle camera-flash twinkles
+    for (let i = 0; i < 44; i += 1) {
+      const sx = hash01(i * 13.1 + tierIdx * 29) * width;
+      const sy = height * tier.y + 6 * scale + hash01(i * 7.9) * (height * tier.h - 12 * scale);
+      const flash = Math.sin(timeSec * (2.2 + hash01(i * 3.7) * 3) + i) > 0.94;
+      ctx.save();
+      ctx.fillStyle = flash ? '#fefce8' : 'rgba(15, 23, 42, 0.55)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, (flash ? 4.5 : 2.6) * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  });
+
+  // Glowing angled floodlight towers with volumetric cones
+  [0.14, 0.86].forEach((xPos, towerIdx) => {
+    const towerX = width * xPos + px * 0.35;
+    const lampY = height * 0.24;
+    const towerTop = height * 0.16;
+
+    ctx.save();
+    ctx.fillStyle = pal.midLayer;
+    ctx.fillRect(towerX - 5 * scale, towerTop, 10 * scale, height * 0.36);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(towerX - 38 * scale, towerTop - 22 * scale, 76 * scale, 24 * scale);
+    ctx.restore();
+
+    ctx.save();
+    const aimX = width * (towerIdx === 0 ? 0.5 : 0.5) + Math.sin(timeSec * 0.7 + towerIdx) * 18 * scale;
+    const coneGrad = ctx.createLinearGradient(towerX, towerTop, aimX, height * 0.68);
+    coneGrad.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+    coneGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(towerX - 30 * scale, towerTop);
+    ctx.lineTo(towerX + 30 * scale, towerTop);
+    ctx.lineTo(aimX + width * 0.3, height * 0.68);
+    ctx.lineTo(aimX - width * 0.3, height * 0.68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    const glow = ctx.createRadialGradient(towerX, lampY - 8 * scale, 0, towerX, lampY - 8 * scale, 120 * scale);
+    glow.addColorStop(0, 'rgba(254, 249, 195, 0.55)');
+    glow.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(towerX - 140 * scale, lampY - 140 * scale, 280 * scale, 280 * scale);
+    ctx.restore();
+  });
+
+  // Manicured turf from the field line to the bottom edge
+  ctx.save();
+  const turfGrad = ctx.createLinearGradient(0, fieldTop, 0, height);
+  turfGrad.addColorStop(0, pal.nearLayer);
+  turfGrad.addColorStop(1, '#14532d');
+  ctx.fillStyle = turfGrad;
+  ctx.fillRect(0, fieldTop, width, height - fieldTop);
+  ctx.restore();
+
+  // Mowed stripe bands
+  for (let i = 0; i < 6; i += 1) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(240, 253, 244, 0.06)';
+    ctx.fillRect(0, fieldTop + i * ((height - fieldTop) / 6), width, (height - fieldTop) / 12);
+    ctx.restore();
+  }
+
+  // White boundary lines, halfway line, and center circle
+  ctx.save();
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
+  ctx.lineWidth = Math.max(2, 4 * scale);
+  ctx.strokeRect(width * 0.06, fieldTop + 14 * scale, width * 0.88, height - fieldTop - 30 * scale);
+  ctx.beginPath();
+  ctx.moveTo(width * 0.06, groundY);
+  ctx.lineTo(width * 0.94, groundY);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(width * 0.5, groundY, width * 0.12, 26 * scale, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMarketWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width;
+  const groundY = height * 0.66;
+  const awningColors = ['#dc2626', '#f59e0b', '#16a34a', '#7c3aed'];
+
+  // Distant warm bazaar haze glow
+  ctx.save();
+  const haze = ctx.createRadialGradient(width * 0.5 + px * 0.2, height * 0.45, 20 * scale, width * 0.5 + px * 0.2, height * 0.45, width * 0.8);
+  haze.addColorStop(0, 'rgba(251, 191, 36, 0.24)');
+  haze.addColorStop(1, 'rgba(251, 191, 36, 0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+
+  // Striped fabric awnings over the stalls
+  const stalls = 4;
+  for (let s = 0; s < stalls; s += 1) {
+    const stallW = (width * 1.25) / stalls;
+    const cx = -width * 0.12 + s * stallW + px * (0.3 + s * 0.1);
+    const awningY = height * (0.3 + (s % 2) * 0.03);
+    const awningH = height * 0.09;
+    const color = awningColors[s % awningColors.length];
+
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx, awningY);
+    ctx.lineTo(cx + stallW * 0.94, awningY);
+    ctx.lineTo(cx + stallW * 0.86, awningY + awningH);
+    ctx.lineTo(cx + stallW * 0.08, awningY + awningH);
+    ctx.closePath();
+    applyEnvironmentLayerStyle(ctx, style, scale, pal);
+    ctx.restore();
+
+    // Cream stripes on the awning
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.6)';
+    for (let stripe = 0; stripe < 4; stripe += 1) {
+      const sx = cx + stallW * (0.12 + stripe * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(sx, awningY);
+      ctx.lineTo(sx + stallW * 0.08, awningY);
+      ctx.lineTo(sx + stallW * 0.06, awningY + awningH);
+      ctx.lineTo(sx - stallW * 0.01, awningY + awningH);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Wooden stall frame and crates
+    ctx.save();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(cx + stallW * 0.1, awningY + awningH, stallW * 0.76, groundY - awningY - awningH + 8 * scale);
+    applyLayerStyle(ctx, style, scale, pal.outline);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(69, 26, 3, 0.85)';
+    ctx.fillRect(cx + stallW * 0.16, groundY - 46 * scale, stallW * 0.28, 46 * scale);
+    ctx.fillRect(cx + stallW * 0.52, groundY - 34 * scale, stallW * 0.24, 34 * scale);
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.5)';
+    ctx.lineWidth = Math.max(1, 2 * scale);
+    ctx.strokeRect(cx + stallW * 0.16, groundY - 46 * scale, stallW * 0.28, 46 * scale);
+    ctx.strokeRect(cx + stallW * 0.52, groundY - 34 * scale, stallW * 0.24, 34 * scale);
+    ctx.restore();
+  }
+
+  // Warm string lanterns sagging between stalls
+  ctx.save();
+  ctx.strokeStyle = 'rgba(68, 64, 60, 0.9)';
+  ctx.lineWidth = Math.max(1, 1.6 * scale);
+  ctx.beginPath();
+  ctx.moveTo(-20, height * 0.24);
+  for (let x = 0; x <= width + 20; x += 20 * scale) {
+    ctx.lineTo(x, height * 0.24 + Math.sin((x / width) * Math.PI * 4) * 16 * scale);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  for (let i = 0; i < 11; i += 1) {
+    const lx = (i / 10) * width;
+    const ly = height * 0.24 + Math.sin((lx / width) * Math.PI * 4) * 16 * scale + 12 * scale;
+    const flicker = 0.75 + Math.abs(Math.sin(timeSec * 2.4 + i * 1.3)) * 0.25;
+    ctx.save();
+    const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 34 * scale);
+    glow.addColorStop(0, `rgba(253, 230, 138, ${0.5 * flicker})`);
+    glow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(lx - 40 * scale, ly - 40 * scale, 80 * scale, 80 * scale);
+    ctx.fillStyle = i % 3 === 0 ? '#dc2626' : pal.litWindow;
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, 7 * scale, 10 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Textured stone ground
+  ctx.save();
+  ctx.fillStyle = pal.nearLayer;
+  ctx.fillRect(0, groundY, width, height - groundY);
+  ctx.strokeStyle = 'rgba(120, 113, 108, 0.45)';
+  ctx.lineWidth = Math.max(1, 1.5 * scale);
+  for (let row = 0; row < 5; row += 1) {
+    const y = groundY + (row / 5) * (height - groundY);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+    const offset = row % 2 === 0 ? 0 : width * 0.06;
+    for (let col = 0; col < 8; col += 1) {
+      const x = offset + (col / 8) * width;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + (height - groundY) / 5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawClassroomWorld(
   ctx: ProceduralCanvas2DContext,
   opts: ProceduralWorldOptions,
   pal: WorldPalette,
 ): void {
   const { width, height, scale, style, cameraOffsetXFrac } = opts;
-  const px = cameraOffsetXFrac * width;
+  const px = cameraOffsetXFrac * width * 0.35;
+  const floorY = height * 0.66;
 
-  // Giant desert sun
+  // Warm interior walls and wooden floor
   ctx.save();
+  ctx.fillStyle = pal.midLayer;
+  ctx.fillRect(0, 0, width, floorY);
+  ctx.fillStyle = pal.nearLayer;
+  ctx.fillRect(0, floorY, width, height - floorY);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(69, 26, 3, 0.28)';
+  for (let plank = 0; plank < 9; plank += 1) {
+    ctx.fillRect(0, floorY + (plank / 9) * (height - floorY), width, 2 * scale);
+  }
+  ctx.restore();
+
+  // Sunlit side windows casting soft diagonal beams
+  const winW = width * 0.2;
+  const winH = height * 0.26;
+  [-1, 1].forEach((side) => {
+    const winX = side < 0 ? width * 0.03 + px * 0.15 : width * 0.77 + px * 0.15;
+    ctx.save();
+    ctx.fillStyle = pal.litWindow;
+    ctx.beginPath();
+    ctx.rect(winX, height * 0.12, winW, winH);
+    applyLayerStyle(ctx, style, scale, pal.outline);
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(69, 26, 3, 0.7)';
+    ctx.lineWidth = Math.max(2, 4 * scale);
+    ctx.strokeRect(winX, height * 0.12, winW, winH);
+    ctx.beginPath();
+    ctx.moveTo(winX + winW / 2, height * 0.12);
+    ctx.lineTo(winX + winW / 2, height * 0.12 + winH);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    const beamGrad = ctx.createLinearGradient(winX, height * 0.15, winX + side * width * 0.32, height * 0.9);
+    beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+    beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(winX, height * 0.12);
+    ctx.lineTo(winX + winW, height * 0.12);
+    ctx.lineTo(winX + winW + side * width * 0.26, height * 0.92);
+    ctx.lineTo(winX + side * width * 0.12, height * 0.92);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Centered green chalkboard with frame and chalk tray
+  const boardW = width * 0.56;
+  const boardH = height * 0.28;
+  const boardX = width * 0.5 - boardW / 2 + px * 0.15;
+  const boardY = height * 0.2;
+
+  ctx.save();
+  ctx.fillStyle = '#451a03';
+  ctx.beginPath();
+  ctx.rect(boardX - 10 * scale, boardY - 10 * scale, boardW + 20 * scale, boardH + 20 * scale);
+  applyLayerStyle(ctx, style, scale, pal.outline);
+  ctx.restore();
+
+  ctx.save();
+  const boardGrad = ctx.createLinearGradient(0, boardY, 0, boardY + boardH);
+  boardGrad.addColorStop(0, '#14532d');
+  boardGrad.addColorStop(1, '#0f3d24');
+  ctx.fillStyle = boardGrad;
+  ctx.fillRect(boardX, boardY, boardW, boardH);
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.12)';
+  ctx.lineWidth = Math.max(1, 1.5 * scale);
+  for (let line = 1; line < 4; line += 1) {
+    ctx.beginPath();
+    ctx.moveTo(boardX + 20 * scale, boardY + (line / 4) * boardH);
+    ctx.lineTo(boardX + boardW - 20 * scale, boardY + (line / 4) * boardH);
+    ctx.stroke();
+  }
+  ctx.fillStyle = pal.litWindow;
+  ctx.fillRect(boardX, boardY + boardH, boardW, 7 * scale);
+  ctx.restore();
+
+  // Rows of student desks receding toward the board
+  const deskRows = [
+    { y: 0.72, w: 0.16, h: 0.05 },
+    { y: 0.79, w: 0.2, h: 0.06 },
+    { y: 0.87, w: 0.24, h: 0.07 },
+  ];
+  deskRows.forEach((row, rowIdx) => {
+    const count = 4;
+    for (let i = 0; i < count; i += 1) {
+      const dW = width * row.w;
+      const dH = height * row.h;
+      const dX = width * ((i + 0.5) / count) - dW / 2 + px * (0.1 + rowIdx * 0.1);
+      const dY = height * row.y;
+      ctx.save();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.rect(dX, dY, dW, dH);
+      applyLayerStyle(ctx, style, scale, pal.outline);
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = 'rgba(69, 26, 3, 0.9)';
+      ctx.fillRect(dX + dW * 0.08, dY + dH, dW * 0.06, height * 0.05);
+      ctx.fillRect(dX + dW * 0.86, dY + dH, dW * 0.06, height * 0.05);
+      ctx.restore();
+    }
+  });
+}
+
+function drawNightRooftopWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width;
+  const groundY = height * 0.66;
+
+  // Deep indigo star field
+  for (let i = 0; i < 70; i += 1) {
+    const sx = hash01(i * 9.3) * width;
+    const sy = hash01(i * 17.7) * height * 0.58;
+    const twinkle = 0.3 + 0.7 * Math.abs(Math.sin(timeSec * (1.2 + hash01(i) * 2.4) + i));
+    ctx.save();
+    ctx.globalAlpha = twinkle;
+    ctx.fillStyle = i % 9 === 0 ? pal.accent : '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(sx, sy, (1.2 + hash01(i * 5.7) * 2.2) * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Crescent moon
+  ctx.save();
+  const moonX = width * 0.74 + px * 0.15;
+  const moonY = height * 0.18;
+  const moonR = 54 * scale;
+  ctx.fillStyle = '#fef9c3';
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = pal.skyTop;
+  ctx.beginPath();
+  ctx.arc(moonX - moonR * 0.5, moonY - moonR * 0.22, moonR * 0.92, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Multi-depth illuminated city skyline
+  const skyline = [
+    { count: 11, baseH: 0.34, color: pal.farLayer, parallax: 0.2, windows: false },
+    { count: 8, baseH: 0.26, color: pal.midLayer, parallax: 0.5, windows: true },
+  ];
+  skyline.forEach((layer, layerIdx) => {
+    const stepW = (width * 1.3) / layer.count;
+    const startX = -width * 0.15 + px * layer.parallax;
+    for (let i = 0; i < layer.count; i += 1) {
+      const bH = height * (layer.baseH + hash01(i * 6.1 + layerIdx * 23) * 0.14);
+      const bx = startX + i * stepW;
+      const bw = stepW * 0.9;
+      const by = groundY - bH;
+
+      ctx.save();
+      ctx.fillStyle = layer.color;
+      ctx.beginPath();
+      ctx.rect(bx, by, bw, bH + 4 * scale);
+      applyEnvironmentLayerStyle(ctx, style, scale, pal);
+      ctx.restore();
+
+      if (layer.windows) {
+        ctx.save();
+        ctx.fillStyle = pal.litWindow;
+        const rows = Math.max(2, Math.floor(bH / (42 * scale)));
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < 3; c += 1) {
+            if (hash01(i * 11 + r * 5 + c * 7) > 0.42) {
+              ctx.globalAlpha = 0.65;
+              ctx.fillRect(bx + bw * (0.16 + c * 0.26), by + 18 * scale + r * 30 * scale, bw * 0.14, 10 * scale);
+            }
+          }
+        }
+        ctx.restore();
+      }
+    }
+  });
+
+  // Concrete rooftop parapet and railing
+  ctx.save();
+  ctx.fillStyle = pal.nearLayer;
+  ctx.fillRect(0, groundY - 6 * scale, width, height - groundY + 6 * scale);
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.12)';
+  ctx.fillRect(0, groundY - 6 * scale, width, 4 * scale);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+  ctx.lineWidth = Math.max(2, 3.5 * scale);
+  ctx.beginPath();
+  ctx.moveTo(0, groundY - 46 * scale);
+  ctx.lineTo(width, groundY - 46 * scale);
+  ctx.stroke();
+  for (let i = 0; i <= 12; i += 1) {
+    const rx = (i / 12) * width;
+    ctx.beginPath();
+    ctx.moveTo(rx, groundY - 46 * scale);
+    ctx.lineTo(rx, groundY + 2 * scale);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Warm overhead fairy string lights
+  ctx.save();
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.lineWidth = Math.max(1, 1.4 * scale);
+  ctx.beginPath();
+  ctx.moveTo(-20, height * 0.06);
+  for (let x = -20; x <= width + 20; x += 18 * scale) {
+    ctx.lineTo(x, height * 0.06 + Math.sin((x / width) * Math.PI * 3 + 0.6) * 26 * scale);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  for (let i = 0; i < 13; i += 1) {
+    const lx = (i / 12) * width;
+    const ly = height * 0.06 + Math.sin((lx / width) * Math.PI * 3 + 0.6) * 26 * scale + 10 * scale;
+    const pulse = 0.7 + Math.abs(Math.sin(timeSec * 2 + i * 0.9)) * 0.3;
+    ctx.save();
+    const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 26 * scale);
+    glow.addColorStop(0, `rgba(253, 224, 71, ${0.55 * pulse})`);
+    glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(lx - 30 * scale, ly - 30 * scale, 60 * scale, 60 * scale);
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 4.2 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawHospitalWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width * 0.3;
+  const floorY = height * 0.66;
+
+  // Clean clinical walls and reflective floor
+  ctx.save();
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, floorY);
+  wallGrad.addColorStop(0, pal.farLayer);
+  wallGrad.addColorStop(1, pal.midLayer);
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, width, floorY);
+  ctx.restore();
+
+  ctx.save();
+  const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
+  floorGrad.addColorStop(0, pal.nearLayer);
+  floorGrad.addColorStop(1, pal.midLayer);
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, floorY, width, height - floorY);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+  ctx.lineWidth = Math.max(1, 1.6 * scale);
+  for (let i = 0; i <= 8; i += 1) {
+    const x = (i / 8) * width;
+    ctx.beginPath();
+    ctx.moveTo(width * 0.5 + (x - width * 0.5) * 0.45, floorY);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let row = 1; row <= 4; row += 1) {
+    const t = (row / 4) ** 2;
+    const y = floorY + t * (height - floorY);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Wall base trim and soft floor reflection
+  ctx.save();
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+  ctx.fillRect(0, floorY - 8 * scale, width, 8 * scale);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fillRect(0, floorY, width, height * 0.06);
+  ctx.restore();
+
+  // Glass double doors at the corridor end
+  const doorW = width * 0.4;
+  const doorH = height * 0.36;
+  const doorX = width * 0.5 - doorW / 2 + px;
+  const doorY = floorY - doorH;
+  ctx.save();
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.7)';
+  ctx.beginPath();
+  ctx.rect(doorX, doorY, doorW, doorH);
+  applyLayerStyle(ctx, style, scale, pal.outline);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(71, 85, 105, 0.75)';
+  ctx.lineWidth = Math.max(2, 4 * scale);
+  ctx.strokeRect(doorX, doorY, doorW, doorH);
+  ctx.beginPath();
+  ctx.moveTo(doorX + doorW / 2, doorY);
+  ctx.lineTo(doorX + doorW / 2, doorY + doorH);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(51, 65, 85, 0.8)';
+  ctx.fillRect(doorX + doorW / 2 - 14 * scale, doorY + doorH * 0.48, 4 * scale, 26 * scale);
+  ctx.fillRect(doorX + doorW / 2 + 10 * scale, doorY + doorH * 0.48, 4 * scale, 26 * scale);
+  ctx.restore();
+
+  // Ceiling light panels
+  for (let i = 0; i < 3; i += 1) {
+    const panelX = width * (0.28 + i * 0.22) - 52 * scale + px * 0.6;
+    ctx.save();
+    const panelGrad = ctx.createLinearGradient(0, 0, 0, height * 0.08);
+    panelGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    panelGrad.addColorStop(1, 'rgba(224, 242, 254, 0.55)');
+    ctx.fillStyle = panelGrad;
+    ctx.fillRect(panelX, height * 0.02, 104 * scale, height * 0.05);
+    ctx.restore();
+  }
+
+  // Wall-mounted heart-rate monitor with animated ECG trace
+  const monW = width * 0.24;
+  const monH = height * 0.14;
+  const monX = width * 0.13 + px * 0.4;
+  const monY = height * 0.2;
+  ctx.save();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.rect(monX, monY, monW, monH);
+  applyLayerStyle(ctx, style, scale, pal.outline);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+  ctx.beginPath();
+  const phase = (timeSec * 0.55) % 1;
+  for (let i = 0; i <= 40; i += 1) {
+    const t = i / 40;
+    const wrapped = (t + phase) % 1;
+    const beat =
+      wrapped < 0.08
+        ? 0
+        : wrapped < 0.16
+          ? (wrapped - 0.08) / 0.08
+          : wrapped < 0.22
+            ? 1 - (wrapped - 0.16) / 0.06 * 2
+            : wrapped < 0.28
+              ? 0.35
+              : 0;
+    const y = monY + monH * 0.62 - beat * monH * 0.4;
+    const x = monX + 10 * scale + t * (monW - 20 * scale);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.9)';
+  ctx.fillRect(monX + monW * 0.08, monY + monH * 0.16, monW * 0.24, 5 * scale);
+  ctx.restore();
+}
+
+function drawDesertWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
+  const px = cameraOffsetXFrac * width;
+  const groundY = height * 0.66;
+
+  // Glowing low desert sun with warm halo
+  ctx.save();
+  const sunGlow = ctx.createRadialGradient(
+    width * 0.5 + px * 0.15,
+    height * 0.34,
+    0,
+    width * 0.5 + px * 0.15,
+    height * 0.34,
+    250 * scale,
+  );
+  sunGlow.addColorStop(0, 'rgba(253, 230, 138, 0.55)');
+  sunGlow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = pal.accent;
   ctx.beginPath();
   ctx.arc(width * 0.5 + px * 0.15, height * 0.32, 92 * scale, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Sweeping dunes
+  // Layered sunlit dunes with warm shadow ridges
   [
     { y: 0.54, peak: 0.44, color: pal.farLayer, parallax: 0.25 },
     { y: 0.68, peak: 0.57, color: pal.midLayer, parallax: 0.55 },
@@ -732,9 +1842,44 @@ function drawDesertWorld(
     );
     ctx.lineTo(width + 40, height + 20);
     ctx.closePath();
-    applyLayerStyle(ctx, style, scale, pal.outline);
+    applyEnvironmentLayerStyle(ctx, style, scale, pal);
+    ctx.restore();
+
+    // Shadow ridge along the dune's lee side
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.35)';
+    ctx.lineWidth = Math.max(2, 7 * scale);
+    ctx.beginPath();
+    ctx.moveTo(width * (idx % 2 === 0 ? 0.3 : 0.62) + px * dune.parallax, height * (dune.peak + 0.03));
+    ctx.quadraticCurveTo(
+      width * (idx % 2 === 0 ? 0.55 : 0.82) + px * dune.parallax,
+      height * (dune.peak + 0.08),
+      width + 40,
+      height * dune.y,
+    );
+    ctx.stroke();
     ctx.restore();
   });
+
+  // Distant oasis palms on the far dune line
+  drawPalmSilhouette(ctx, width * 0.24 + px * 0.3, height * 0.6, 90 * scale, scale, 'rgba(69, 26, 3, 0.9)', 0.5);
+  drawPalmSilhouette(ctx, width * 0.3 + px * 0.3, height * 0.605, 70 * scale, scale, 'rgba(69, 26, 3, 0.8)', -0.6);
+  drawPalmSilhouette(ctx, width * 0.78 + px * 0.4, height * 0.62, 78 * scale, scale, 'rgba(69, 26, 3, 0.85)', 0.4);
+
+  // Wind-blown sand shimmer drifting across the dunes
+  for (let i = 0; i < 26; i += 1) {
+    const speed = 40 + hash01(i * 5.3) * 60;
+    const sx =
+      ((hash01(i * 17.1) * width + timeSec * speed * scale) % (width + 40)) - 20;
+    const sy =
+      groundY + hash01(i * 3.9) * (height - groundY) * 0.85 + Math.sin(timeSec * 2 + i) * 4 * scale;
+    ctx.save();
+    ctx.fillStyle = `rgba(254, 243, 199, ${0.18 + hash01(i * 9.7) * 0.28})`;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, (10 + hash01(i * 7.7) * 22) * scale, 1.6 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawStageWorld(
@@ -1327,6 +2472,79 @@ function drawRoughSketchWorld(
   }
 }
 
+const EXPANDED_SCENE_SETTINGS: ReadonlySet<SceneSetting> = new Set<SceneSetting>([
+  'beach',
+  'mountain',
+  'stadium',
+  'market',
+  'classroom',
+  'night_rooftop',
+  'hospital',
+]);
+
+/** True for the added story locations that draw their own full backdrop. */
+export function isExpandedSceneSetting(setting: SceneSetting): boolean {
+  return EXPANDED_SCENE_SETTINGS.has(setting);
+}
+
+function drawSettingWorld(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  setting: SceneSetting,
+  pal: WorldPalette,
+): void {
+  switch (setting) {
+    case 'city':
+      drawCityWorld(ctx, opts, pal);
+      break;
+    case 'forest':
+      drawForestWorld(ctx, opts, pal);
+      break;
+    case 'ocean':
+      drawOceanWorld(ctx, opts, pal);
+      break;
+    case 'room':
+      drawRoomOrOfficeWorld(ctx, opts, pal, false);
+      break;
+    case 'office':
+      drawRoomOrOfficeWorld(ctx, opts, pal, true);
+      break;
+    case 'desert':
+      drawDesertWorld(ctx, opts, pal);
+      break;
+    case 'stage':
+      drawStageWorld(ctx, opts, pal);
+      break;
+    case 'night_sky':
+      drawNightSkyOrAbstractWorld(ctx, opts, pal, true);
+      break;
+    case 'beach':
+      drawBeachWorld(ctx, opts, pal);
+      break;
+    case 'mountain':
+      drawMountainWorld(ctx, opts, pal);
+      break;
+    case 'stadium':
+      drawStadiumWorld(ctx, opts, pal);
+      break;
+    case 'market':
+      drawMarketWorld(ctx, opts, pal);
+      break;
+    case 'classroom':
+      drawClassroomWorld(ctx, opts, pal);
+      break;
+    case 'night_rooftop':
+      drawNightRooftopWorld(ctx, opts, pal);
+      break;
+    case 'hospital':
+      drawHospitalWorld(ctx, opts, pal);
+      break;
+    case 'abstract':
+      drawNightSkyOrAbstractWorld(ctx, opts, pal, false);
+      break;
+  }
+}
+
 /**
  * Pure Canvas 2D multi-layered parallax world + weather particle renderer (zero DOM).
  */
@@ -1378,12 +2596,28 @@ export function drawProceduralWorld(
 
   if (style === 'chalkboard') {
     drawChalkboardBackdrop(ctx, width, height, scale, timeSec, scene.id);
+    if (isExpandedSceneSetting(setting)) {
+      ctx.save();
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(cameraZoom, cameraZoom);
+      ctx.translate(-width / 2, -height / 2);
+      drawSettingWorld(ctx, opts, setting, pal);
+      ctx.restore();
+    }
     drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
     return;
   }
 
   if (style === 'glow_sketch') {
     drawGlowSketchBackdrop(ctx, width, height, scale, timeSec);
+    if (isExpandedSceneSetting(setting)) {
+      ctx.save();
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(cameraZoom, cameraZoom);
+      ctx.translate(-width / 2, -height / 2);
+      drawSettingWorld(ctx, opts, setting, pal);
+      ctx.restore();
+    }
     drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
     return;
   }
@@ -1394,6 +2628,11 @@ export function drawProceduralWorld(
     ctx.scale(cameraZoom, cameraZoom);
     ctx.translate(-width / 2, -height / 2);
     drawPixelArtWorld(ctx, opts);
+    if (isExpandedSceneSetting(setting)) {
+      ctx.globalAlpha = 0.92;
+      drawSettingWorld(ctx, opts, setting, pal);
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
     drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
     return;
@@ -1404,6 +2643,9 @@ export function drawProceduralWorld(
     ctx.translate(width / 2, height / 2);
     ctx.scale(cameraZoom, cameraZoom);
     ctx.translate(-width / 2, -height / 2);
+    if (isExpandedSceneSetting(setting)) {
+      drawSettingWorld(ctx, opts, setting, pal);
+    }
     drawMythologyWorldAndProps(ctx, opts);
     ctx.restore();
     drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
@@ -1423,35 +2665,7 @@ export function drawProceduralWorld(
   ctx.scale(cameraZoom, cameraZoom);
   ctx.translate(-width / 2, -height / 2);
 
-  switch (setting) {
-    case 'city':
-      drawCityWorld(ctx, opts, pal);
-      break;
-    case 'forest':
-      drawForestWorld(ctx, opts, pal);
-      break;
-    case 'ocean':
-      drawOceanWorld(ctx, opts, pal);
-      break;
-    case 'room':
-      drawRoomOrOfficeWorld(ctx, opts, pal, false);
-      break;
-    case 'office':
-      drawRoomOrOfficeWorld(ctx, opts, pal, true);
-      break;
-    case 'desert':
-      drawDesertWorld(ctx, opts, pal);
-      break;
-    case 'stage':
-      drawStageWorld(ctx, opts, pal);
-      break;
-    case 'night_sky':
-      drawNightSkyOrAbstractWorld(ctx, opts, pal, true);
-      break;
-    case 'abstract':
-      drawNightSkyOrAbstractWorld(ctx, opts, pal, false);
-      break;
-  }
+  drawSettingWorld(ctx, opts, setting, pal);
 
   ctx.restore();
 
@@ -1592,6 +2806,28 @@ export function drawForegroundParallax(
           66 * scale,
           20 * scale,
           dir * (0.32 - leaf * 0.12),
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+    }
+  } else if (setting === 'beach') {
+    // 1.4x parallax tropical leaves framing the top corners
+    ctx.fillStyle = 'rgba(4, 47, 46, 0.72)';
+    for (let side = 0; side < 2; side += 1) {
+      const baseX = side === 0 ? -24 * scale + shiftX : width + 24 * scale + shiftX;
+      const dir = side === 0 ? 1 : -1;
+      for (let leaf = 0; leaf < 4; leaf += 1) {
+        const y = height * (0.04 + leaf * 0.075);
+        const sway = Math.sin(timeSec * 0.9 + leaf + side) * 6 * scale;
+        ctx.beginPath();
+        ctx.ellipse(
+          baseX + dir * (26 + leaf * 12) * scale,
+          y + sway,
+          (96 - leaf * 12) * scale,
+          (26 - leaf * 3) * scale,
+          dir * (0.5 - leaf * 0.16),
           0,
           Math.PI * 2,
         );

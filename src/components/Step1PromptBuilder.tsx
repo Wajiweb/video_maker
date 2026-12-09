@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   BrainCircuit,
   Check,
   Copy,
@@ -30,12 +29,15 @@ import {
   type ScriptFormat,
   type VisualStyle,
 } from '../types/script';
+import { StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
 interface Step1PromptBuilderProps {
   onLoadSample: () => void;
   onLoadActingSample: () => void;
+  onLoadDemoProject: () => void;
   onProceedToStep2: () => void;
+  autoSavedAt: string | null;
 }
 
 const TARGET_LENGTHS: TargetLength[] = [
@@ -114,7 +116,9 @@ const WORKFLOW_TABS: Array<{
 export function Step1PromptBuilder({
   onLoadSample,
   onLoadActingSample,
+  onLoadDemoProject,
   onProceedToStep2,
+  autoSavedAt,
 }: Step1PromptBuilderProps) {
   const toast = useToast();
   const [workflowMode, setWorkflowMode] =
@@ -212,10 +216,11 @@ export function Step1PromptBuilder({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-zinc-100">
-                1. 10-Mode Prompt Builder
+                1. Idea &amp; Setup
               </h2>
               <p className="text-xs text-zinc-400">
-                Configure your brief and copy the schema-locked prompt for any external LLM.
+                Topic, language, aspect, style, theme &amp; BGM mood — then copy the schema-locked
+                prompt for any external LLM.
               </p>
             </div>
             <Wand2 className="h-5 w-5 text-amber-400 shrink-0" />
@@ -519,11 +524,20 @@ export function Step1PromptBuilder({
           <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-zinc-800">
             <button
               type="button"
+              onClick={onLoadDemoProject}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-orange-400 transition-colors sm:w-auto"
+            >
+              <Zap className="h-4 w-4" />
+              Load Instant Demo Project
+            </button>
+
+            <button
+              type="button"
               onClick={onLoadSample}
               className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition-colors"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Load 3-Scene Sample
+              3-Scene Sample
             </button>
 
             <button
@@ -532,16 +546,7 @@ export function Step1PromptBuilder({
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition-colors"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Load 4-Scene Acting Sample
-            </button>
-
-            <button
-              type="button"
-              onClick={onProceedToStep2}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
-            >
-              Paste JSON in Step 2
-              <ArrowRight className="h-3.5 w-3.5" />
+              4-Scene Acting Sample
             </button>
           </div>
         </section>
@@ -587,6 +592,14 @@ export function Step1PromptBuilder({
           </pre>
         </section>
       </div>
+
+      <StepActionBar
+        onNext={onProceedToStep2}
+        nextLabel="Next Step: Script & Scenes"
+        nextIcon={<Wand2 className="h-4 w-4" />}
+        autoSavedAt={autoSavedAt}
+        hint="Copy the prompt to your LLM, or load the instant demo to skip setup."
+      />
     </div>
   );
 }

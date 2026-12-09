@@ -4,6 +4,74 @@ export const ASPECT_RATIOS = ['9:16', '16:9', '4:5', '1:1'] as const;
 
 export const SCRIPT_LANGUAGES = ['en', 'hi', 'roman_urdu'] as const;
 
+export const CAPTION_STYLES = [
+  'hormozi_pop',
+  'karaoke_pill',
+  'neon_glow',
+  'editorial_box',
+  'comic_burst',
+  'typewriter_mono',
+  'minimal_sub',
+] as const;
+
+export const CAPTION_POSITIONS = ['bottom', 'center', 'top'] as const;
+
+export const DEFAULT_CAPTION_STYLE: CaptionStyle = 'hormozi_pop';
+export const DEFAULT_CAPTION_POSITION: CaptionPosition = 'bottom';
+export const DEFAULT_CAPTION_SCALE = 1;
+
+export interface CaptionSettings {
+  style: CaptionStyle;
+  position: CaptionPosition;
+  scale: number;
+}
+
+export const DEFAULT_CAPTION_SETTINGS: CaptionSettings = {
+  style: DEFAULT_CAPTION_STYLE,
+  position: DEFAULT_CAPTION_POSITION,
+  scale: DEFAULT_CAPTION_SCALE,
+};
+
+export function clampCaptionScale(value: unknown, fallback = DEFAULT_CAPTION_SCALE): number {
+  const numeric = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return Math.min(2, Math.max(0.5, numeric));
+}
+
+export function normalizeCaptionSettings(raw: unknown): CaptionSettings {
+  if (typeof raw !== 'object' || raw === null) {
+    return { ...DEFAULT_CAPTION_SETTINGS };
+  }
+  const obj = raw as Record<string, unknown>;
+  const style = (CAPTION_STYLES as readonly string[]).includes(obj.style as string)
+    ? (obj.style as CaptionStyle)
+    : DEFAULT_CAPTION_STYLE;
+  const position = (CAPTION_POSITIONS as readonly string[]).includes(
+    obj.position as string,
+  )
+    ? (obj.position as CaptionPosition)
+    : DEFAULT_CAPTION_POSITION;
+  return { style, position, scale: clampCaptionScale(obj.scale) };
+}
+
+/**
+ * Resolves caption rendering settings from a (possibly legacy) Master Script,
+ * falling back to `hormozi_pop` for backwards compatibility.
+ */
+export function resolveCaptionSettings(script: {
+  captionStyle?: CaptionStyle;
+  captionPosition?: CaptionPosition;
+  captionScale?: number;
+} | null | undefined): CaptionSettings {
+  if (!script) {
+    return { ...DEFAULT_CAPTION_SETTINGS };
+  }
+  return normalizeCaptionSettings({
+    style: script.captionStyle ?? DEFAULT_CAPTION_STYLE,
+    position: script.captionPosition ?? DEFAULT_CAPTION_POSITION,
+    scale: script.captionScale ?? DEFAULT_CAPTION_SCALE,
+  });
+}
+
 /**
  * Canonicalizes script language values, tolerating legacy labels and
  * perso-Arabic/Latin Urdu aliases such as "ur" and "ur-Latn".
@@ -146,7 +214,92 @@ export const SCENE_SETTINGS = [
   'office',
   'stage',
   'abstract',
+  'beach',
+  'mountain',
+  'stadium',
+  'market',
+  'classroom',
+  'night_rooftop',
+  'hospital',
 ] as const;
+
+/**
+ * Tolerant aliases emitted by LLMs for the supported scene settings.
+ * Canonical values always win, so existing scripts keep their exact meaning
+ * (e.g. `ocean` stays the open-water setting rather than folding into `beach`).
+ */
+const SCENE_SETTING_ALIASES: Record<string, SceneSetting> = {
+  rooftop: 'night_rooftop',
+  roof: 'night_rooftop',
+  rooftop_at_night: 'night_rooftop',
+  night_roof: 'night_rooftop',
+  night_rooftop: 'night_rooftop',
+  terrace: 'night_rooftop',
+  bazaar: 'market',
+  marketplace: 'market',
+  market_street: 'market',
+  street_market: 'market',
+  shop: 'market',
+  store: 'market',
+  school: 'classroom',
+  lecture_hall: 'classroom',
+  classroom: 'classroom',
+  arena: 'stadium',
+  ground: 'stadium',
+  pitch: 'stadium',
+  sports_ground: 'stadium',
+  stadium: 'stadium',
+  hills: 'mountain',
+  hill: 'mountain',
+  peak: 'mountain',
+  peaks: 'mountain',
+  valley: 'mountain',
+  mountains: 'mountain',
+  mountain_range: 'mountain',
+  beach: 'beach',
+  sea: 'beach',
+  seashore: 'beach',
+  seaside: 'beach',
+  shore: 'beach',
+  coast: 'beach',
+  coastline: 'beach',
+  ocean_shore: 'beach',
+  clinic: 'hospital',
+  ward: 'hospital',
+  infirmary: 'hospital',
+  hospital: 'hospital',
+  sand: 'desert',
+  dunes: 'desert',
+  dune: 'desert',
+  desert: 'desert',
+};
+
+/**
+ * Normalizes tolerant scene-setting aliases (`'rooftop'`, `'Street Market'`,
+ * `'lecture-hall'`, ...) onto the canonical SCENE_SETTINGS values.
+ */
+export const SceneSettingSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!normalized) return normalized;
+    if ((SCENE_SETTINGS as readonly string[]).includes(normalized)) {
+      return normalized;
+    }
+    return SCENE_SETTING_ALIASES[normalized] ?? normalized;
+  },
+  z.enum(SCENE_SETTINGS, {
+    errorMap: () => ({
+      message: `setting must be one of: ${SCENE_SETTINGS.join(', ')}.`,
+    }),
+  }),
+);
+
+export function normalizeSceneSetting(value: unknown): SceneSetting | undefined {
+  const parsed = SceneSettingSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
 export const WEATHER_TYPES = [
   'none',
   'rain',
@@ -357,13 +510,7 @@ export const SceneSchema = z
         invalid_type_error: 'overlayText must be a string or null.',
       })
       .nullable(),
-    setting: z
-      .enum(SCENE_SETTINGS, {
-        errorMap: () => ({
-          message: `setting must be one of: ${SCENE_SETTINGS.join(', ')}.`,
-        }),
-      })
-      .optional(),
+    setting: SceneSettingSchema.optional(),
     weather: z
       .enum(WEATHER_TYPES, {
         errorMap: () => ({
@@ -464,11 +611,28 @@ export const MasterScriptSchema = z
     part: z.number().int().positive().optional(),
     parts: z.number().int().positive().optional(),
     endScreen: EndScreenSchema.optional(),
+    captionStyle: z
+      .enum(CAPTION_STYLES, {
+        errorMap: () => ({
+          message: `captionStyle must be one of: ${CAPTION_STYLES.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    captionPosition: z
+      .enum(CAPTION_POSITIONS, {
+        errorMap: () => ({
+          message: `captionPosition must be one of: ${CAPTION_POSITIONS.join(', ')}.`,
+        }),
+      })
+      .optional(),
+    captionScale: z.number().min(0.5).max(2).optional(),
   })
   .passthrough();
 
 export type ScriptLanguage = (typeof SCRIPT_LANGUAGES)[number];
 export type AspectRatio = (typeof ASPECT_RATIOS)[number];
+export type CaptionStyle = (typeof CAPTION_STYLES)[number];
+export type CaptionPosition = (typeof CAPTION_POSITIONS)[number];
 export type CoreVisualStyle = (typeof CORE_VISUAL_STYLES)[number];
 export type VisualStyle = (typeof VISUAL_STYLES)[number];
 export type ShotType = (typeof SHOT_TYPES)[number];
@@ -479,6 +643,15 @@ export type CameraMove = (typeof CAMERA_MOVES)[number];
 export type TransitionType = (typeof TRANSITIONS)[number];
 export type SfxType = (typeof SFX_OPTIONS)[number];
 export type SceneSetting = (typeof SCENE_SETTINGS)[number];
+export type ExpandedSceneSetting =
+  | 'beach'
+  | 'mountain'
+  | 'stadium'
+  | 'market'
+  | 'classroom'
+  | 'night_rooftop'
+  | 'hospital'
+  | 'desert';
 export type WeatherType = (typeof WEATHER_TYPES)[number];
 export type CharacterEmotion = (typeof CHARACTER_EMOTIONS)[number];
 export type CharacterAction = (typeof CHARACTER_ACTIONS)[number];
@@ -492,3 +665,34 @@ export type Scene = z.infer<typeof SceneSchema>;
 export type MasterScript = z.infer<typeof MasterScriptSchema>;
 export type SceneData = Scene;
 export type ScriptData = MasterScript;
+
+export interface AudioMixSettings {
+  bgmMood: BgmMood;
+  bgmVolume: number;
+  sfxVolume: number;
+}
+
+export const DEFAULT_AUDIO_MIX: AudioMixSettings = {
+  bgmMood: 'suspense',
+  bgmVolume: 0.24,
+  sfxVolume: 0.65,
+};
+
+export function normalizeAudioMix(raw: unknown): AudioMixSettings {
+  if (typeof raw !== 'object' || raw === null) {
+    return { ...DEFAULT_AUDIO_MIX };
+  }
+  const obj = raw as Record<string, unknown>;
+  const bgmMood = (BGM_MOODS as readonly string[]).includes(obj.bgmMood as string)
+    ? (obj.bgmMood as BgmMood)
+    : DEFAULT_AUDIO_MIX.bgmMood;
+  const clampUnit = (value: unknown, fallback: number): number => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    return Math.min(1, Math.max(0, value));
+  };
+  return {
+    bgmMood,
+    bgmVolume: clampUnit(obj.bgmVolume, DEFAULT_AUDIO_MIX.bgmVolume),
+    sfxVolume: clampUnit(obj.sfxVolume, DEFAULT_AUDIO_MIX.sfxVolume),
+  };
+}

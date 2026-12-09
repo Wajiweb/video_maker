@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AudioWaveform,
   BrainCircuit,
   Clapperboard,
+  FilePlus2,
   Film,
   KeyRound,
-  Layers,
   Music,
   Volume2,
-  Wand2,
 } from 'lucide-react';
+import { alignOfflineWordRatio } from './audio/aligner';
 import { getAudioPackStatus } from './audio/audioPack';
 import { AudioPackModal } from './components/AudioPackModal';
 import { LyricStudioPanel } from './components/LyricStudioPanel';
@@ -19,6 +18,7 @@ import { Step1PromptBuilder } from './components/Step1PromptBuilder';
 import { Step2ScriptWorkspace } from './components/Step2ScriptWorkspace';
 import { Step3VoiceAndSync } from './components/Step3VoiceAndSync';
 import { Step4PreviewAndExport } from './components/Step4PreviewAndExport';
+import { StepWizardNav } from './components/StepWizardNav';
 import { useToast } from './components/ToastProvider';
 import {
   SAMPLE_3_SCENE_JSON,
@@ -38,19 +38,25 @@ import {
   loadByokSettings,
   type ByokSettings,
 } from './store/settings';
-import type { MasterScript } from './types/script';
+import {
+  DEFAULT_AUDIO_MIX,
+  DEFAULT_CAPTION_SETTINGS,
+  resolveCaptionSettings,
+  type AudioMixSettings,
+  type CaptionSettings,
+  type MasterScript,
+} from './types/script';
 import type { SyncedScene, SyncMode } from './types/timeline';
+import {
+  clearProjectDraft,
+  loadProjectDraft,
+  resolveStepAdvance,
+  saveProjectDraft,
+} from './utils/projectStorage';
 import type { SceneVisualAsset } from './visuals/imageFetcher';
 
 type StudioStep = 1 | 2 | 3 | 4;
 type StudioMode = 'story' | 'puzzle' | 'lyric';
-
-const STEPS: { id: StudioStep; label: string; Icon: typeof Wand2 }[] = [
-  { id: 1, label: 'Master Prompt', Icon: Wand2 },
-  { id: 2, label: 'Script & Voice', Icon: Layers },
-  { id: 3, label: 'Audio & Sync', Icon: AudioWaveform },
-  { id: 4, label: 'Visuals & Export', Icon: Clapperboard },
-];
 
 function disposeAssetResources(asset: SceneVisualAsset | undefined): void {
   if (!asset) return;
@@ -62,10 +68,43 @@ function disposeAssetResources(asset: SceneVisualAsset | undefined): void {
   }
 }
 
+function createPlaceholderDurationBuffer(durationSec: number): AudioBuffer | null {
+  const AudioCtxCtor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtxCtor) return null;
+  const ctx = new AudioCtxCtor();
+  try {
+    const safeDuration = Math.max(1, durationSec);
+    return ctx.createBuffer(
+      1,
+      Math.ceil(safeDuration * ctx.sampleRate),
+      ctx.sampleRate,
+    );
+  } finally {
+    void ctx.close().catch(() => {});
+  }
+}
+
 export default function App() {
   const toast = useToast();
+  const bootDraftRef = useRef<ReturnType<typeof loadProjectDraft> | null>(null);
+  if (bootDraftRef.current === null) {
+    bootDraftRef.current = loadProjectDraft();
+  }
+  const bootDraft = bootDraftRef.current;
+
   const [studioMode, setStudioMode] = useState<StudioMode>('story');
-  const [activeStep, setActiveStep] = useState<StudioStep>(1);
+  const [activeStep, setActiveStep] = useState<StudioStep>(() => {
+    const raw = bootDraft.draft?.activeStep ?? 1;
+    const step = raw >= 1 && raw <= 4 ? raw : 1;
+    // AudioBuffers cannot be restored from localStorage, so never resume on
+    // Step 4; land on Step 3 so the voiceover can be re-uploaded.
+    if (step >= 4) return 3;
+    if (step >= 3 && !bootDraft.draft?.script) return 1;
+    return step as StudioStep;
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audioPackOpen, setAudioPackOpen] = useState(false);
   const [customAudioCount, setCustomAudioCount] = useState(0);
@@ -74,13 +113,37 @@ export default function App() {
     const initial = loadByokSettings();
     return initial.settings;
   });
-  const [rawJson, setRawJson] = useState('');
-  const [script, setScript] = useState<MasterScript | null>(null);
+  const [rawJson, setRawJson] = useState(() => bootDraft.draft?.rawJson ?? '');
+  const [script, setScript] = useState<MasterScript | null>(
+    () => bootDraft.draft?.script ?? null,
+  );
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
-  const [audioFileName, setAudioFileName] = useState<string | null>(null);
+  const [audioFileName, setAudioFileName] = useState<string | null>(
+    () => bootDraft.draft?.audioFileName ?? null,
+  );
   const [audioDownloadBlob, setAudioDownloadBlob] = useState<Blob | null>(null);
-  const [syncedScenes, setSyncedScenes] = useState<SyncedScene[] | null>(null);
-  const [syncMode, setSyncMode] = useState<SyncMode | null>(null);
+  const [syncedScenes, setSyncedScenes] = useState<SyncedScene[] | null>(
+    () => bootDraft.draft?.syncedScenes ?? null,
+  );
+  const [syncMode, setSyncMode] = useState<SyncMode | null>(
+    () => bootDraft.draft?.syncMode ?? null,
+  );
+  const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(
+    () =>
+      bootDraft.draft?.captionSettings ??
+      resolveCaptionSettings(bootDraft.draft?.script ?? null),
+  );
+  const [audioMix, setAudioMix] = useState<AudioMixSettings>(
+    () => bootDraft.draft?.audioMix ?? {
+      ...DEFAULT_AUDIO_MIX,
+      bgmMood:
+        bootDraft.draft?.script?.bgmMood ?? DEFAULT_AUDIO_MIX.bgmMood,
+    },
+  );
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(
+    () => bootDraft.draft?.savedAt || null,
+  );
+  const [exportCompleted, setExportCompleted] = useState(false);
   const [visualAssets, setVisualAssets] = useState<
     Record<number, SceneVisualAsset>
   >({});
@@ -104,11 +167,20 @@ export default function App() {
     enabled: false,
     ctaText: 'Follow for Part 2!',
   });
+  const quotaWarnedRef = useRef(false);
 
   useEffect(() => {
     const initial = loadByokSettings();
     if (initial.error) {
       toast.error('Settings load error', initial.error);
+    }
+    if (bootDraft.error) {
+      toast.error('Saved draft ignored', bootDraft.error);
+    } else if (bootDraft.draft) {
+      toast.info(
+        'Draft restored',
+        'Continuing from your last autosaved session. Re-upload the voiceover if Step 3 asks for it.',
+      );
     }
     void getAudioPackStatus()
       .then((list) => {
@@ -117,6 +189,8 @@ export default function App() {
         );
       })
       .catch(() => {});
+    // Restore notices are intentionally one-shot for the booted draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
 
   useEffect(() => {
@@ -124,6 +198,40 @@ export default function App() {
       Object.values(visualAssetsRef.current).forEach(disposeAssetResources);
     };
   }, []);
+
+  // Debounced draft autosave (script JSON + wizard progress only; audio requires re-upload)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const result = saveProjectDraft({
+        activeStep,
+        rawJson,
+        script,
+        captionSettings,
+        audioMix,
+        syncedScenes,
+        syncMode,
+        audioFileName,
+      });
+      if (result.ok) {
+        quotaWarnedRef.current = false;
+        setLastSavedAt(result.savedAt);
+      } else if (!quotaWarnedRef.current) {
+        quotaWarnedRef.current = true;
+        toast.error('Autosave failed', result.error);
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeStep,
+    audioFileName,
+    audioMix,
+    captionSettings,
+    rawJson,
+    script,
+    syncMode,
+    syncedScenes,
+    toast,
+  ]);
 
   const configuredCount = countConfiguredKeys(settings);
 
@@ -179,6 +287,7 @@ export default function App() {
     setSyncedScenes(null);
     setSyncMode(null);
     setMixedAudioBuffer(null);
+    setExportCompleted(false);
     handleClearAllVisualAssets();
     if (nextScript?.endScreen) {
       setEndScreen({
@@ -188,10 +297,15 @@ export default function App() {
     }
   };
 
+  const scrollWizardTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLoadSample = () => {
     setRawJson(SAMPLE_3_SCENE_JSON);
     handleScriptChange(SAMPLE_3_SCENE_SCRIPT);
     setActiveStep(2);
+    scrollWizardTop();
     toast.success(
       'Sample 3-Scene Script loaded',
       `"${SAMPLE_3_SCENE_SCRIPT.title}" ready in Step 2.`,
@@ -203,9 +317,45 @@ export default function App() {
     handleScriptChange(SAMPLE_4_SCENE_ACTING_SCRIPT);
     setVisualMode('procedural');
     setActiveStep(2);
+    scrollWizardTop();
     toast.success(
       'Sample 4-Scene Acting Script loaded',
       `"${SAMPLE_4_SCENE_ACTING_SCRIPT.title}" ready in Step 2.`,
+    );
+  };
+
+  const handleLoadDemoProject = () => {
+    const demoScript = SAMPLE_4_SCENE_ACTING_SCRIPT;
+    setRawJson(SAMPLE_4_SCENE_ACTING_JSON);
+    handleScriptChange(demoScript);
+    setVisualMode('procedural');
+    setCaptionSettings({ ...DEFAULT_CAPTION_SETTINGS });
+    setAudioMix({ ...DEFAULT_AUDIO_MIX, bgmMood: demoScript.bgmMood });
+
+    const wordCount = demoScript.scenes.reduce(
+      (total, scene) =>
+        total + scene.narration.trim().split(/\s+/).filter(Boolean).length,
+      0,
+    );
+    const durationSec = Math.max(6, wordCount / 2.5 + 1.2);
+    const placeholder = createPlaceholderDurationBuffer(durationSec);
+    if (!placeholder) {
+      toast.error(
+        'Demo audio unavailable',
+        'This browser does not support Web Audio AudioBuffers.',
+      );
+      return;
+    }
+
+    handleAudioChange(placeholder, 'demo-silent-voiceover.wav', null);
+    setSyncedScenes(alignOfflineWordRatio(demoScript.scenes, durationSec));
+    setSyncMode('offline_ratio');
+    setExportCompleted(false);
+    setActiveStep(4);
+    scrollWizardTop();
+    toast.success(
+      'Instant demo project ready',
+      'Script, silent voiceover placeholder, timings, and captions are fully wired for preview & export.',
     );
   };
 
@@ -218,10 +368,85 @@ export default function App() {
     setAudioFileName(fileName);
     setAudioDownloadBlob(downloadBlob);
     setMixedAudioBuffer(null);
+    setExportCompleted(false);
     if (!buffer) {
       setSyncedScenes(null);
       setSyncMode(null);
     }
+  };
+
+  const handleAdvance = (from: StudioStep) => {
+    const result = resolveStepAdvance({
+      step: from,
+      rawJson,
+      script,
+      syncedScenes,
+      audioDurationSec: audioBuffer?.duration ?? null,
+    });
+
+    if (!result.ok) {
+      toast.error('Cannot continue yet', result.error);
+      return;
+    }
+
+    if (from === 2 && result.script) {
+      if (result.normalizedRawJson !== null) {
+        setRawJson(result.normalizedRawJson);
+      }
+      handleScriptChange(result.script);
+    }
+
+    if (from === 3 && result.syncedScenes) {
+      setSyncedScenes(result.syncedScenes);
+      setSyncMode(result.syncMode);
+    }
+
+    if (result.notice) {
+      toast.info('Timing auto-applied', result.notice);
+    }
+
+    setActiveStep((from + 1) as StudioStep);
+    scrollWizardTop();
+  };
+
+  const handleSelectStep = (step: StudioStep) => {
+    if (step === activeStep) return;
+    if (step === 3 && !script) {
+      toast.info('Finish Step 2 first', 'Validate or load a Master Script before syncing audio.');
+      return;
+    }
+    if (step === 4 && !syncedScenes) {
+      toast.info('Sync audio first', 'Step 3 needs a voiceover to align scenes before preview.');
+      return;
+    }
+    setActiveStep(step);
+    scrollWizardTop();
+  };
+
+  const handleResetProject = () => {
+    const confirmed = window.confirm(
+      'Start a new project? The autosaved draft will be cleared.',
+    );
+    if (!confirmed) return;
+
+    clearProjectDraft();
+    handleClearAllVisualAssets();
+    setScript(null);
+    setRawJson('');
+    setSyncedScenes(null);
+    setSyncMode(null);
+    setAudioBuffer(null);
+    setAudioFileName(null);
+    setAudioDownloadBlob(null);
+    setMixedAudioBuffer(null);
+    setCaptionSettings({ ...DEFAULT_CAPTION_SETTINGS });
+    setAudioMix({ ...DEFAULT_AUDIO_MIX });
+    setEndScreen({ enabled: false, ctaText: 'Follow for Part 2!' });
+    setExportCompleted(false);
+    setLastSavedAt(null);
+    setActiveStep(1);
+    scrollWizardTop();
+    toast.info('New project started', 'Draft cleared — you are back at Step 1.');
   };
 
   return (
@@ -259,7 +484,8 @@ export default function App() {
               }`}
             >
               <Clapperboard className="h-3.5 w-3.5" />
-              <span>Story / Explainer Studio</span>
+              <span className="hidden lg:inline">Story / Explainer Studio</span>
+              <span className="lg:hidden">Story Studio</span>
             </button>
             <button
               type="button"
@@ -273,7 +499,8 @@ export default function App() {
               }`}
             >
               <BrainCircuit className="h-3.5 w-3.5" />
-              <span>Viral Puzzle / Quiz Studio</span>
+              <span className="hidden lg:inline">Viral Puzzle / Quiz Studio</span>
+              <span className="lg:hidden">Puzzle Studio</span>
             </button>
             <button
               type="button"
@@ -291,37 +518,23 @@ export default function App() {
             </button>
           </div>
 
-          {studioMode === 'story' ? (
-            <nav aria-label="Studio workflow steps" className="flex flex-wrap items-center gap-1.5">
-              {STEPS.map(({ id, label, Icon }) => {
-                const isActive = activeStep === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveStep(id)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                      isActive
-                        ? 'bg-amber-500 text-zinc-950 font-semibold'
-                        : 'border border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:bg-zinc-800'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>
-                      {id}. {label}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-          ) : null}
-
           <div className="flex items-center gap-2.5">
             {studioMode === 'story' && script ? (
               <span className="hidden md:inline-flex items-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
                 {script.scenes.length} scenes · {script.aspectRatio}
                 {syncedScenes ? ' · synced' : ''}
               </span>
+            ) : null}
+
+            {studioMode === 'story' ? (
+              <button
+                type="button"
+                onClick={handleResetProject}
+                className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
+              >
+                <FilePlus2 className="h-3.5 w-3.5 text-zinc-400" />
+                <span className="hidden sm:inline">New Project</span>
+              </button>
             ) : null}
 
             <button
@@ -351,6 +564,20 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {studioMode === 'story' ? (
+          <div className="border-t border-zinc-800/60 bg-zinc-950/70">
+            <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
+              <StepWizardNav
+                activeStep={activeStep}
+                hasScript={Boolean(script)}
+                hasSync={Boolean(syncedScenes)}
+                exportComplete={exportCompleted}
+                onSelect={handleSelectStep}
+              />
+            </div>
+          </div>
+        ) : null}
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
@@ -364,7 +591,9 @@ export default function App() {
           <Step1PromptBuilder
             onLoadSample={handleLoadSample}
             onLoadActingSample={handleLoadActingSample}
-            onProceedToStep2={() => setActiveStep(2)}
+            onLoadDemoProject={handleLoadDemoProject}
+            onProceedToStep2={() => handleAdvance(1)}
+            autoSavedAt={lastSavedAt}
           />
         ) : null}
 
@@ -376,6 +605,9 @@ export default function App() {
             onScriptChange={handleScriptChange}
             onLoadSample={handleLoadSample}
             onLoadActingSample={handleLoadActingSample}
+            onBack={() => handleSelectStep(1)}
+            onNext={() => handleAdvance(2)}
+            autoSavedAt={lastSavedAt}
           />
         ) : null}
 
@@ -393,10 +625,14 @@ export default function App() {
               setSyncedScenes(nextScenes);
               setSyncMode(nextMode);
               setMixedAudioBuffer(null);
+              setExportCompleted(false);
             }}
+            audioMix={audioMix}
+            onAudioMixChange={setAudioMix}
+            autoSavedAt={lastSavedAt}
             onOpenSettings={() => setSettingsOpen(true)}
-            onBackToStep2={() => setActiveStep(2)}
-            onProceedToStep4={() => setActiveStep(4)}
+            onBackToStep2={() => handleSelectStep(2)}
+            onProceedToStep4={() => handleAdvance(3)}
           />
         ) : null}
 
@@ -404,7 +640,6 @@ export default function App() {
           <Step4PreviewAndExport
             script={script}
             syncedScenes={syncedScenes}
-            syncMode={syncMode}
             voiceBuffer={audioBuffer}
             settings={settings}
             visualAssets={visualAssets}
@@ -424,9 +659,15 @@ export default function App() {
             onCameraModeChange={setCameraMode}
             endScreen={endScreen}
             onEndScreenChange={setEndScreen}
+            captionSettings={captionSettings}
+            onCaptionSettingsChange={setCaptionSettings}
+            audioMix={audioMix}
+            onAudioMixChange={setAudioMix}
+            autoSavedAt={lastSavedAt}
+            onExportComplete={() => setExportCompleted(true)}
             onOpenSettings={() => setSettingsOpen(true)}
-            onBackToStep2={() => setActiveStep(2)}
-            onBackToStep3={() => setActiveStep(3)}
+            onBackToStep2={() => handleSelectStep(2)}
+            onBackToStep3={() => handleSelectStep(3)}
           />
         ) : null}
       </main>

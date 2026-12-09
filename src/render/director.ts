@@ -1,13 +1,16 @@
 import type {
   AspectRatio,
   CameraMove,
+  CaptionPosition,
+  CaptionStyle,
   CastMember,
   ShotType,
   Theme,
   VisualStyle,
 } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
-import { getPuzzleTextFont, getStyleCaptionFont, getStyleHeadingFont } from './fonts';
+import { getPuzzleTextFont, getStyleHeadingFont } from './fonts';
+import { drawStyledCaptions } from './captionRenderer';
 import {
   classifyWordViseme,
   evalCameraTrauma,
@@ -89,6 +92,10 @@ export interface RenderFrameOptions {
   cameraMode?: CameraMode;
   endScreen?: EndScreenConfig;
   cast?: Record<string, CastMember>;
+  captionStyle?: CaptionStyle;
+  captionPosition?: CaptionPosition;
+  captionScale?: number;
+  showProgressBar?: boolean;
 }
 
 export interface BeatTimingInput {
@@ -1531,33 +1538,53 @@ function drawStyleGrading(
   style: VisualStyle,
   scale: number,
 ): void {
+  const isPaperStyle =
+    style === 'whiteboard_sketch' || style === 'stick_figure';
+
   ctx.save();
-  // Keep whiteboard_sketch and stick_figure paper bright; add caption legibility gradient on dark/cinematic styles
-  if (style !== 'whiteboard_sketch' && style !== 'stick_figure') {
-    const bottomGrad = ctx.createLinearGradient(0, height * 0.55, 0, height);
+  // Keep whiteboard_sketch and stick_figure paper bright; add a refined
+  // caption legibility gradient on dark/cinematic styles.
+  if (!isPaperStyle) {
+    const bottomGrad = ctx.createLinearGradient(0, height * 0.5, 0, height);
     bottomGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    bottomGrad.addColorStop(1, 'rgba(0, 0, 0, 0.72)');
+    bottomGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.18)');
+    bottomGrad.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
     ctx.fillStyle = bottomGrad;
-    ctx.fillRect(0, height * 0.55, width, height * 0.45);
+    ctx.fillRect(0, height * 0.5, width, height * 0.5);
+
+    const topGrad = ctx.createLinearGradient(0, 0, 0, height * 0.14);
+    topGrad.addColorStop(0, 'rgba(0, 0, 0, 0.28)');
+    topGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, width, height * 0.14);
   }
 
-  if (style === 'story_ai' || style === 'horror' || style === 'glow_sketch') {
+  const vignetteStrength =
+    style === 'horror'
+      ? 0.66
+      : style === 'story_ai' || style === 'glow_sketch' || style === 'neon_cyber'
+        ? 0.44
+        : style === 'paper_cutout' || style === 'mythology'
+          ? 0.3
+          : 0.24;
+
+  if (!isPaperStyle) {
     const vignette = ctx.createRadialGradient(
       width / 2,
       height / 2,
-      Math.min(width, height) * 0.3,
+      Math.min(width, height) * 0.32,
       width / 2,
       height / 2,
-      Math.max(width, height) * 0.75,
+      Math.max(width, height) * 0.78,
     );
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
-    vignette.addColorStop(
-      1,
-      style === 'horror' ? 'rgba(0, 0, 0, 0.68)' : 'rgba(0, 0, 0, 0.42)',
-    );
+    vignette.addColorStop(0.72, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, `rgba(0, 0, 0, ${vignetteStrength})`);
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, width, height);
-  } else if (style === 'comic') {
+  }
+
+  if (style === 'comic') {
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.lineWidth = 14 * scale;
     ctx.strokeRect(7 * scale, 7 * scale, width - 14 * scale, height - 14 * scale);
@@ -1720,7 +1747,7 @@ function drawOverlayCards(
   ctx.restore();
 }
 
-function drawKaraokeCaptions(
+function drawStyledSceneCaptions(
   ctx: Canvas2DContext,
   scene: SyncedScene,
   timeSec: number,
@@ -1730,6 +1757,9 @@ function drawKaraokeCaptions(
   scale: number,
   style: VisualStyle,
   theme: Theme,
+  captionStyle: CaptionStyle,
+  captionPosition: CaptionPosition,
+  captionScale: number,
 ): void {
   const activeState = getActiveCaptionChunk(scene.words, timeSec);
   if (!activeState) {
@@ -1737,75 +1767,27 @@ function drawKaraokeCaptions(
   }
 
   const palette = THEME_PALETTES[theme];
-  const { chunk, activeWordIndex } = activeState;
-  const baseFontSize = Math.round((aspectRatio === '16:9' ? 54 : 60) * scale);
-  const gap = 18 * scale;
-  const safeBottomY = aspectRatio === '9:16' ? height * 0.75 : height * 0.82;
-
-  ctx.save();
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-
-  const measurements = chunk.words.map((item, idx) => {
-    const isActive = idx === activeWordIndex;
-    const wordScale = isActive ? 1.15 : 1.0;
-    const fontSize = Math.round(baseFontSize * wordScale);
-    ctx.font = getStyleCaptionFont(style, fontSize);
-    const wordText = item.word.toUpperCase();
-    return {
-      wordText,
-      fontSize,
-      isActive,
-      width: ctx.measureText(wordText).width,
-    };
+  drawStyledCaptions({
+    ctx,
+    words: activeState.chunk.words,
+    activeWordIndex: activeState.activeWordIndex,
+    timeSec,
+    width,
+    height,
+    aspectRatio,
+    visualStyle: style,
+    captionStyle,
+    captionPosition,
+    captionScale,
+    canvasScale: scale,
+    theme,
+    colors: {
+      text: palette.captionText,
+      active: palette.captionActive,
+      stroke: palette.captionStroke,
+      accent: palette.accent,
+    },
   });
-
-  // Wrap into 2 lines automatically if horizontal chunk exceeds 88% canvas width
-  const maxLineW = width * 0.88;
-  const lines: Array<typeof measurements> = [[]];
-  let runningW = 0;
-
-  for (const item of measurements) {
-    const currentLine = lines[lines.length - 1];
-    const extraGap = currentLine.length > 0 ? gap : 0;
-    if (currentLine.length > 0 && runningW + extraGap + item.width > maxLineW) {
-      lines.push([item]);
-      runningW = item.width;
-    } else {
-      currentLine.push(item);
-      runningW += extraGap + item.width;
-    }
-  }
-
-  const lineHeight = baseFontSize * 1.28;
-  const startY = safeBottomY - ((lines.length - 1) * lineHeight) / 2;
-
-  lines.forEach((line, lineIdx) => {
-    const totalLineW =
-      line.reduce((sum, w) => sum + w.width, 0) +
-      Math.max(0, line.length - 1) * gap;
-    let cursorX = (width - totalLineW) / 2;
-    const y = startY + lineIdx * lineHeight;
-
-    for (const item of line) {
-      const centerX = cursorX + item.width / 2;
-      ctx.font = getStyleCaptionFont(style, item.fontSize);
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(6, item.fontSize * 0.22);
-      ctx.strokeStyle = palette.captionStroke;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-      ctx.shadowBlur = 14 * scale;
-      ctx.shadowOffsetY = 4 * scale;
-
-      ctx.strokeText(item.wordText, centerX, y);
-      ctx.fillStyle = item.isActive ? palette.captionActive : palette.captionText;
-      ctx.fillText(item.wordText, centerX, y);
-
-      cursorX += item.width + gap;
-    }
-  });
-
-  ctx.restore();
 }
 
 function drawTopProgressBar(
@@ -1821,10 +1803,23 @@ function drawTopProgressBar(
   const ratio = totalDurationSec > 0 ? clamp(timeSec / totalDurationSec, 0, 1) : 0;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.fillRect(0, 0, width, barH);
-  ctx.fillStyle = palette.accent;
-  ctx.fillRect(0, 0, width * ratio, barH);
+
+  const fillW = width * ratio;
+  if (fillW > 0) {
+    const grad = ctx.createLinearGradient(0, 0, width, 0);
+    grad.addColorStop(0, palette.accent);
+    grad.addColorStop(1, palette.accentSecondary);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, fillW, barH);
+
+    // Soft glowing playhead for a cinematic finish
+    ctx.shadowColor = palette.accent;
+    ctx.shadowBlur = barH * 2;
+    ctx.fillStyle = palette.accentSecondary;
+    ctx.fillRect(Math.max(0, fillW - barH * 0.5), 0, barH * 0.5, barH);
+  }
   ctx.restore();
 }
 
@@ -1928,6 +1923,10 @@ export function renderFrame(
     cameraMode = 'director_cuts',
     endScreen,
     cast,
+    captionStyle = 'hormozi_pop',
+    captionPosition = 'bottom',
+    captionScale = 1,
+    showProgressBar = true,
   } = options;
   const palette = THEME_PALETTES[theme];
   const scale = Math.min(width, height) / 1080;
@@ -1958,10 +1957,11 @@ export function renderFrame(
       ctaText: endScreen.ctaText,
       localTimeSec: timeSec - baseEndSec,
     });
-    drawTopProgressBar(ctx, timeSec, totalDurationSec, width, scale, theme);
+    if (showProgressBar) {
+      drawTopProgressBar(ctx, timeSec, totalDurationSec, width, scale, theme);
+    }
     return;
   }
-
   const lookup = findActiveSceneAtTime(scenes, timeSec);
   if (!lookup) {
     return;
@@ -2136,8 +2136,8 @@ export function renderFrame(
   // 3. Hook / Stat / Quote overlay cards
   drawOverlayCards(ctx, lookup, title, width, height, scale, style, theme);
 
-  // 4. High-retention karaoke captions
-  drawKaraokeCaptions(
+  // 4. Viral styled captions (7 Canvas 2D styles, active-word synced)
+  drawStyledSceneCaptions(
     ctx,
     scene,
     timeSec,
@@ -2147,8 +2147,13 @@ export function renderFrame(
     scale,
     style,
     theme,
+    captionStyle,
+    captionPosition,
+    captionScale,
   );
 
   // 5. Top retention progress bar
-  drawTopProgressBar(ctx, timeSec, totalDurationSec, width, scale, theme);
+  if (showProgressBar) {
+    drawTopProgressBar(ctx, timeSec, totalDurationSec, width, scale, theme);
+  }
 }

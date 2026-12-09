@@ -15,7 +15,14 @@ import { getFrameBands } from '../audio/lyricAudio';
 import { computePuzzleTimeline } from '../prompts/puzzleTemplates';
 import type { LyricProject } from '../types/lyric';
 import type { PuzzlePack } from '../types/puzzle';
-import type { AspectRatio, CastMember, Theme, VisualStyle } from '../types/script';
+import type {
+  AspectRatio,
+  CaptionPosition,
+  CaptionStyle,
+  CastMember,
+  Theme,
+  VisualStyle,
+} from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import {
   getCanvasDimensions,
@@ -64,6 +71,10 @@ export interface ExportWorkerStartPayload {
   cameraMode?: CameraMode;
   endScreen?: EndScreenConfig;
   cast?: Record<string, CastMember>;
+  captionStyle?: CaptionStyle;
+  captionPosition?: CaptionPosition;
+  captionScale?: number;
+  showProgressBar?: boolean;
   durationSec: number;
   scenes: SyncedScene[];
   sceneImages: Array<{ sceneId: number; bitmap: ImageBitmap }>;
@@ -291,6 +302,10 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
           cameraMode: payload.cameraMode,
           endScreen: payload.endScreen,
           cast: payload.cast,
+          captionStyle: payload.captionStyle,
+          captionPosition: payload.captionPosition,
+          captionScale: payload.captionScale,
+          showProgressBar: payload.showProgressBar,
         });
       }
 

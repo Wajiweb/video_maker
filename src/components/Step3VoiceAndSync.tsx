@@ -1,12 +1,12 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type DragEvent,
 } from 'react';
 import {
-  ArrowRight,
   AudioWaveform,
   CheckCircle2,
   Clock,
@@ -16,6 +16,7 @@ import {
   KeyRound,
   Keyboard,
   Loader2,
+  Music,
   Play,
   RotateCcw,
   Scissors,
@@ -30,6 +31,7 @@ import {
   alignWithGroqWhisper,
   buildTapSyncedTimeline,
 } from '../audio/aligner';
+import { playSfxWithFallback } from '../audio/audioPack';
 import {
   decodeAudioFile,
   encodeWavBlob,
@@ -43,8 +45,16 @@ import {
   type GeminiTtsModel,
 } from '../audio/geminiTts';
 import type { ByokSettings } from '../store/settings';
-import type { MasterScript, SceneType } from '../types/script';
+import {
+  BGM_MOODS,
+  type AudioMixSettings,
+  type BgmMood,
+  type MasterScript,
+  type SceneType,
+  type SfxType,
+} from '../types/script';
 import type { SyncedScene, SyncMode } from '../types/timeline';
+import { StatusPill, StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
 interface Step3VoiceAndSyncProps {
@@ -54,6 +64,8 @@ interface Step3VoiceAndSyncProps {
   audioFileName: string | null;
   syncedScenes: SyncedScene[] | null;
   syncMode: SyncMode | null;
+  audioMix: AudioMixSettings;
+  onAudioMixChange: (next: AudioMixSettings) => void;
   onAudioChange: (
     buffer: AudioBuffer | null,
     fileName: string | null,
@@ -64,6 +76,7 @@ interface Step3VoiceAndSyncProps {
   onOpenSettings: () => void;
   onBackToStep2: () => void;
   onProceedToStep4: () => void;
+  autoSavedAt: string | null;
 }
 
 type VoiceTab = 'upload' | 'gemini_tts';
@@ -94,12 +107,15 @@ export function Step3VoiceAndSync({
   audioFileName,
   syncedScenes,
   syncMode,
+  audioMix,
+  onAudioMixChange,
   onAudioChange,
   audioDownloadBlob,
   onTimelineChange,
   onOpenSettings,
   onBackToStep2,
   onProceedToStep4,
+  autoSavedAt,
 }: Step3VoiceAndSyncProps) {
   const toast = useToast();
   const [voiceTab, setVoiceTab] = useState<VoiceTab>('upload');
@@ -121,8 +137,48 @@ export function Step3VoiceAndSync({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previewCtxRef = useRef<AudioContext | null>(null);
 
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+
+  const uniqueSfx = useMemo<SfxType[]>(() => {
+    if (!script) return [];
+    const list = script.scenes
+      .map((scene) => scene.sfx)
+      .filter((sfx) => sfx !== 'none');
+    return Array.from(new Set(list));
+  }, [script]);
+
+  useEffect(() => {
+    return () => {
+      void previewCtxRef.current?.close().catch(() => {});
+      previewCtxRef.current = null;
+    };
+  }, []);
+
+  const handlePreviewSfx = useCallback(
+    async (sfx: SfxType) => {
+      try {
+        if (!previewCtxRef.current) {
+          previewCtxRef.current = new AudioContext();
+        }
+        const ctx = previewCtxRef.current;
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+        const gain = ctx.createGain();
+        gain.gain.value = audioMix.sfxVolume;
+        gain.connect(ctx.destination);
+        playSfxWithFallback(ctx, gain, sfx, 0);
+      } catch (err) {
+        toast.error(
+          'Sound preview failed',
+          err instanceof Error ? err.message : 'Unable to preview this SFX cue.',
+        );
+      }
+    },
+    [audioMix.sfxVolume, toast],
+  );
 
   useEffect(() => {
     if (!audioBuffer) {
@@ -386,24 +442,32 @@ export function Step3VoiceAndSync({
 
   if (!script) {
     return (
-      <section className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
-        <AudioWaveform className="mx-auto h-10 w-10 text-zinc-600" />
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold text-zinc-100">
-            Load a Master Script First
-          </h2>
-          <p className="text-xs text-zinc-400">
-            Step 3 needs a validated script from Step 2 before ingesting voiceover and syncing scene timestamps.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onBackToStep2}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
-        >
-          Go to Step 2
-        </button>
-      </section>
+      <div className="space-y-4">
+        <section className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
+          <AudioWaveform className="mx-auto h-10 w-10 text-zinc-600" />
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-zinc-100">
+              Load a Master Script First
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Step 3 needs a validated script from Step 2 before ingesting voiceover and syncing scene timestamps.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onBackToStep2}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+          >
+            Go to Step 2
+          </button>
+        </section>
+        <StepActionBar
+          onBack={onBackToStep2}
+          backLabel="Back to Script & Scenes"
+          autoSavedAt={autoSavedAt}
+          hidePrimary
+        />
+      </div>
     );
   }
 
@@ -411,6 +475,7 @@ export function Step3VoiceAndSync({
   const nextTapSceneIdx = tapStarts.length < script.scenes.length ? tapStarts.length : null;
 
   return (
+    <div className="space-y-4">
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Left column: Voiceover ingestion & optional Gemini TTS */}
       <section className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
@@ -628,6 +693,106 @@ export function Step3VoiceAndSync({
             </div>
           </div>
         ) : null}
+
+        {/* 3C. BGM mood & balance + Sound Pack cue preview */}
+        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold text-zinc-100">
+              3C. BGM Mood &amp; Sound Pack Cues
+            </h3>
+            <Music className="h-4 w-4 text-amber-400" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-[11px] font-medium text-zinc-400">
+              BGM Mood
+              <select
+                value={audioMix.bgmMood}
+                onChange={(event) =>
+                  onAudioMixChange({
+                    ...audioMix,
+                    bgmMood: event.target.value as BgmMood,
+                  })
+                }
+                className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+              >
+                {BGM_MOODS.map((mood) => (
+                  <option key={mood} value={mood}>
+                    {mood}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px] text-zinc-400">
+                <span>BGM Balance</span>
+                <span className="font-mono">
+                  {Math.round(audioMix.bgmVolume * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={0.8}
+                step={0.02}
+                value={audioMix.bgmVolume}
+                onChange={(event) =>
+                  onAudioMixChange({
+                    ...audioMix,
+                    bgmVolume: Number(event.target.value),
+                  })
+                }
+                className="w-full accent-amber-500"
+              />
+              <div className="flex justify-between text-[11px] text-zinc-400">
+                <span>SFX Balance</span>
+                <span className="font-mono">
+                  {Math.round(audioMix.sfxVolume * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={audioMix.sfxVolume}
+                onChange={(event) =>
+                  onAudioMixChange({
+                    ...audioMix,
+                    sfxVolume: Number(event.target.value),
+                  })
+                }
+                className="w-full accent-amber-500"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-medium text-zinc-400">
+              Cue preview ({uniqueSfx.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {uniqueSfx.length === 0 ? (
+                <span className="text-[11px] text-zinc-500">
+                  No SFX cues in this script.
+                </span>
+              ) : (
+                uniqueSfx.map((sfx) => (
+                  <button
+                    key={sfx}
+                    type="button"
+                    onClick={() => void handlePreviewSfx(sfx)}
+                    className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+                  >
+                    <Play className="h-3 w-3 text-emerald-400" />
+                    {sfx}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Right column: 3-Mode Scene & Word Alignment */}
@@ -642,10 +807,13 @@ export function Step3VoiceAndSync({
             </p>
           </div>
           {syncMode ? (
-            <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-              Active: {SYNC_MODE_LABEL[syncMode]}
-            </span>
-          ) : null}
+            <StatusPill
+              state="ready"
+              label={`Timing synced · ${SYNC_MODE_LABEL[syncMode]}`}
+            />
+          ) : (
+            <StatusPill state="pending" label="Timing not synced yet" />
+          )}
         </div>
 
         {/* 3 Alignment Mode Actions */}
@@ -842,20 +1010,23 @@ export function Step3VoiceAndSync({
                 );
               })}
             </div>
-
-            <div className="flex justify-end pt-2 border-t border-zinc-800">
-              <button
-                type="button"
-                onClick={onProceedToStep4}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 transition-colors"
-              >
-                Proceed to Visuals &amp; Render (Step 4)
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
           </>
         )}
       </section>
+    </div>
+
+    <StepActionBar
+      onBack={onBackToStep2}
+      backLabel="Back to Script & Scenes"
+      onNext={onProceedToStep4}
+      nextLabel="Next Step: Captions, Preview & Export"
+      autoSavedAt={autoSavedAt}
+      hint={
+        syncedScenes
+          ? 'Timings ready — captions and visuals are next.'
+          : 'No sync yet? Next auto-runs Offline Word-Ratio so you never get stuck.'
+      }
+    />
     </div>
   );
 }

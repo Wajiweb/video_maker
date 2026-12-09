@@ -16,10 +16,7 @@ import {
   KeyRound,
   Loader2,
   Music,
-  Pause,
-  Play,
   RefreshCw,
-  RotateCcw,
   Sliders,
   Sparkles,
   Trash2,
@@ -53,10 +50,12 @@ import { computeTotalFrameCount, EXPORT_FPS } from '../render/exportUtils';
 import type { ByokSettings } from '../store/settings';
 import {
   BGM_MOODS,
+  type AudioMixSettings,
   type BgmMood,
+  type CaptionSettings,
   type MasterScript,
 } from '../types/script';
-import type { SyncedScene, SyncMode } from '../types/timeline';
+import type { SyncedScene } from '../types/timeline';
 import { clearImageCache } from '../visuals/imageCache';
 import {
   blobToSceneVisualAsset,
@@ -67,12 +66,14 @@ import {
   type CloudflareImageModel,
   type SceneVisualAsset,
 } from '../visuals/imageFetcher';
+import { CaptionStylePicker } from './CaptionStylePicker';
+import { PreviewPlayer } from './PreviewPlayer';
+import { StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
 interface Step4PreviewAndExportProps {
   script: MasterScript | null;
   syncedScenes: SyncedScene[] | null;
-  syncMode: SyncMode | null;
   voiceBuffer: AudioBuffer | null;
   settings: ByokSettings;
   visualAssets: Record<number, SceneVisualAsset>;
@@ -92,22 +93,20 @@ interface Step4PreviewAndExportProps {
   onCameraModeChange: (mode: CameraMode) => void;
   endScreen: EndScreenConfig;
   onEndScreenChange: (config: EndScreenConfig) => void;
+  captionSettings: CaptionSettings;
+  onCaptionSettingsChange: (next: CaptionSettings) => void;
+  audioMix: AudioMixSettings;
+  onAudioMixChange: (next: AudioMixSettings) => void;
+  autoSavedAt: string | null;
+  onExportComplete: () => void;
   onOpenSettings: () => void;
   onBackToStep2: () => void;
   onBackToStep3: () => void;
 }
 
-function formatTimecode(sec: number): string {
-  const safe = Math.max(0, sec);
-  const mins = Math.floor(safe / 60);
-  const rem = safe - mins * 60;
-  return `${String(mins).padStart(2, '0')}:${rem.toFixed(2).padStart(5, '0')}`;
-}
-
 export function Step4PreviewAndExport({
   script,
   syncedScenes,
-  syncMode,
   voiceBuffer,
   settings,
   visualAssets,
@@ -127,6 +126,12 @@ export function Step4PreviewAndExport({
   onCameraModeChange,
   endScreen,
   onEndScreenChange,
+  captionSettings,
+  onCaptionSettingsChange,
+  audioMix,
+  onAudioMixChange,
+  autoSavedAt,
+  onExportComplete,
   onOpenSettings,
   onBackToStep2,
   onBackToStep3,
@@ -142,11 +147,8 @@ export function Step4PreviewAndExport({
     useState<BatchGenerationProgress | null>(null);
 
   // Audio mix controls
-  const [bgmMood, setBgmMood] = useState<BgmMood>(script?.bgmMood ?? 'suspense');
   const [customBgmBuffer, setCustomBgmBuffer] = useState<AudioBuffer | null>(null);
   const [customBgmName, setCustomBgmName] = useState<string | null>(null);
-  const [bgmVolume, setBgmVolume] = useState(0.24);
-  const [sfxVolume, setSfxVolume] = useState(0.65);
   const [isMixingAudio, setIsMixingAudio] = useState(false);
   const [isMixStale, setIsMixStale] = useState(false);
 
@@ -214,6 +216,7 @@ export function Step4PreviewAndExport({
     characterSeed,
     cameraMode,
     endScreen,
+    captionSettings,
   });
   renderPropsRef.current = {
     script,
@@ -224,6 +227,7 @@ export function Step4PreviewAndExport({
     characterSeed,
     cameraMode,
     endScreen,
+    captionSettings,
   };
 
   useEffect(() => {
@@ -231,9 +235,6 @@ export function Step4PreviewAndExport({
     mixTokenRef.current += 1;
     autoMixedOnceRef.current = false;
     setIsMixStale(false);
-    if (script) {
-      setBgmMood(script.bgmMood);
-    }
   }, [script, voiceBuffer, syncedScenes]);
 
   const drawAtTime = useCallback(
@@ -262,6 +263,9 @@ export function Step4PreviewAndExport({
         cameraMode: latest.cameraMode,
         endScreen: latest.endScreen,
         cast: latest.script.cast,
+        captionStyle: latest.captionSettings.style,
+        captionPosition: latest.captionSettings.position,
+        captionScale: latest.captionSettings.scale,
       });
     },
     [toast],
@@ -297,6 +301,7 @@ export function Step4PreviewAndExport({
     actingMode,
     bitmapsBySceneId,
     cameraMode,
+    captionSettings,
     characterSeed,
     currentTimeSec,
     drawAtTime,
@@ -347,10 +352,10 @@ export function Step4PreviewAndExport({
         const mixed = await mixProjectAudio({
           voiceBuffer,
           scenes: syncedScenes,
-          bgmMood,
+          bgmMood: audioMix.bgmMood,
           customBgmBuffer,
-          bgmVolume,
-          sfxVolume,
+          bgmVolume: audioMix.bgmVolume,
+          sfxVolume: audioMix.sfxVolume,
         });
         if (token !== mixTokenRef.current) {
           return null;
@@ -380,11 +385,9 @@ export function Step4PreviewAndExport({
       }
     },
     [
-      bgmMood,
-      bgmVolume,
+      audioMix,
       customBgmBuffer,
       onMixedAudioChange,
-      sfxVolume,
       syncedScenes,
       toast,
       voiceBuffer,
@@ -745,6 +748,9 @@ export function Step4PreviewAndExport({
         characterSeed,
         cameraMode,
         endScreen,
+        captionStyle: captionSettings.style,
+        captionPosition: captionSettings.position,
+        captionScale: captionSettings.scale,
         mixedAudioBuffer: mixToUse,
         visualAssets,
         fileHandle,
@@ -759,6 +765,7 @@ export function Step4PreviewAndExport({
         toast.info('Export canceled', 'Video rendering was stopped.');
       } else {
         setExportDone(result);
+        onExportComplete();
         toast.success(
           'MP4 export complete',
           `Saved ${result.fileName} in ${((result.elapsedMs ?? 0) / 1000).toFixed(1)}s.`,
@@ -826,7 +833,8 @@ export function Step4PreviewAndExport({
   ).length;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-12">
       {/* Left Column: Visual Generation Grid & Audio Mix Controls */}
       <div className="lg:col-span-7 space-y-6">
         {/* Scene Visuals Panel */}
@@ -1185,9 +1193,12 @@ export function Step4PreviewAndExport({
               </label>
               <select
                 id="mix-bgm-mood"
-                value={bgmMood}
+                value={audioMix.bgmMood}
                 onChange={(e) => {
-                  setBgmMood(e.target.value as BgmMood);
+                  onAudioMixChange({
+                    ...audioMix,
+                    bgmMood: e.target.value as BgmMood,
+                  });
                   setIsMixStale(true);
                 }}
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
@@ -1239,7 +1250,7 @@ export function Step4PreviewAndExport({
               <div className="flex justify-between text-xs text-zinc-300 mb-1">
                 <span>BGM Volume (auto-ducks on speech)</span>
                 <span className="font-mono text-zinc-400">
-                  {Math.round(bgmVolume * 100)}%
+                  {Math.round(audioMix.bgmVolume * 100)}%
                 </span>
               </div>
               <input
@@ -1247,9 +1258,12 @@ export function Step4PreviewAndExport({
                 min={0}
                 max={0.8}
                 step={0.02}
-                value={bgmVolume}
+                value={audioMix.bgmVolume}
                 onChange={(e) => {
-                  setBgmVolume(Number(e.target.value));
+                  onAudioMixChange({
+                    ...audioMix,
+                    bgmVolume: Number(e.target.value),
+                  });
                   setIsMixStale(true);
                 }}
                 className="w-full accent-amber-500"
@@ -1260,7 +1274,7 @@ export function Step4PreviewAndExport({
               <div className="flex justify-between text-xs text-zinc-300 mb-1">
                 <span>Transition SFX Volume</span>
                 <span className="font-mono text-zinc-400">
-                  {Math.round(sfxVolume * 100)}%
+                  {Math.round(audioMix.sfxVolume * 100)}%
                 </span>
               </div>
               <input
@@ -1268,9 +1282,12 @@ export function Step4PreviewAndExport({
                 min={0}
                 max={1}
                 step={0.05}
-                value={sfxVolume}
+                value={audioMix.sfxVolume}
                 onChange={(e) => {
-                  setSfxVolume(Number(e.target.value));
+                  onAudioMixChange({
+                    ...audioMix,
+                    sfxVolume: Number(e.target.value),
+                  });
                   setIsMixStale(true);
                 }}
                 className="w-full accent-amber-500"
@@ -1282,82 +1299,41 @@ export function Step4PreviewAndExport({
 
       {/* Right Column: Real-Time Canvas Preview Player + Export Placeholder */}
       <div className="lg:col-span-5 space-y-6">
+        <PreviewPlayer
+          canvasRef={canvasRef}
+          width={previewDims.width}
+          height={previewDims.height}
+          aspectRatio={script.aspectRatio}
+          currentTimeSec={currentTimeSec}
+          totalDurationSec={totalDurationSec}
+          isPlaying={isPlaying}
+          scenes={syncedScenes}
+          audioLabel={
+            mixedAudioBuffer
+              ? isMixStale
+                ? 'Mix stale (rebuild to update)'
+                : 'Mixed audio ready'
+              : 'Voiceover fallback'
+          }
+          onTogglePlay={handleTogglePlay}
+          onScrub={handleScrub}
+        />
+
+        {/* Caption Style & Layout */}
         <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-zinc-100">
-                Real-Time Canvas Preview
-              </h2>
-              <p className="text-xs text-zinc-400">
-                {script.aspectRatio} · {previewDims.width}×{previewDims.height} ·{' '}
-                {syncMode ?? 'synced'}
-              </p>
-            </div>
-            <span className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] font-mono text-amber-300">
-              {formatTimecode(currentTimeSec)} / {formatTimecode(totalDurationSec)}
-            </span>
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-100">
+              4C. Caption Style &amp; Layout
+            </h3>
+            <p className="text-xs text-zinc-400">
+              Word-timed viral captions rendered in the Canvas 2D pipeline — previewed and exported identically.
+            </p>
           </div>
-
-          <div className="flex items-center justify-center rounded-xl border border-zinc-800 bg-black p-3 min-h-[340px]">
-            <canvas
-              ref={canvasRef}
-              width={previewDims.width}
-              height={previewDims.height}
-              className="max-h-[480px] max-w-full w-auto h-auto rounded-lg shadow-2xl border border-zinc-800/80"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <input
-              type="range"
-              aria-label="Preview timeline scrubber"
-              min={0}
-              max={totalDurationSec || 1}
-              step={0.02}
-              value={currentTimeSec}
-              onChange={(e) => handleScrub(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
-
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleTogglePlay}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 transition-colors"
-                >
-                  {isPlaying ? (
-                    <>
-                      <Pause className="h-3.5 w-3.5" />
-                      Pause
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-3.5 w-3.5" />
-                      Play Preview
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleScrub(0)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset
-                </button>
-              </div>
-
-              <span className="text-[11px] text-zinc-400">
-                {mixedAudioBuffer
-                  ? isMixStale
-                    ? 'Mix Stale (Rebuild to update)'
-                    : 'Mixed Audio Ready'
-                  : 'Voiceover Fallback'}
-              </span>
-            </div>
-          </div>
+          <CaptionStylePicker
+            value={captionSettings}
+            onChange={onCaptionSettingsChange}
+            disabled={isExporting}
+          />
         </section>
 
         {/* Export MP4 (Web Worker + Mediabunny WebCodecs) */}
@@ -1475,6 +1451,19 @@ export function Step4PreviewAndExport({
           </div>
         </section>
       </div>
+      </div>
+
+      <StepActionBar
+        onBack={onBackToStep3}
+        backLabel="Back to Voice & Audio"
+        autoSavedAt={autoSavedAt}
+        hint="Rendered in an OffscreenCanvas Web Worker and encoded with WebCodecs"
+        exportMode
+        onExport={() => void handleExportMp4()}
+        exportLabel={`Export ${exportQuality === '1080p' ? '1080p' : '720p'} MP4`}
+        exportDisabled={isMixingAudio}
+        isExporting={isExporting}
+      />
     </div>
   );
 }
