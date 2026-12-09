@@ -184,3 +184,204 @@ export function getActiveSpeechState(
   }
   return null;
 }
+
+export interface BallisticArcState {
+  /** Canvas-space vertical offset: negative is up, 0 is the ground. */
+  y: number;
+  /** Vertical velocity in px/sec (negative is rising). */
+  vy: number;
+}
+
+/**
+ * Closed-form projectile hop: parabolic rise to `apexPx` at mid-flight and a
+ * symmetric fall back to the ground at `duration`. Zero outside the flight.
+ */
+export function evalBallisticArc(
+  t: number,
+  duration: number,
+  apexPx: number,
+): BallisticArcState {
+  const dur = Number.isFinite(duration) ? duration : 0;
+  if (!Number.isFinite(t) || dur <= 0 || t <= 0 || t >= dur || apexPx === 0) {
+    return { y: 0, vy: 0 };
+  }
+  const u = t / dur;
+  return {
+    y: -4 * apexPx * u * (1 - u),
+    vy: (-4 * apexPx * (1 - 2 * u)) / dur,
+  };
+}
+
+/**
+ * Impact freeze: pins a local clock at `triggerSec` for `holdSec`, then skips
+ * the frozen span. Never returns a value greater than `t` and never runs
+ * backwards, so scrubbing stays monotonic.
+ */
+export function evalHitStop(
+  t: number,
+  triggerSec: number,
+  holdSec = 0.07,
+): number {
+  if (!Number.isFinite(t) || !Number.isFinite(triggerSec) || holdSec <= 0) {
+    return t;
+  }
+  const elapsed = t - triggerSec;
+  if (elapsed <= 0) {
+    return t;
+  }
+  if (elapsed >= holdSec) {
+    return t - holdSec;
+  }
+  return triggerSec;
+}
+
+export interface TumbleOptions {
+  /** Duration of the initial ground-anchored fall before the first bounce. */
+  fallDurationSec?: number;
+  /** Apex height of the first bounce. */
+  bounceHeightPx?: number;
+  /** Restitution `e` in (0, 1): each bounce is `e` times shorter and `e^2` times lower. */
+  restitution?: number;
+  bounces?: number;
+  /** Total rotation in radians applied across the whole tumble. */
+  rotationRad?: number;
+}
+
+export interface TumbleState {
+  /** Canvas-space height above the ground (never negative). */
+  heightPx: number;
+  rotationRad: number;
+  settled: boolean;
+}
+
+/**
+ * Piecewise analytic fall + restitution bounces. The body stays planted on the
+ * ground while it rotates over, then bounces with shrinking arcs. Height is
+ * zero before `triggerSec` and after settling, and continuous everywhere.
+ */
+export function evalTumble(
+  t: number,
+  triggerSec: number,
+  opts: TumbleOptions = {},
+): TumbleState {
+  const fallDurationSec = Math.max(0.05, opts.fallDurationSec ?? 0.42);
+  const bounceHeightPx = Math.max(0, opts.bounceHeightPx ?? 40);
+  const restitution = clampVal(opts.restitution ?? 0.55, 0.1, 0.9);
+  const bounces = Math.max(0, Math.round(opts.bounces ?? 4));
+  const rotationRad = opts.rotationRad ?? 0;
+
+  const elapsed = t - triggerSec;
+  if (!Number.isFinite(elapsed) || elapsed <= 0) {
+    return { heightPx: 0, rotationRad: 0, settled: false };
+  }
+
+  const bounceDurations: number[] = [];
+  let totalDur = fallDurationSec;
+  for (let k = 0; k < bounces; k += 1) {
+    const dur = fallDurationSec * Math.pow(restitution, k + 1);
+    bounceDurations.push(dur);
+    totalDur += dur;
+  }
+
+  const progress = clampVal(elapsed / totalDur, 0, 1);
+  const easedRotation = rotationRad * (1 - (1 - progress) * (1 - progress));
+
+  if (elapsed >= totalDur) {
+    return { heightPx: 0, rotationRad, settled: true };
+  }
+
+  if (elapsed < fallDurationSec) {
+    return { heightPx: 0, rotationRad: easedRotation, settled: false };
+  }
+
+  let cursor = fallDurationSec;
+  for (let k = 0; k < bounceDurations.length; k += 1) {
+    const dur = bounceDurations[k];
+    if (elapsed < cursor + dur) {
+      const u = (elapsed - cursor) / dur;
+      const height = bounceHeightPx * Math.pow(restitution, 2 * k);
+      return {
+        heightPx: height * 4 * u * (1 - u),
+        rotationRad: easedRotation,
+        settled: false,
+      };
+    }
+    cursor += dur;
+  }
+
+  return { heightPx: 0, rotationRad, settled: true };
+}
+
+export interface FootPlantState {
+  /** Normalized lift of each foot in [0, 1]; 0 means planted on the ground. */
+  liftL: number;
+  liftR: number;
+  plantedL: boolean;
+  plantedR: boolean;
+}
+
+/**
+ * Alternating gait: the left foot swings through the first half of every
+ * cycle and the right foot through the second, so exactly one foot can be
+ * airborne at a time and planted feet stay at ground level.
+ */
+export function evalFootPlant(gaitPhase: number): FootPlantState {
+  if (!Number.isFinite(gaitPhase)) {
+    return { liftL: 0, liftR: 0, plantedL: true, plantedR: true };
+  }
+  const p = gaitPhase - Math.floor(gaitPhase);
+  const liftL = p < 0.5 ? Math.sin(Math.PI * (p / 0.5)) : 0;
+  const liftR = p >= 0.5 ? Math.sin(Math.PI * ((p - 0.5) / 0.5)) : 0;
+  return {
+    liftL,
+    liftR,
+    plantedL: liftL === 0,
+    plantedR: liftR === 0,
+  };
+}
+
+/**
+ * Body lean that follows signed normalized velocity in the facing frame:
+ * moving forward leans into the motion, moving backward leans back.
+ */
+export function evalMomentumLean(
+  velocityNorm: number,
+  facingDir: 1 | -1,
+  maxLeanRad = 0.22,
+): number {
+  if (!Number.isFinite(velocityNorm)) {
+    return 0;
+  }
+  return clampVal(velocityNorm, -1, 1) * maxLeanRad * facingDir;
+}
+
+/**
+ * Delayed damped spring for cape / held-item / arm drag: stays at 0 until
+ * `triggerSec + delaySec`, then overshoots and settles to 1.
+ */
+export function evalFollowThrough(
+  t: number,
+  triggerSec: number,
+  delaySec = 0.08,
+  stiffness = 120,
+  damping = 9,
+): number {
+  const elapsed = t - triggerSec - delaySec;
+  if (!Number.isFinite(elapsed) || elapsed <= 0) {
+    return 0;
+  }
+  return evalDampedSpring(elapsed, stiffness, damping);
+}
+
+/**
+ * Pre-move wind-up: a smooth negative scale delta that peaks mid-window and
+ * returns to 0 at `progress = 0.2`, composed with `evalSquashStretch`.
+ */
+export function evalAnticipation(progress: number, amount = 0.15): number {
+  const p = clampVal(progress, 0, 1);
+  const amp = clampVal(amount, 0, 0.45);
+  if (amp === 0 || p <= 0 || p >= 0.2) {
+    return 0;
+  }
+  return -amp * Math.sin(Math.PI * (p / 0.2));
+}

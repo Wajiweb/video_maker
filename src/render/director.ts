@@ -9,6 +9,7 @@ import type {
   VisualStyle,
 } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
+import { resolveBeatTime, type BeatTimingInput } from './beatTiming';
 import { getPuzzleTextFont, getStyleHeadingFont } from './fonts';
 import { drawStyledCaptions } from './captionRenderer';
 import {
@@ -28,13 +29,14 @@ import {
   drawProceduralWorld,
 } from './proceduralWorld';
 
-export type { ActingMode, VisemeId };
+export type { ActingMode, VisemeId, BeatTimingInput };
 export {
   classifyWordViseme,
   evalCameraTrauma,
   evalDampedSpring,
   evalSquashStretch,
   getActiveSpeechState,
+  resolveBeatTime,
 };
 export type VisualMode = 'procedural' | 'ai_images';
 export type CameraMode = 'director_cuts' | 'slow_zoom';
@@ -96,16 +98,6 @@ export interface RenderFrameOptions {
   captionPosition?: CaptionPosition;
   captionScale?: number;
   showProgressBar?: boolean;
-}
-
-export interface BeatTimingInput {
-  words: TimedWord[];
-  sceneStartSec: number;
-  sceneEndSec: number;
-  onWord?: string | null;
-  at?: number | null;
-  estimatedDurSec?: number | null;
-  fallbackOffsetSec?: number;
 }
 
 export function computeTotalExportDurationSec(
@@ -208,81 +200,6 @@ export function clampCameraFocus(
     offsetXFrac: clamp(offsetXFrac, -maxPan, maxPan),
     offsetYFrac: clamp(offsetYFrac, -maxPan, maxPan),
   };
-}
-
-function normalizeWordToken(word: string): string {
-  return word
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\p{L}\p{N}]+/gu, '');
-}
-
-/**
- * Matches inflected words against a shorter spoken stem, so cues anchored to
- * "jump" still land on "jumped"/"jumping" and "kick" on "kicking"/"kicked".
- */
-function matchesWordStem(token: string, target: string): boolean {
-  if (!token || !target) return false;
-  const shorter = token.length <= target.length ? token : target;
-  const longer = token.length <= target.length ? target : token;
-  return shorter.length >= 3 && longer.startsWith(shorter);
-}
-
-/**
- * Resolves a mid-scene beat timestamp anchored to a spoken word (`onWord`) or
- * proportional `at * (actualDur / estDur)` scaling with clean fallback clamping.
- */
-export function resolveBeatTime(input: BeatTimingInput): number {
-  const {
-    words,
-    sceneStartSec,
-    sceneEndSec,
-    onWord,
-    at,
-    estimatedDurSec,
-    fallbackOffsetSec = 0,
-  } = input;
-
-  const actualDur = Math.max(0.05, sceneEndSec - sceneStartSec);
-
-  if (onWord && onWord.trim() && words.length > 0) {
-    const cleanTarget = normalizeWordToken(onWord);
-    if (cleanTarget) {
-      const exact = words.find(
-        (w) => normalizeWordToken(w.word) === cleanTarget,
-      );
-      if (exact) {
-        return clamp(exact.startSec, sceneStartSec, sceneEndSec);
-      }
-      const stemmed = words.find((w) =>
-        matchesWordStem(normalizeWordToken(w.word), cleanTarget),
-      );
-      if (stemmed) {
-        return clamp(stemmed.startSec, sceneStartSec, sceneEndSec);
-      }
-      const partial = words.find((w) => {
-        const token = normalizeWordToken(w.word);
-        return (
-          token.length > 0 &&
-          (token.includes(cleanTarget) || cleanTarget.includes(token))
-        );
-      });
-      if (partial) {
-        return clamp(partial.startSec, sceneStartSec, sceneEndSec);
-      }
-    }
-  }
-
-  if (typeof at === 'number' && Number.isFinite(at)) {
-    const estDur =
-      estimatedDurSec && estimatedDurSec > 0 ? estimatedDurSec : actualDur;
-    const scaledOffset = at * (actualDur / estDur);
-    return clamp(sceneStartSec + scaledOffset, sceneStartSec, sceneEndSec);
-  }
-
-  return clamp(sceneStartSec + fallbackOffsetSec, sceneStartSec, sceneEndSec);
 }
 
 export function getCanvasDimensions(

@@ -9,11 +9,20 @@ import type {
 } from '../types/script';
 import { resolveStickmanAccessory } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
+import { resolveBeatTime, resolveWordAnchoredTime } from './beatTiming';
 import { getStyleSpeechBubbleFont } from './fonts';
 import {
+  evalAnticipation,
+  evalBallisticArc,
   evalDampedSpring,
+  evalFollowThrough,
+  evalFootPlant,
+  evalHitStop,
+  evalMomentumLean,
   evalSquashStretch,
+  evalTumble,
   getActiveSpeechState,
+  type FootPlantState,
   type VisemeId,
 } from './motionPhysics';
 import type { ProceduralCanvas2DContext } from './proceduralWorld';
@@ -69,6 +78,148 @@ export interface DrawCharactersOptions {
   actingMode: ActingMode;
   characterSeed: number;
   cast?: Record<string, CastMember>;
+}
+
+/**
+ * Stateless per-frame physics for one character. Every field is a closed-form
+ * function of time, so scrubbing and sequential export produce identical poses.
+ */
+export interface CharacterMotionState {
+  /** Vertical offset in px (negative is up). */
+  liftPx: number;
+  leanRad: number;
+  squash: { scaleX: number; scaleY: number };
+  tumbleRad: number;
+  /** Scene-local clock with impact freeze applied. */
+  hitStopLocalTimeSec: number;
+  foot: FootPlantState;
+  secondaryLagRad: number;
+  elevationPx: number;
+}
+
+const ACTION_BEAT_WORDS: Partial<Record<CharacterAction, readonly string[]>> = {
+  punch: ['punch', 'hit', 'strike', 'smash', 'slam'],
+  kick: ['kick', 'boot', 'stomp'],
+  fight: ['fight', 'attack', 'strike', 'battle'],
+  celebrate: ['jump', 'celebrate', 'cheer', 'win', 'hooray'],
+  fall: ['fall', 'drop', 'collapse', 'trip'],
+  dodge: ['dodge', 'duck', 'avoid', 'evade'],
+  shock: ['shock', 'gasp', 'surprise', 'stunned'],
+};
+
+const IMPACT_ACTIONS: readonly CharacterAction[] = ['punch', 'kick', 'fight'];
+
+function resolveActionBeatLocalSec(
+  scene: SyncedScene,
+  action: CharacterAction,
+): number {
+  const anchored = resolveWordAnchoredTime(
+    scene.words,
+    ACTION_BEAT_WORDS[action] ?? [],
+    scene.startSec,
+    scene.endSec,
+  );
+  const beatSec =
+    anchored ??
+    resolveBeatTime({
+      words: scene.words,
+      sceneStartSec: scene.startSec,
+      sceneEndSec: scene.endSec,
+      fallbackOffsetSec: Math.min(
+        0.6,
+        Math.max(0.15, (scene.endSec - scene.startSec) * 0.25),
+      ),
+    });
+  return Math.max(0, beatSec - scene.startSec);
+}
+
+function buildCharacterMotion(input: {
+  char: ResolvedCharacter;
+  scene: SyncedScene;
+  timeSec: number;
+  localTimeSec: number;
+  slotIndex: number;
+  facingDir: 1 | -1;
+  charScale: number;
+}): CharacterMotionState {
+  const { char, scene, timeSec, localTimeSec, slotIndex, facingDir, charScale } =
+    input;
+  const action = char.action;
+  const beatLocalSec = resolveActionBeatLocalSec(scene, action);
+  const isImpact = IMPACT_ACTIONS.includes(action);
+
+  const hitStopLocalTimeSec = isImpact
+    ? evalHitStop(localTimeSec, beatLocalSec, 0.07)
+    : localTimeSec;
+
+  const arcDurationSec =
+    action === 'celebrate' ? 0.46 : action === 'dodge' ? 0.3 : 0;
+  const arcApexPx = (action === 'celebrate' ? 44 : 18) * charScale;
+  const arc =
+    arcDurationSec > 0
+      ? evalBallisticArc(
+          hitStopLocalTimeSec - beatLocalSec,
+          arcDurationSec,
+          arcApexPx,
+        )
+      : { y: 0, vy: 0 };
+
+  const tumble =
+    action === 'fall'
+      ? evalTumble(localTimeSec, beatLocalSec, {
+          fallDurationSec: 0.38,
+          bounceHeightPx: 26 * charScale,
+          restitution: 0.5,
+          bounces: 3,
+          rotationRad: -1.1 * facingDir,
+        })
+      : { heightPx: 0, rotationRad: 0, settled: false };
+
+  const gaitRate = action === 'run' ? 12 : action === 'walk' ? 7 : 0;
+  const foot = evalFootPlant(
+    gaitRate > 0 ? ((timeSec + slotIndex * 1.7) * gaitRate) / (Math.PI * 2) : 0,
+  );
+
+  const velocityNorm =
+    action === 'run'
+      ? 0.9
+      : action === 'walk'
+        ? 0.5
+        : isImpact
+          ? 0.35
+          : action === 'dodge'
+            ? -0.55
+            : 0;
+  const leanRad = evalMomentumLean(velocityNorm, facingDir, 0.07);
+
+  const beatElapsed = localTimeSec - beatLocalSec;
+  const primary = beatElapsed > 0 ? evalDampedSpring(beatElapsed, 130, 9) : 0;
+  const delayed = evalFollowThrough(localTimeSec, beatLocalSec, 0.09, 130, 9);
+  const drag = primary - delayed;
+  const usesFollowThrough =
+    isImpact || action === 'fall' || action === 'celebrate';
+  const secondaryLagRad = usesFollowThrough ? -facingDir * 0.2 * drag : 0;
+
+  const anticipation = evalAnticipation(
+    clamp01(localTimeSec - (beatLocalSec - 0.2)),
+    0.16,
+  );
+  const squash = {
+    scaleX: 1 / (1 + anticipation),
+    scaleY: 1 + anticipation,
+  };
+
+  const liftPx = arc.y - tumble.heightPx;
+  return {
+    liftPx,
+    leanRad,
+    squash,
+    tumbleRad: tumble.rotationRad,
+    hitStopLocalTimeSec,
+    foot,
+    secondaryLagRad,
+    elevationPx: Math.max(0, -liftPx),
+  };
 }
 
 const SKIN_TONES = ['#f5d0b5', '#e2b18d', '#c6865c', '#8d5524', '#f9dec9'] as const;
@@ -615,6 +766,7 @@ function drawCharacterSingle(
   facingDir: 1 | -1,
   gazeXNorm: number,
   slotIndex: number,
+  motion?: CharacterMotionState,
 ): void {
   const outlineW = style === 'comic' ? 5 * charScale : 2.5 * charScale;
   const outlineColor = '#09090b';
@@ -635,10 +787,17 @@ function drawCharacterSingle(
     isCelebrating ||
     char.action === 'fall';
 
-  const actionBeatProgress = (Math.max(0, localTimeSec) % 0.9) / 0.9;
-  const squash = isSquashAction
+  const beatClockSec = motion?.hitStopLocalTimeSec ?? localTimeSec;
+  const actionBeatProgress = (Math.max(0, beatClockSec) % 0.9) / 0.9;
+  const baseSquash = isSquashAction
     ? evalSquashStretch(actionBeatProgress, isJumping ? 0.3 : 0.2)
     : { scaleX: 1, scaleY: 1 };
+  const squash = motion
+    ? {
+        scaleX: baseSquash.scaleX * motion.squash.scaleX,
+        scaleY: baseSquash.scaleY * motion.squash.scaleY,
+      }
+    : baseSquash;
 
   const bobAmp = isRunning ? 10 : isWalking ? 6 : isDancing ? 9 : isCelebrating ? 8 : 2.5;
   const bobSpeed = isRunning ? 12 : isWalking ? 7 : isDancing ? 9 : isCelebrating ? 8 : 3.0;
@@ -649,24 +808,27 @@ function drawCharacterSingle(
   const floatOffsetY = char.float
     ? -28 * charScale - Math.sin(timeSec * 2.6 + slotIndex) * 10 * charScale
     : 0;
-  const totalVerticalShift = bobY + jumpArc + floatOffsetY;
+  const totalVerticalShift = bobY + jumpArc + floatOffsetY + (motion?.liftPx ?? 0);
   const elevationPx = Math.max(0, -totalVerticalShift);
 
   // Proportional contact shadow under feet
   drawContactShadow(ctx, centerX, footGroundY, charScale, elevationPx);
 
   const springEnter = evalDampedSpring(Math.max(0.05, localTimeSec + 0.35), 240, 17);
-  const leanRad = isRunning
-    ? 0.16 * facingDir
-    : isWalking
-      ? 0.06 * facingDir
-      : isDancing
-        ? Math.sin(timeSec * 6) * 0.09
-        : isFightAction
-          ? 0.2 * facingDir
-          : char.action === 'think'
-            ? -0.05
-            : 0;
+  const leanRad =
+    (isRunning
+      ? 0.16 * facingDir
+      : isWalking
+        ? 0.06 * facingDir
+        : isDancing
+          ? Math.sin(timeSec * 6) * 0.09
+          : isFightAction
+            ? 0.2 * facingDir
+            : char.action === 'think'
+              ? -0.05
+              : 0) +
+    (motion?.leanRad ?? 0) +
+    (motion?.tumbleRad ?? 0);
 
   ctx.save();
   // Pelvis / foot ground pivot so squash-and-stretch stays planted cleanly
@@ -724,7 +886,10 @@ function drawCharacterSingle(
 
   // Secondary trailing cape / flowing shawl behind torso
   if (char.cape || style === 'mythology') {
-    const capeSway = Math.sin(timeSec * bobSpeed - 0.55) * 14 * charScale - facingDir * 18 * charScale;
+    const capeSway =
+      Math.sin(timeSec * bobSpeed - 0.55) * 14 * charScale -
+      facingDir * 18 * charScale +
+      (motion?.secondaryLagRad ?? 0) * 40 * charScale;
     ctx.save();
     ctx.fillStyle = char.color ?? traits.accentColor;
     ctx.beginPath();
@@ -844,7 +1009,8 @@ function drawCharacterSingle(
   drawLimb2Bone(torsoW * 0.45, shoulderY, rightHand.x, rightHand.y, 1);
 
   if (heldItemName) {
-    const handLagAngle = Math.sin(timeSec * bobSpeed - 0.7) * 0.14;
+    const handLagAngle =
+      Math.sin(timeSec * bobSpeed - 0.7) * 0.14 + (motion?.secondaryLagRad ?? 0);
     drawHeldItem(ctx, heldItemName, rightHand.x, rightHand.y, handLagAngle, charScale, facingDir);
   }
   ctx.restore();
@@ -1090,6 +1256,7 @@ function drawRoughStickFigure(
   facingDir: 1 | -1,
   slotIndex: number,
   seed: number,
+  motion?: CharacterMotionState,
 ): void {
   const gen = createRoughGenerator(seed);
   const isChalk = style === 'chalkboard';
@@ -1099,7 +1266,10 @@ function drawRoughStickFigure(
   const bobY = Math.sin(timeSec * (isRunning ? 12 : 4) + slotIndex) * (isRunning ? 9 : 3) * charScale;
 
   ctx.save();
-  ctx.translate(centerX, baseY + bobY);
+  ctx.translate(centerX, baseY + bobY + (motion?.liftPx ?? 0));
+  if (motion) {
+    ctx.rotate(motion.leanRad + motion.tumbleRad);
+  }
 
   const headR = 42 * charScale;
   const torsoTopY = -112 * charScale;
@@ -1282,6 +1452,7 @@ function drawStickmanFigure(
   facingDir: 1 | -1,
   slotIndex: number,
   seed: number,
+  motion?: CharacterMotionState,
 ): void {
   const act = char.action;
   const isRun = act === 'run';
@@ -1336,7 +1507,8 @@ function drawStickmanFigure(
   const hop =
     act === 'celebrate' ? -Math.max(0, Math.sin(cycle * 5)) * 16 : 0;
   const floatY = char.float ? -30 - Math.sin(cycle * 2.4) * 8 : 0;
-  const elevation = Math.max(0, -(bob + hop + floatY) * charScale);
+  const verticalOffset = (bob + hop + floatY) * charScale + (motion?.liftPx ?? 0);
+  const elevation = Math.max(0, -verticalOffset);
 
   drawContactShadow(ctx, centerX, groundY, charScale, elevation);
 
@@ -1347,13 +1519,13 @@ function drawStickmanFigure(
   else if (act === 'punch' || act === 'fight') lean = 0.12;
   else if (act === 'think') lean = 0.07;
   else if (act === 'facepalm' || isSad) lean = 0.05;
-  const leanRad = lean * facingDir;
+  const leanRad = lean * facingDir + (motion?.leanRad ?? 0);
   const leanShift = (depth: number): number => Math.tan(leanRad) * depth;
 
   ctx.save();
-  ctx.translate(centerX, groundY + (bob + hop + floatY) * charScale);
+  ctx.translate(centerX, groundY + verticalOffset);
   if (act === 'fall') {
-    ctx.rotate(-0.92 * facingDir);
+    ctx.rotate(motion ? motion.tumbleRad : -0.92 * facingDir);
   }
   ctx.scale(charScale, charScale);
   ctx.lineCap = 'round';
@@ -1406,8 +1578,10 @@ function drawStickmanFigure(
   if (isWalk || isRun) {
     const swing = walkSwing * (isRun ? 36 : 22);
     const lift = isRun ? 30 : 16;
-    const liftL = Math.max(0, walkSwing) * lift;
-    const liftR = Math.max(0, -walkSwing) * lift;
+    const plantL = motion ? motion.foot.liftL * lift * 0.3 : 0;
+    const plantR = motion ? motion.foot.liftR * lift * 0.3 : 0;
+    const liftL = Math.max(0, walkSwing) * lift + plantL;
+    const liftR = Math.max(0, -walkSwing) * lift + plantR;
     ankleL = jp(-12 + swing, -liftL, 6);
     ankleR = jp(12 - swing, -liftR, 7);
     kneeL = jp(ankleL.x * 0.55 - 4, -62 - liftL * 0.4, 8);
@@ -1997,6 +2171,16 @@ export function drawProceduralCharacters(
     const effectiveBubble =
       char.speechBubble ?? (idx === 1 ? scene.bubble2 ?? null : null);
 
+    const motion = buildCharacterMotion({
+      char,
+      scene,
+      timeSec,
+      localTimeSec: localTimeSec ?? Math.max(0, timeSec - scene.startSec),
+      slotIndex: idx,
+      facingDir,
+      charScale,
+    });
+
     if (style === 'stick_figure') {
       drawStickmanFigure(
         ctx,
@@ -2012,6 +2196,7 @@ export function drawProceduralCharacters(
         facingDir,
         idx,
         charSeed,
+        motion,
       );
       return;
     }
@@ -2022,7 +2207,7 @@ export function drawProceduralCharacters(
         cx,
         stageBaseY + 62 * charScale,
         charScale,
-        char.float ? 26 * charScale : 0,
+        Math.max(motion.elevationPx, char.float ? 26 * charScale : 0),
       );
       drawRoughStickFigure(
         ctx,
@@ -2039,6 +2224,7 @@ export function drawProceduralCharacters(
         facingDir,
         idx,
         charSeed,
+        motion,
       );
       return;
     }
@@ -2058,6 +2244,7 @@ export function drawProceduralCharacters(
       facingDir,
       gazeXNorm,
       idx,
+      motion,
     );
 
     if (effectiveBubble) {
