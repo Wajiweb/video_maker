@@ -71,6 +71,9 @@ import { StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
 interface Step4PreviewAndExportProps {
+  mode?: 'look_and_sound' | 'download';
+  onNextToDownload?: () => void;
+  onBackToStep5?: () => void;
   script: MasterScript | null;
   syncedScenes: SyncedScene[] | null;
   voiceBuffer: AudioBuffer | null;
@@ -104,6 +107,9 @@ interface Step4PreviewAndExportProps {
 }
 
 export function Step4PreviewAndExport({
+  mode = 'look_and_sound',
+  onNextToDownload,
+  onBackToStep5,
   script,
   syncedScenes,
   voiceBuffer,
@@ -393,7 +399,7 @@ export function Step4PreviewAndExport({
     ],
   );
 
-  // Build initial mix automatically when arriving in Step 4 with synced audio
+  // Build initial mix automatically when arriving in Step 5 with synced audio
   useEffect(() => {
     if (
       voiceBuffer &&
@@ -793,14 +799,14 @@ export function Step4PreviewAndExport({
           Load a Master Script First
         </h2>
         <p className="text-xs text-ink-3">
-          Validate a script in Step 2 and sync your voiceover in Step 3 before previewing visuals.
+          Validate a script in Step 3 and sync your voiceover in Step 4 before previewing visuals.
         </p>
         <button
           type="button"
           onClick={onBackToStep2}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink"
         >
-          Go to Step 2
+          Go to Step 3
         </button>
       </section>
     );
@@ -811,17 +817,17 @@ export function Step4PreviewAndExport({
       <section className="rounded-2xl border border-dashed border-rule bg-paper-2/40 p-10 text-center max-w-xl mx-auto mt-6 space-y-4">
         <Clapperboard className="mx-auto h-10 w-10 text-ink-3" />
         <h2 className="text-base font-semibold text-ink">
-          Sync Voiceover Audio in Step 3 First
+          Sync Voiceover Audio in Step 4 First
         </h2>
         <p className="text-xs text-ink-3">
-          Step 4 needs your decoded voiceover and aligned scene timeline from Step 3.
+          Step 5 needs your decoded voiceover and aligned scene timeline from Step 4.
         </p>
         <button
           type="button"
           onClick={onBackToStep3}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink"
         >
-          Go to Step 3
+          Go to Step 4
         </button>
       </section>
     );
@@ -835,13 +841,14 @@ export function Step4PreviewAndExport({
     <div className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-12">
       {/* Left Column: Visual Generation Grid & Audio Mix Controls */}
+      {mode === 'look_and_sound' ? (
       <div className="lg:col-span-7 space-y-6">
         {/* Scene Visuals Panel */}
         <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-ink">
-                4A. Visual Mode &amp; Stage
+                5A. Visual Mode &amp; Stage
               </h2>
               <p className="text-xs text-ink-3">
                 Choose zero-API animated characters &amp; parallax worlds or Cloudflare AI / uploaded scene images.
@@ -1150,7 +1157,7 @@ export function Step4PreviewAndExport({
             <div className="flex items-center gap-2">
               <Sliders className="h-4 w-4 text-accent-ink" />
               <h2 className="text-sm font-semibold text-ink">
-                4B. OfflineAudioContext Mix (Voice + Ducked BGM + SFX)
+                5B. OfflineAudioContext Mix (Voice + Ducked BGM + SFX)
               </h2>
             </div>
 
@@ -1294,9 +1301,16 @@ export function Step4PreviewAndExport({
           </div>
         </section>
       </div>
+      ) : null}
 
       {/* Right Column: Real-Time Canvas Preview Player + Export Placeholder */}
-      <div className="lg:col-span-5 space-y-6">
+      <div
+        className={
+          mode === 'download'
+            ? 'lg:col-span-8 lg:col-start-3 space-y-6'
+            : 'lg:col-span-5 space-y-6'
+        }
+      >
         <PreviewPlayer
           canvasRef={canvasRef}
           width={previewDims.width}
@@ -1318,10 +1332,11 @@ export function Step4PreviewAndExport({
         />
 
         {/* Caption Style & Layout */}
+        {mode === 'look_and_sound' ? (
         <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-ink">
-              4C. Caption Style &amp; Layout
+              5C. Caption Style &amp; Layout
             </h3>
             <p className="text-xs text-ink-3">
               Word-timed viral captions rendered in the Canvas 2D pipeline — previewed and exported identically.
@@ -1333,8 +1348,10 @@ export function Step4PreviewAndExport({
             disabled={isExporting}
           />
         </section>
+        ) : null}
 
         {/* Export MP4 (Web Worker + Mediabunny WebCodecs) */}
+        {mode === 'download' ? (
         <section className="rounded-2xl border border-rule bg-paper-2/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1448,20 +1465,32 @@ export function Step4PreviewAndExport({
             ) : null}
           </div>
         </section>
+        ) : null}
       </div>
       </div>
 
-      <StepActionBar
-        onBack={onBackToStep3}
-        backLabel="Back to Voice & Audio"
-        autoSavedAt={autoSavedAt}
-        hint="Rendered in an OffscreenCanvas Web Worker and encoded with WebCodecs"
-        exportMode
-        onExport={() => void handleExportMp4()}
-        exportLabel={`Export ${exportQuality === '1080p' ? '1080p' : '720p'} MP4`}
-        exportDisabled={isMixingAudio}
-        isExporting={isExporting}
-      />
+      {mode === 'download' ? (
+        <StepActionBar
+          onBack={onBackToStep5}
+          backLabel="Back to look & sound"
+          autoSavedAt={autoSavedAt}
+          hint="Rendered in an OffscreenCanvas Web Worker and encoded with WebCodecs"
+          exportMode
+          onExport={() => void handleExportMp4()}
+          exportLabel={`Export ${exportQuality === '1080p' ? '1080p' : '720p'} MP4`}
+          exportDisabled={isMixingAudio}
+          isExporting={isExporting}
+        />
+      ) : (
+        <StepActionBar
+          onBack={onBackToStep3}
+          backLabel="Back to voice"
+          onNext={onNextToDownload}
+          nextLabel="Continue to download"
+          autoSavedAt={autoSavedAt}
+          hint="Preview, captions, BGM and SFX are tuned here. Export lives in the next step."
+        />
+      )}
     </div>
   );
 }

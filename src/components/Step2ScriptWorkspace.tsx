@@ -159,7 +159,7 @@ export function Step2ScriptWorkspace({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-ink">
-              2. Master Script JSON
+              3. Master Script JSON
             </h2>
             <p className="text-xs text-ink-3">
               Paste raw JSON or ```json fenced LLM output. Stray prose is stripped automatically.
@@ -545,7 +545,7 @@ export function Step2ScriptWorkspace({
     <StepActionBar
       onBack={onBack}
       onNext={onNext}
-      nextLabel="Next Step: Voice & Audio Sync"
+      nextLabel="Continue to voice"
       autoSavedAt={autoSavedAt}
       hint="Next validates & normalizes your Master Script JSON automatically."
     />

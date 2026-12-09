@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alignOfflineWordRatio } from '../audio/aligner';
 import { SAMPLE_3_SCENE_JSON, SAMPLE_3_SCENE_SCRIPT } from '../prompts/masterPrompt';
+import { DEFAULT_PROMPT_STATE, type PromptState } from '../prompts/promptState';
 import { DEFAULT_AUDIO_MIX, type AudioMixSettings, type CaptionSettings } from '../types/script';
 import {
   clearProjectDraft,
@@ -45,6 +46,12 @@ const AUDIO_MIX: AudioMixSettings = {
   sfxVolume: 0.8,
 };
 
+const PROMPT_STATE: PromptState = {
+  ...DEFAULT_PROMPT_STATE,
+  workflowMode: 'director_chat',
+  puzzleThinkingSec: 9,
+};
+
 describe('projectStorage draft round-trip', () => {
   it('saves and restores the draft with normalized fields', () => {
     const storage = createMemoryStorage();
@@ -52,9 +59,10 @@ describe('projectStorage draft round-trip', () => {
 
     const saveResult = saveProjectDraft(
       {
-        activeStep: 3,
+        activeStep: 4,
         rawJson: SAMPLE_3_SCENE_JSON,
         script: SAMPLE_3_SCENE_SCRIPT,
+        promptState: PROMPT_STATE,
         captionSettings: CAPTIONS,
         audioMix: AUDIO_MIX,
         syncedScenes,
@@ -69,13 +77,38 @@ describe('projectStorage draft round-trip', () => {
     expect(loaded.error).toBeNull();
     const draft = loaded.draft;
     expect(draft).not.toBeNull();
-    expect(draft?.activeStep).toBe(3);
+    expect(draft?.activeStep).toBe(4);
     expect(draft?.script?.title).toBe(SAMPLE_3_SCENE_SCRIPT.title);
     expect(draft?.captionSettings).toEqual(CAPTIONS);
     expect(draft?.audioMix).toEqual(AUDIO_MIX);
+    expect(draft?.promptState.workflowMode).toBe('director_chat');
+    expect(draft?.promptState.puzzleThinkingSec).toBe(9);
     expect(draft?.syncedScenes).toHaveLength(SAMPLE_3_SCENE_SCRIPT.scenes.length);
     expect(draft?.syncMode).toBe('offline_ratio');
     expect(draft?.audioFileName).toBe('voice.mp3');
+  });
+
+  it('clamps the active step into the 1..6 wizard range', () => {
+    const storage = createMemoryStorage();
+    const base = {
+      rawJson: '',
+      script: null,
+      promptState: DEFAULT_PROMPT_STATE,
+      captionSettings: CAPTIONS,
+      audioMix: AUDIO_MIX,
+      syncedScenes: null,
+      syncMode: null,
+      audioFileName: null,
+    };
+
+    saveProjectDraft({ ...base, activeStep: 0 }, storage);
+    expect(loadProjectDraft(storage).draft?.activeStep).toBe(1);
+
+    saveProjectDraft({ ...base, activeStep: 9 }, storage);
+    expect(loadProjectDraft(storage).draft?.activeStep).toBe(6);
+
+    saveProjectDraft({ ...base, activeStep: Number.NaN }, storage);
+    expect(loadProjectDraft(storage).draft?.activeStep).toBe(1);
   });
 
   it('ignores corrupted JSON and reports the recovery reason', () => {
@@ -100,6 +133,7 @@ describe('projectStorage draft round-trip', () => {
         activeStep: 1,
         rawJson: '',
         script: null,
+        promptState: DEFAULT_PROMPT_STATE,
         captionSettings: CAPTIONS,
         audioMix: AUDIO_MIX,
         syncedScenes: null,
@@ -123,6 +157,7 @@ describe('projectStorage draft round-trip', () => {
     expect(loadProjectDraft(storage).draft).toBeNull();
     expect(createEmptyDraft().activeStep).toBe(1);
     expect(createEmptyDraft().audioMix).toEqual(DEFAULT_AUDIO_MIX);
+    expect(createEmptyDraft().promptState).toEqual(DEFAULT_PROMPT_STATE);
   });
 });
 
@@ -134,10 +169,21 @@ describe('resolveStepAdvance', () => {
     audioDurationSec: null,
   };
 
-  it('normalizes valid Step 2 JSON and rejects invalid JSON', () => {
+  it('always allows leaving Step 1 and Step 2', () => {
+    for (const step of [1, 2] as const) {
+      const result = resolveStepAdvance({ ...baseInput, step });
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.normalizedRawJson).toBeNull();
+        expect(result.notice).toBeNull();
+      }
+    }
+  });
+
+  it('normalizes valid Step 3 JSON and rejects invalid JSON', () => {
     const ok = resolveStepAdvance({
       ...baseInput,
-      step: 2,
+      step: 3,
       rawJson: SAMPLE_3_SCENE_JSON,
     });
     expect(ok.ok).toBe(true);
@@ -148,18 +194,21 @@ describe('resolveStepAdvance', () => {
 
     const bad = resolveStepAdvance({
       ...baseInput,
-      step: 2,
+      step: 3,
       rawJson: '{"title": 42}',
     });
     expect(bad.ok).toBe(false);
 
-    const empty = resolveStepAdvance({ ...baseInput, step: 2 });
+    const empty = resolveStepAdvance({ ...baseInput, step: 3 });
     expect(empty.ok).toBe(false);
+    if (!empty.ok) {
+      expect(empty.error).toContain('Step 3');
+    }
   });
 
-  it('auto-runs offline word-ratio sync for Step 3 when audio exists', () => {
+  it('auto-runs offline word-ratio sync for Step 4 when audio exists', () => {
     const result = resolveStepAdvance({
-      step: 3,
+      step: 4,
       rawJson: SAMPLE_3_SCENE_JSON,
       script: SAMPLE_3_SCENE_SCRIPT,
       syncedScenes: null,
@@ -177,10 +226,10 @@ describe('resolveStepAdvance', () => {
     }
   });
 
-  it('preserves existing sync and errors without voiceover on Step 3', () => {
+  it('preserves existing sync and errors without voiceover on Step 4', () => {
     const synced = alignOfflineWordRatio(SAMPLE_3_SCENE_SCRIPT.scenes, 12);
     const preserved = resolveStepAdvance({
-      step: 3,
+      step: 4,
       rawJson: SAMPLE_3_SCENE_JSON,
       script: SAMPLE_3_SCENE_SCRIPT,
       syncedScenes: synced,
@@ -193,7 +242,7 @@ describe('resolveStepAdvance', () => {
     }
 
     const noAudio = resolveStepAdvance({
-      step: 3,
+      step: 4,
       rawJson: SAMPLE_3_SCENE_JSON,
       script: SAMPLE_3_SCENE_SCRIPT,
       syncedScenes: null,
@@ -202,6 +251,23 @@ describe('resolveStepAdvance', () => {
     expect(noAudio.ok).toBe(false);
     if (!noAudio.ok) {
       expect(noAudio.error).toContain('voiceover');
+    }
+
+    const noScript = resolveStepAdvance({
+      ...baseInput,
+      step: 4,
+      audioDurationSec: 14,
+    });
+    expect(noScript.ok).toBe(false);
+    if (!noScript.ok) {
+      expect(noScript.error).toContain('Step 3');
+    }
+  });
+
+  it('always allows leaving Step 5 and Step 6', () => {
+    for (const step of [5, 6] as const) {
+      const result = resolveStepAdvance({ ...baseInput, step });
+      expect(result.ok).toBe(true);
     }
   });
 });
@@ -227,10 +293,13 @@ describe('draft storage key migration', () => {
 
     const loaded = loadProjectDraft(storage);
     expect(loaded.error).toBeNull();
-    expect(loaded.draft?.activeStep).toBe(3);
+    // v1 step 3 (voice) becomes v2 step 4.
+    expect(loaded.draft?.activeStep).toBe(4);
     expect(loaded.draft?.script?.title).toBe(SAMPLE_3_SCENE_SCRIPT.title);
     expect(loaded.draft?.audioFileName).toBe('legacy.mp3');
     expect(loaded.draft?.version).toBe(PROJECT_DRAFT_VERSION);
+    // Missing promptState falls back to defaults instead of failing the load.
+    expect(loaded.draft?.promptState).toEqual(DEFAULT_PROMPT_STATE);
 
     const migratedRaw = storage.getItem(PROJECT_DRAFT_KEY);
     expect(migratedRaw).not.toBeNull();
@@ -257,11 +326,18 @@ describe('draft storage key migration', () => {
     expect(loaded.draft?.audioFileName).toBe('current.mp3');
   });
 
-  it('upgrades a version 1 draft to the current version', () => {
-    expect(migrateDraft({ version: 1, activeStep: 2 }).version).toBe(
-      PROJECT_DRAFT_VERSION,
-    );
-    expect(migrateDraft({ activeStep: 2 }).version).toBe(PROJECT_DRAFT_VERSION);
+  it('remaps every version 1 step onto the 6-step flow', () => {
+    expect(migrateDraft({ version: 1, activeStep: 1 }).activeStep).toBe(1);
+    expect(migrateDraft({ version: 1, activeStep: 2 }).activeStep).toBe(3);
+    expect(migrateDraft({ version: 1, activeStep: 3 }).activeStep).toBe(4);
+    expect(migrateDraft({ version: 1, activeStep: 4 }).activeStep).toBe(5);
+    // Unknown legacy steps fall back to the start of the flow.
+    expect(migrateDraft({ version: 1, activeStep: 9 }).activeStep).toBe(1);
+    expect(migrateDraft({ version: 1 }).version).toBe(PROJECT_DRAFT_VERSION);
+    expect(migrateDraft({ activeStep: 2 }).activeStep).toBe(3);
+  });
+
+  it('leaves a current-version draft untouched', () => {
     const current = { version: PROJECT_DRAFT_VERSION, activeStep: 2 };
     expect(migrateDraft(current)).toBe(current);
   });

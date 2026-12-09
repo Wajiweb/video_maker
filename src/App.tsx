@@ -14,7 +14,8 @@ import { AudioPackModal } from './components/AudioPackModal';
 import { LyricStudioPanel } from './components/LyricStudioPanel';
 import { PuzzleStudioPanel } from './components/PuzzleStudioPanel';
 import { SettingsModal } from './components/SettingsModal';
-import { Step1PromptBuilder } from './components/Step1PromptBuilder';
+import { Step1PromptBrief } from './components/Step1PromptBrief';
+import { Step2PromptCopy } from './components/Step2PromptCopy';
 import { Step2ScriptWorkspace } from './components/Step2ScriptWorkspace';
 import { Step3VoiceAndSync } from './components/Step3VoiceAndSync';
 import { Step4PreviewAndExport } from './components/Step4PreviewAndExport';
@@ -28,6 +29,10 @@ import {
   SAMPLE_STICKMAN_JSON,
   SAMPLE_STICKMAN_SCRIPT,
 } from './prompts/masterPrompt';
+import {
+  DEFAULT_PROMPT_STATE,
+  type PromptState,
+} from './prompts/promptState';
 import type {
   ActingMode,
   CameraMode,
@@ -57,7 +62,7 @@ import {
 } from './utils/projectStorage';
 import type { SceneVisualAsset } from './visuals/imageFetcher';
 
-type StudioStep = 1 | 2 | 3 | 4;
+type StudioStep = 1 | 2 | 3 | 4 | 5 | 6;
 type StudioMode = 'story' | 'puzzle' | 'lyric';
 
 function disposeAssetResources(asset: SceneVisualAsset | undefined): void {
@@ -99,13 +104,15 @@ export default function App() {
 
   const [studioMode, setStudioMode] = useState<StudioMode>('story');
   const [activeStep, setActiveStep] = useState<StudioStep>(() => {
-    const raw = bootDraft.draft?.activeStep ?? 1;
-    const step = raw >= 1 && raw <= 4 ? raw : 1;
-    // AudioBuffers cannot be restored from localStorage, so never resume on
-    // Step 4; land on Step 3 so the voiceover can be re-uploaded.
-    if (step >= 4) return 3;
-    if (step >= 3 && !bootDraft.draft?.script) return 1;
-    return step as StudioStep;
+    const draft = bootDraft.draft;
+    if (!draft) return 1;
+    const raw = draft.activeStep;
+    const step = raw >= 1 && raw <= 6 ? raw : 1;
+    if (step <= 3) return step as StudioStep;
+    if (!draft.script) return 1;
+    // AudioBuffers cannot be restored from localStorage, so never resume past
+    // Step 4; land there (or back on Step 3) so the voiceover can be re-uploaded.
+    return draft.syncedScenes ? 4 : 3;
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audioPackOpen, setAudioPackOpen] = useState(false);
@@ -116,6 +123,9 @@ export default function App() {
     return initial.settings;
   });
   const [rawJson, setRawJson] = useState(() => bootDraft.draft?.rawJson ?? '');
+  const [promptState, setPromptState] = useState<PromptState>(
+    () => bootDraft.draft?.promptState ?? DEFAULT_PROMPT_STATE,
+  );
   const [script, setScript] = useState<MasterScript | null>(
     () => bootDraft.draft?.script ?? null,
   );
@@ -181,7 +191,7 @@ export default function App() {
     } else if (bootDraft.draft) {
       toast.info(
         'Draft restored',
-        'Continuing from your last autosaved session. Re-upload the voiceover if Step 3 asks for it.',
+        'Continuing from your last autosaved session. Re-upload the voiceover if Step 4 asks for it.',
       );
     }
     void getAudioPackStatus()
@@ -208,6 +218,7 @@ export default function App() {
         activeStep,
         rawJson,
         script,
+        promptState,
         captionSettings,
         audioMix,
         syncedScenes,
@@ -228,6 +239,7 @@ export default function App() {
     audioFileName,
     audioMix,
     captionSettings,
+    promptState,
     rawJson,
     script,
     syncMode,
@@ -306,11 +318,11 @@ export default function App() {
   const handleLoadSample = () => {
     setRawJson(SAMPLE_3_SCENE_JSON);
     handleScriptChange(SAMPLE_3_SCENE_SCRIPT);
-    setActiveStep(2);
+    setActiveStep(3);
     scrollWizardTop();
     toast.success(
       'Sample 3-Scene Script loaded',
-      `"${SAMPLE_3_SCENE_SCRIPT.title}" ready in Step 2.`,
+      `"${SAMPLE_3_SCENE_SCRIPT.title}" ready in Step 3.`,
     );
   };
 
@@ -318,11 +330,11 @@ export default function App() {
     setRawJson(SAMPLE_4_SCENE_ACTING_JSON);
     handleScriptChange(SAMPLE_4_SCENE_ACTING_SCRIPT);
     setVisualMode('procedural');
-    setActiveStep(2);
+    setActiveStep(3);
     scrollWizardTop();
     toast.success(
       'Sample 4-Scene Acting Script loaded',
-      `"${SAMPLE_4_SCENE_ACTING_SCRIPT.title}" ready in Step 2.`,
+      `"${SAMPLE_4_SCENE_ACTING_SCRIPT.title}" ready in Step 3.`,
     );
   };
 
@@ -334,11 +346,11 @@ export default function App() {
       ...DEFAULT_CAPTION_SETTINGS,
       style: 'comic_burst',
     });
-    setActiveStep(2);
+    setActiveStep(3);
     scrollWizardTop();
     toast.success(
       'Stickman Demo loaded',
-      'Articulated ink rig, fight/dodge/shrug poses, and role accessories are ready in Step 2.',
+      'Articulated ink rig, fight/dodge/shrug poses, and role accessories are ready in Step 3.',
     );
   };
 
@@ -369,7 +381,7 @@ export default function App() {
     setSyncedScenes(alignOfflineWordRatio(demoScript.scenes, durationSec));
     setSyncMode('offline_ratio');
     setExportCompleted(false);
-    setActiveStep(4);
+    setActiveStep(5);
     scrollWizardTop();
     toast.success(
       'Instant demo project ready',
@@ -407,14 +419,14 @@ export default function App() {
       return;
     }
 
-    if (from === 2 && result.script) {
+    if (from === 3 && result.script) {
       if (result.normalizedRawJson !== null) {
         setRawJson(result.normalizedRawJson);
       }
       handleScriptChange(result.script);
     }
 
-    if (from === 3 && result.syncedScenes) {
+    if (from === 4 && result.syncedScenes) {
       setSyncedScenes(result.syncedScenes);
       setSyncMode(result.syncMode);
     }
@@ -423,20 +435,15 @@ export default function App() {
       toast.info('Timing auto-applied', result.notice);
     }
 
+    if (from === 6) return;
     setActiveStep((from + 1) as StudioStep);
     scrollWizardTop();
   };
 
   const handleSelectStep = (step: StudioStep) => {
     if (step === activeStep) return;
-    if (step === 3 && !script) {
-      toast.info('Finish Step 2 first', 'Validate or load a Master Script before syncing audio.');
-      return;
-    }
-    if (step === 4 && !syncedScenes) {
-      toast.info('Sync audio first', 'Step 3 needs a voiceover to align scenes before preview.');
-      return;
-    }
+    if (step >= 4 && !script) return;
+    if (step >= 5 && !syncedScenes) return;
     setActiveStep(step);
     scrollWizardTop();
   };
@@ -606,24 +613,21 @@ export default function App() {
         {studioMode === 'lyric' ? <LyricStudioPanel /> : null}
 
         {studioMode === 'story' && activeStep === 1 ? (
-          <Step1PromptBuilder
+          <Step1PromptBrief
+            promptState={promptState}
+            onPromptStateChange={setPromptState}
             onLoadSample={handleLoadSample}
             onLoadActingSample={handleLoadActingSample}
             onLoadStickmanSample={handleLoadStickmanSample}
             onLoadDemoProject={handleLoadDemoProject}
-            onProceedToStep2={() => handleAdvance(1)}
+            onNext={() => handleAdvance(1)}
             autoSavedAt={lastSavedAt}
           />
         ) : null}
 
         {studioMode === 'story' && activeStep === 2 ? (
-          <Step2ScriptWorkspace
-            rawJson={rawJson}
-            script={script}
-            onRawJsonChange={setRawJson}
-            onScriptChange={handleScriptChange}
-            onLoadSample={handleLoadSample}
-            onLoadActingSample={handleLoadActingSample}
+          <Step2PromptCopy
+            promptState={promptState}
             onBack={() => handleSelectStep(1)}
             onNext={() => handleAdvance(2)}
             autoSavedAt={lastSavedAt}
@@ -631,6 +635,20 @@ export default function App() {
         ) : null}
 
         {studioMode === 'story' && activeStep === 3 ? (
+          <Step2ScriptWorkspace
+            rawJson={rawJson}
+            script={script}
+            onRawJsonChange={setRawJson}
+            onScriptChange={handleScriptChange}
+            onLoadSample={handleLoadSample}
+            onLoadActingSample={handleLoadActingSample}
+            onBack={() => handleSelectStep(2)}
+            onNext={() => handleAdvance(3)}
+            autoSavedAt={lastSavedAt}
+          />
+        ) : null}
+
+        {studioMode === 'story' && activeStep === 4 ? (
           <Step3VoiceAndSync
             script={script}
             settings={settings}
@@ -650,13 +668,16 @@ export default function App() {
             onAudioMixChange={setAudioMix}
             autoSavedAt={lastSavedAt}
             onOpenSettings={() => setSettingsOpen(true)}
-            onBackToStep2={() => handleSelectStep(2)}
-            onProceedToStep4={() => handleAdvance(3)}
+            onBackToStep2={() => handleSelectStep(3)}
+            onProceedToStep4={() => handleAdvance(4)}
           />
         ) : null}
 
-        {studioMode === 'story' && activeStep === 4 ? (
+        {studioMode === 'story' && activeStep >= 5 ? (
           <Step4PreviewAndExport
+            mode={activeStep === 5 ? 'look_and_sound' : 'download'}
+            onNextToDownload={() => handleSelectStep(6)}
+            onBackToStep5={() => handleSelectStep(5)}
             script={script}
             syncedScenes={syncedScenes}
             voiceBuffer={audioBuffer}
@@ -685,8 +706,8 @@ export default function App() {
             autoSavedAt={lastSavedAt}
             onExportComplete={() => setExportCompleted(true)}
             onOpenSettings={() => setSettingsOpen(true)}
-            onBackToStep2={() => handleSelectStep(2)}
-            onBackToStep3={() => handleSelectStep(3)}
+            onBackToStep2={() => handleSelectStep(3)}
+            onBackToStep3={() => handleSelectStep(4)}
           />
         ) : null}
       </main>

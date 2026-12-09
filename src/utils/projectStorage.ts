@@ -1,4 +1,5 @@
 import { alignOfflineWordRatio } from '../audio/aligner';
+import { normalizePromptState, type PromptState } from '../prompts/promptState';
 import {
   DEFAULT_AUDIO_MIX,
   DEFAULT_CAPTION_SETTINGS,
@@ -16,12 +17,23 @@ export const PROJECT_DRAFT_KEY = 'opengen_project_draft_v1';
 export const LEGACY_PROJECT_DRAFT_KEY = 'zedking_project_draft_v1';
 export const PROJECT_DRAFT_VERSION = 2;
 
+export type WizardStepNumber = 1 | 2 | 3 | 4 | 5 | 6;
+
+const MAX_STEP = 6;
+
+function clampStep(value: unknown): WizardStepNumber {
+  const numeric =
+    typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 1;
+  return Math.min(MAX_STEP, Math.max(1, numeric)) as WizardStepNumber;
+}
+
 export interface ProjectDraft {
   version: number;
   savedAt: string;
-  activeStep: number;
+  activeStep: WizardStepNumber;
   rawJson: string;
   script: MasterScript | null;
+  promptState: PromptState;
   captionSettings: CaptionSettings;
   audioMix: AudioMixSettings;
   syncedScenes: SyncedScene[] | null;
@@ -33,6 +45,7 @@ export interface DraftInput {
   activeStep: number;
   rawJson: string;
   script: MasterScript | null;
+  promptState: PromptState;
   captionSettings: CaptionSettings;
   audioMix: AudioMixSettings;
   syncedScenes: SyncedScene[] | null;
@@ -63,6 +76,7 @@ export function createEmptyDraft(): ProjectDraft {
     activeStep: 1,
     rawJson: '',
     script: null,
+    promptState: normalizePromptState(null),
     captionSettings: { ...DEFAULT_CAPTION_SETTINGS },
     audioMix: { ...DEFAULT_AUDIO_MIX },
     syncedScenes: null,
@@ -92,9 +106,10 @@ export function saveProjectDraft(
   const draft: ProjectDraft = {
     version: PROJECT_DRAFT_VERSION,
     savedAt,
-    activeStep: Math.min(4, Math.max(1, Math.round(input.activeStep))),
+    activeStep: clampStep(input.activeStep),
     rawJson: input.rawJson,
     script: input.script,
+    promptState: normalizePromptState(input.promptState),
     captionSettings: normalizeCaptionSettings(input.captionSettings),
     audioMix: normalizeAudioMix(input.audioMix),
     syncedScenes: input.syncedScenes,
@@ -139,10 +154,12 @@ export type LoadDraftResult =
   | { draft: ProjectDraft | null; error: null }
   | { draft: null; error: string };
 
+const V1_STEP_MAP: Record<number, WizardStepNumber> = { 1: 1, 2: 3, 3: 4, 4: 5 };
+
 /**
- * Upgrades a persisted draft to the current shape. Version 1 drafts are
- * structurally compatible with version 2, so the mapping is identity today;
- * later versions extend this function instead of scattering migrations.
+ * Upgrades a persisted draft to the current shape. Version 1 drafts were
+ * written by the 4-step wizard, so their step numbers are remapped onto the
+ * 6-step flow (script and voice moved one step later).
  */
 export function migrateDraft(
   raw: Record<string, unknown>,
@@ -151,7 +168,12 @@ export function migrateDraft(
   if (version >= PROJECT_DRAFT_VERSION) {
     return raw;
   }
-  return { ...raw, version: PROJECT_DRAFT_VERSION };
+  const legacyStep = typeof raw.activeStep === 'number' ? raw.activeStep : 1;
+  return {
+    ...raw,
+    version: PROJECT_DRAFT_VERSION,
+    activeStep: V1_STEP_MAP[legacyStep] ?? 1,
+  };
 }
 
 export function loadProjectDraft(storage?: StorageLike | null): LoadDraftResult {
@@ -200,18 +222,13 @@ export function loadProjectDraft(storage?: StorageLike | null): LoadDraftResult 
         ? syncModeRaw
         : null;
 
-    const activeStepRaw = source.activeStep;
-    const activeStep =
-      typeof activeStepRaw === 'number' && Number.isFinite(activeStepRaw)
-        ? Math.min(4, Math.max(1, Math.round(activeStepRaw)))
-        : 1;
-
     const draft: ProjectDraft = {
       version: PROJECT_DRAFT_VERSION,
       savedAt: typeof source.savedAt === 'string' ? source.savedAt : '',
-      activeStep,
+      activeStep: clampStep(source.activeStep),
       rawJson: typeof source.rawJson === 'string' ? source.rawJson : '',
       script,
+      promptState: normalizePromptState(source.promptState),
       captionSettings: normalizeCaptionSettings(source.captionSettings),
       audioMix: normalizeAudioMix(source.audioMix),
       syncedScenes: sanitizeSyncedScenes(source.syncedScenes),
@@ -253,7 +270,7 @@ export function clearProjectDraft(storage?: StorageLike | null): void {
 }
 
 export interface StepAdvanceInput {
-  step: number;
+  step: WizardStepNumber;
   rawJson: string;
   script: MasterScript | null;
   syncedScenes: SyncedScene[] | null;
@@ -272,8 +289,8 @@ export type StepAdvanceResult =
   | { ok: false; error: string };
 
 /**
- * Pure prerequisite resolver for the 4-step wizard. Normalizes script JSON
- * before leaving Step 2 and auto-runs Offline Word-Ratio sync before Step 4.
+ * Pure prerequisite resolver for the 6-step wizard. Normalizes script JSON
+ * before leaving Step 3 and auto-runs Offline Word-Ratio sync before Step 5.
  */
 export function resolveStepAdvance(input: StepAdvanceInput): StepAdvanceResult {
   const base = {
@@ -285,53 +302,66 @@ export function resolveStepAdvance(input: StepAdvanceInput): StepAdvanceResult {
     notice: null as string | null,
   };
 
-  if (input.step === 2) {
-    const trimmed = input.rawJson.trim();
-    if (trimmed) {
-      const parsed = parseMasterScript(trimmed);
-      if (!parsed.ok) {
+  switch (input.step) {
+    case 1:
+    case 2:
+      return base;
+
+    case 3: {
+      const trimmed = input.rawJson.trim();
+      if (trimmed) {
+        const parsed = parseMasterScript(trimmed);
+        if (!parsed.ok) {
+          return {
+            ok: false,
+            error: `Script JSON needs attention: ${parsed.errors[0]}`,
+          };
+        }
         return {
-          ok: false,
-          error: `Script JSON needs attention: ${parsed.errors[0]}`,
+          ...base,
+          script: parsed.script,
+          normalizedRawJson: JSON.stringify(parsed.script, null, 2),
         };
       }
-      return {
-        ...base,
-        script: parsed.script,
-        normalizedRawJson: JSON.stringify(parsed.script, null, 2),
-      };
-    }
-    if (!input.script) {
-      return {
-        ok: false,
-        error: 'Paste a Master Script JSON in Step 2 (or load a demo) before continuing.',
-      };
-    }
-    return base;
-  }
-
-  if (input.step === 3) {
-    if (input.syncedScenes && input.syncedScenes.length > 0) {
+      if (!input.script) {
+        return {
+          ok: false,
+          error: 'Paste a Master Script JSON in Step 3 (or load a demo) before continuing.',
+        };
+      }
       return base;
     }
-    if (!input.script) {
-      return { ok: false, error: 'Load a script in Step 2 before syncing audio.' };
-    }
-    if (input.audioDurationSec === null || input.audioDurationSec <= 0) {
+
+    case 4: {
+      if (input.syncedScenes && input.syncedScenes.length > 0) {
+        return base;
+      }
+      if (!input.script) {
+        return { ok: false, error: 'Load a script in Step 3 before syncing audio.' };
+      }
+      if (input.audioDurationSec === null || input.audioDurationSec <= 0) {
+        return {
+          ok: false,
+          error:
+            'Add a voiceover in Step 4 (upload or Gemini TTS) so scene timings can be computed.',
+        };
+      }
+      const synced = alignOfflineWordRatio(input.script.scenes, input.audioDurationSec);
       return {
-        ok: false,
-        error:
-          'Add a voiceover in Step 3 (upload or Gemini TTS) so scene timings can be computed.',
+        ...base,
+        syncedScenes: synced,
+        syncMode: 'offline_ratio',
+        notice: 'Timings auto-synced with Offline Word-Ratio so you can keep moving.',
       };
     }
-    const synced = alignOfflineWordRatio(input.script.scenes, input.audioDurationSec);
-    return {
-      ...base,
-      syncedScenes: synced,
-      syncMode: 'offline_ratio',
-      notice: 'Timings auto-synced with Offline Word-Ratio so you can keep moving.',
-    };
-  }
 
-  return base;
+    case 5:
+    case 6:
+      return base;
+
+    default: {
+      const exhaustive: never = input.step;
+      return exhaustive;
+    }
+  }
 }

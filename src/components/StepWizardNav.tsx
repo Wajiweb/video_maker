@@ -1,13 +1,4 @@
-import {
-  AudioWaveform,
-  Check,
-  Clapperboard,
-  Layers,
-  Lightbulb,
-  Lock,
-} from 'lucide-react';
-
-export type WizardStep = 1 | 2 | 3 | 4;
+export type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 interface StepWizardNavProps {
   activeStep: WizardStep;
@@ -21,22 +12,13 @@ const WIZARD_STEPS: Array<{
   id: WizardStep;
   title: string;
   shortTitle: string;
-  Icon: typeof Lightbulb;
 }> = [
-  { id: 1, title: 'Idea & Setup', shortTitle: 'Ideas', Icon: Lightbulb },
-  { id: 2, title: 'Script & Scenes', shortTitle: 'Script', Icon: Layers },
-  {
-    id: 3,
-    title: 'Voice & Audio Sync',
-    shortTitle: 'Audio',
-    Icon: AudioWaveform,
-  },
-  {
-    id: 4,
-    title: 'Captions, Preview & Export',
-    shortTitle: 'Export',
-    Icon: Clapperboard,
-  },
+  { id: 1, title: 'Understand the prompt', shortTitle: 'Prompt' },
+  { id: 2, title: 'Copy the prompt', shortTitle: 'Copy' },
+  { id: 3, title: 'Script', shortTitle: 'Script' },
+  { id: 4, title: 'Voice', shortTitle: 'Voice' },
+  { id: 5, title: 'Look & sound', shortTitle: 'Look' },
+  { id: 6, title: 'Download', shortTitle: 'Download' },
 ];
 
 export function StepWizardNav({
@@ -47,103 +29,88 @@ export function StepWizardNav({
   onSelect,
 }: StepWizardNavProps) {
   const isComplete = (step: WizardStep): boolean => {
-    if (step === 1) return true;
-    if (step === 2) return hasScript;
-    if (step === 3) return hasSync;
-    return exportComplete;
+    switch (step) {
+      case 1:
+        return activeStep > 1;
+      case 2:
+        return activeStep > 2;
+      case 3:
+        return hasScript;
+      case 4:
+        return hasSync;
+      case 5:
+        return activeStep === 6;
+      case 6:
+        return exportComplete;
+    }
   };
 
-  const isLocked = (step: WizardStep): boolean => {
-    if (step <= 2) return false;
-    if (step === 3) return !hasScript;
-    return !hasSync;
+  const lockReason = (step: WizardStep): string | null => {
+    if (step === 4 && !hasScript) {
+      return 'Add a script in Step 3 first.';
+    }
+    if ((step === 5 || step === 6) && !hasSync) {
+      return 'Sync a voiceover in Step 4 first.';
+    }
+    return null;
   };
 
   return (
-    <nav
-      aria-label="Studio workflow steps"
-      className="w-full overflow-x-auto border-t border-rule/70 bg-paper/80"
-    >
-      <ol className="mx-auto flex max-w-7xl items-center gap-1.5 px-3 py-2 sm:px-6">
-        {WIZARD_STEPS.map(({ id, title, shortTitle, Icon }, index) => {
+    <nav aria-label="Studio workflow steps" className="w-full overflow-x-auto">
+      <ol className="flex items-center gap-2">
+        {WIZARD_STEPS.map(({ id, title, shortTitle }, index) => {
           const active = activeStep === id;
           const complete = isComplete(id);
-          const locked = isLocked(id);
+          const reason = lockReason(id);
+          const locked = reason !== null;
           return (
-            <li key={id} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <li key={id} className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => onSelect(id)}
+                disabled={locked}
+                aria-disabled={locked}
                 aria-current={active ? 'step' : undefined}
-                title={
-                  locked
-                    ? `${title} — complete earlier steps first`
-                    : `Go to ${title}`
-                }
-                className={`group flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-colors sm:px-3 ${
+                title={locked ? `${title} — ${reason}` : `Go to ${title}`}
+                className={`flex min-w-0 flex-1 items-center gap-2 border px-2 py-1.5 text-left transition-colors sm:px-3 ${
                   active
-                    ? 'border-accent bg-accent/15'
+                    ? 'border-accent bg-accent/10'
                     : locked
-                      ? 'border-rule bg-paper-2/40'
-                      : 'border-rule bg-paper-2/70 hover:bg-rule/80'
+                      ? 'cursor-not-allowed border-rule/60 bg-paper opacity-60'
+                      : 'border-rule bg-paper-2 hover:bg-paper-3'
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                    complete
-                      ? 'bg-emerald-500 text-paper'
-                      : active
-                        ? 'bg-accent text-white'
-                        : locked
-                          ? 'bg-rule text-ink-3'
-                          : 'bg-rule text-ink'
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[11px] ${
+                    active
+                      ? 'bg-accent text-white'
+                      : complete
+                        ? 'bg-ink text-paper'
+                        : 'border border-rule text-ink-3'
                   }`}
                 >
-                  {complete ? (
-                    <Check className="h-3.5 w-3.5" />
-                  ) : locked ? (
-                    <Lock className="h-3 w-3" />
-                  ) : (
-                    id
-                  )}
+                  {id}
                 </span>
                 <span className="min-w-0">
                   <span
-                    className={`block truncate text-[11px] font-semibold sm:text-xs ${
+                    className={`block truncate text-xs ${
                       active
-                        ? 'text-accent-ink'
+                        ? 'font-semibold text-accent-ink'
                         : locked
                           ? 'text-ink-3'
                           : 'text-ink-2'
                     }`}
                   >
-                    <span className="hidden md:inline">
-                      Step {id}: {title}
-                    </span>
+                    <span className="hidden md:inline">{title}</span>
                     <span className="md:hidden">{shortTitle}</span>
                   </span>
-                  <span className="hidden items-center gap-1 text-[10px] text-ink-3 lg:flex">
-                    {complete ? (
-                      <span className="text-emerald-400">Complete</span>
-                    ) : locked ? (
-                      <span>Locked</span>
-                    ) : active ? (
-                      <span className="text-accent-ink">In progress</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1">
-                        <Icon className="h-2.5 w-2.5" /> Ready
-                      </span>
-                    )}
+                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3 lg:block">
+                    {locked ? 'Locked' : complete ? 'Done' : active ? 'Now' : 'Ready'}
                   </span>
                 </span>
               </button>
               {index < WIZARD_STEPS.length - 1 ? (
-                <span
-                  aria-hidden
-                  className={`h-px w-3 shrink-0 sm:w-5 ${
-                    complete ? 'bg-emerald-500/60' : 'bg-rule'
-                  }`}
-                />
+                <span aria-hidden className="h-px w-3 shrink-0 bg-rule sm:w-5" />
               ) : null}
             </li>
           );

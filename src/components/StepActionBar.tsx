@@ -7,6 +7,8 @@ interface StepActionBarProps {
   onNext?: () => void;
   nextLabel?: string;
   nextDisabled?: boolean;
+  /** Shown next to a disabled Next button so the user knows what is missing. */
+  nextDisabledReason?: string;
   nextIcon?: ReactNode;
   autoSavedAt?: string | null;
   hint?: string;
@@ -40,6 +42,7 @@ export function StepActionBar({
   onNext,
   nextLabel = 'Next Step',
   nextDisabled = false,
+  nextDisabledReason,
   nextIcon,
   autoSavedAt,
   hint,
@@ -97,16 +100,22 @@ export function StepActionBar({
             )}
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={onNext}
-            disabled={nextDisabled}
-            className="inline-flex items-center gap-2 rounded-sm border border-accent bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {nextIcon ?? null}
-            {nextLabel}
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {nextDisabled && nextDisabledReason ? (
+              <span className="text-[11px] text-ink-3">{nextDisabledReason}</span>
+            ) : null}
+            <button
+              type="button"
+              onClick={onNext}
+              disabled={nextDisabled}
+              title={nextDisabled ? nextDisabledReason : undefined}
+              className="inline-flex items-center gap-2 rounded-sm border border-accent bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {nextIcon ?? null}
+              {nextLabel}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         )}
       </div>
     </div>

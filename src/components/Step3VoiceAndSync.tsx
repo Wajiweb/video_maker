@@ -448,7 +448,7 @@ export function Step3VoiceAndSync({
               Load a Master Script First
             </h2>
             <p className="text-xs text-ink-3">
-              Step 3 needs a validated script from Step 2 before ingesting voiceover and syncing scene timestamps.
+              Step 4 needs a validated script from Step 3 before ingesting voiceover and syncing scene timestamps.
             </p>
           </div>
           <button
@@ -456,12 +456,12 @@ export function Step3VoiceAndSync({
             onClick={onBackToStep2}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-ink"
           >
-            Go to Step 2
+            Go to Step 3
           </button>
         </section>
         <StepActionBar
           onBack={onBackToStep2}
-          backLabel="Back to Script & Scenes"
+          backLabel="Back to script"
           autoSavedAt={autoSavedAt}
           hidePrimary
         />
@@ -480,7 +480,7 @@ export function Step3VoiceAndSync({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-ink">
-              3A. Voiceover Audio
+              4A. Voiceover Audio
             </h2>
             <p className="text-xs text-ink-3">
               Upload your recorded/TTS track (.mp3, .wav, .m4a) or synthesize via Gemini.
@@ -796,7 +796,7 @@ export function Step3VoiceAndSync({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-ink">
-              3B. Word &amp; Scene Alignment
+              4B. Word &amp; Scene Alignment
             </h2>
             <p className="text-xs text-ink-3">
               Sync voiceover timing to all {script.scenes.length} scenes for karaoke captions and camera cuts.
@@ -1013,9 +1013,9 @@ export function Step3VoiceAndSync({
 
     <StepActionBar
       onBack={onBackToStep2}
-      backLabel="Back to Script & Scenes"
+      backLabel="Back to script"
       onNext={onProceedToStep4}
-      nextLabel="Next Step: Captions, Preview & Export"
+      nextLabel="Continue to look & sound"
       autoSavedAt={autoSavedAt}
       hint={
         syncedScenes
