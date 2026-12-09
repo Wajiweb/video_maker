@@ -25,6 +25,8 @@ import {
   SAMPLE_3_SCENE_SCRIPT,
   SAMPLE_4_SCENE_ACTING_JSON,
   SAMPLE_4_SCENE_ACTING_SCRIPT,
+  SAMPLE_STICKMAN_JSON,
+  SAMPLE_STICKMAN_SCRIPT,
 } from './prompts/masterPrompt';
 import type {
   ActingMode,
@@ -324,6 +326,22 @@ export default function App() {
     );
   };
 
+  const handleLoadStickmanSample = () => {
+    setRawJson(SAMPLE_STICKMAN_JSON);
+    handleScriptChange(SAMPLE_STICKMAN_SCRIPT);
+    setVisualMode('procedural');
+    setCaptionSettings({
+      ...DEFAULT_CAPTION_SETTINGS,
+      style: 'comic_burst',
+    });
+    setActiveStep(2);
+    scrollWizardTop();
+    toast.success(
+      'Stickman Demo loaded',
+      'Articulated ink rig, fight/dodge/shrug poses, and role accessories are ready in Step 2.',
+    );
+  };
+
   const handleLoadDemoProject = () => {
     const demoScript = SAMPLE_4_SCENE_ACTING_SCRIPT;
     setRawJson(SAMPLE_4_SCENE_ACTING_JSON);
@@ -591,6 +609,7 @@ export default function App() {
           <Step1PromptBuilder
             onLoadSample={handleLoadSample}
             onLoadActingSample={handleLoadActingSample}
+            onLoadStickmanSample={handleLoadStickmanSample}
             onLoadDemoProject={handleLoadDemoProject}
             onProceedToStep2={() => handleAdvance(1)}
             autoSavedAt={lastSavedAt}

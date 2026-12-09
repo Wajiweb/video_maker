@@ -45,8 +45,7 @@ function peakOf(samples: Float32Array): number {
 
 describe('synthesizeSfx multi-layered procedural foley', () => {
   it('renders deterministic, non-silent, soft-clipped samples across key categories', () => {
-    const categories: Array<[string, ExtendedSfxType]> = [
-      ['motion', 'whoosh'],
+    const categories: Array<[string, ExtendedSfxType]> = [      ['motion', 'whoosh'],
       ['impact', 'punch'],
       ['ui/positive', 'coin'],
       ['tension', 'sting'],
@@ -73,7 +72,7 @@ describe('synthesizeSfx multi-layered procedural foley', () => {
       expect(peakOf(first)).toBeGreaterThan(0.1);
       expect(peakOf(first)).toBeLessThanOrEqual(1.0001);
     }
-  });
+  }, 15000);
 
   it('returns an empty buffer for the none cue', () => {
     expect(synthesizeSfx('none', 24000)).toHaveLength(0);

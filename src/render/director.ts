@@ -1536,10 +1536,12 @@ function drawStyleGrading(
   width: number,
   height: number,
   style: VisualStyle,
+  theme: Theme,
   scale: number,
 ): void {
   const isPaperStyle =
-    style === 'whiteboard_sketch' || style === 'stick_figure';
+    style === 'whiteboard_sketch' ||
+    (style === 'stick_figure' && theme === 'clean_light');
 
   ctx.save();
   // Keep whiteboard_sketch and stick_figure paper bright; add a refined
@@ -2112,7 +2114,7 @@ export function renderFrame(
   }
 
   // 2. Style grading & caption legibility vignette
-  drawStyleGrading(ctx, width, height, style, scale);
+  drawStyleGrading(ctx, width, height, style, theme, scale);
   ctx.restore(); // Close optional camera trauma frame transform before crisp HUD/captions
 
   // 2b. Explainer layouts (number, bars, list, flow, quote) + Horror overlays + Pixel HUD

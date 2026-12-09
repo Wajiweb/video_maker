@@ -213,9 +213,12 @@ export const STYLE_DIRECTIVES: Record<VisualStyle, StyleDirective> = {
   },
   stick_figure: {
     summary:
-      'expressive hand-drawn stick-figure explainer illustrations with dynamic poses and action props',
+      'flagship viral Stickman Animation: expressive stick-figure acting, punchy visual gags, and clean ink-outline staging',
     rules: [
-      'Keep narration snappy and visual, using 1–2 stick-figure characters with clear "emotion", "action", and <=4-word "speechBubble".',
+      'Direct 1–3 stick-figure actors with clear blocking; give each a distinct "role" and "stickmanAccessory" ("crown", "glasses", "tie", "headband", "cape", "pointer_stick", "horns").',
+      'Choreograph expressive reactions with "action": "shrug" | "facepalm" | "fight" | "punch" | "kick" | "dodge" | "point" | "celebrate" so every beat reads as a visual gag, not a talking head.',
+      'Pair emotions with reactions (surprised + dodge, angry + fight, embarrassed + facepalm, smug + shrug) and keep "speechBubble" to <=4 punchy words.',
+      'Default captions to "captionStyle": "comic_burst" (or "hormozi_pop") with high-contrast theme so kinetic ink characters stay the hero of the frame.',
     ],
     schemaExtras: `,
       "layout": "duo" | "hero" | "flow"`,
@@ -287,6 +290,15 @@ export function BASE_SCHEMA_SPEC(config: MasterPromptConfig): string {
     config.style === 'horror'
       ? `\n  "format": "${config.horrorFormat ?? 'story'}",`
       : '';
+  const stickmanCaptionBlock =
+    config.style === 'stick_figure'
+      ? `\n  "captionStyle": "comic_burst" | "hormozi_pop",`
+      : '';
+  const stickmanAccessoryLine =
+    config.style === 'stick_figure'
+      ? `,
+          "stickmanAccessory": "none" | "crown" | "glasses" | "tie" | "headband" | "cape" | "pointer_stick" | "horns"`
+      : '';
 
   return `EXACT JSON SCHEMA (use ONLY allowed enum values):
 {
@@ -295,7 +307,7 @@ export function BASE_SCHEMA_SPEC(config: MasterPromptConfig): string {
   "aspectRatio": "${config.aspectRatio}",
   "style": "${config.style}",
   "theme": "${config.theme}",
-  "bgmMood": "${config.bgmMood}",${horrorFormatBlock}${castBlock}
+  "bgmMood": "${config.bgmMood}",${horrorFormatBlock}${stickmanCaptionBlock}${castBlock}
   "voiceDirection": "string (tone, pacing, and delivery guidance)",
   "part": 1,
   "parts": 1,
@@ -317,8 +329,8 @@ export function BASE_SCHEMA_SPEC(config: MasterPromptConfig): string {
           "id": "hero",
           "role": "storyteller",
           "emotion": "neutral" | "happy" | "sad" | "angry" | "surprised" | "scared",
-          "action": "idle" | "talk" | "run" | "cry" | "hug" | "think" | "point" | "celebrate",
-          "speechBubble": "string | null"
+          "action": "idle" | "talk" | "walk" | "run" | "fight" | "punch" | "kick" | "dodge" | "dance" | "fall" | "shock" | "cry" | "hug" | "think" | "point" | "facepalm" | "shrug" | "celebrate",
+          "speechBubble": "string | null"${stickmanAccessoryLine}
         }
       ]${directive.schemaExtras}
     }
@@ -718,6 +730,145 @@ export const SAMPLE_4_SCENE_ACTING_SCRIPT: MasterScript = {
 
 export const SAMPLE_4_SCENE_ACTING_JSON = JSON.stringify(
   SAMPLE_4_SCENE_ACTING_SCRIPT,
+  null,
+  2,
+);
+
+export const SAMPLE_STICKMAN_SCRIPT: MasterScript = {
+  title: 'Your Brain vs The Procrastination Boss',
+  aspectRatio: '9:16',
+  style: 'stick_figure',
+  theme: 'dark_gold',
+  bgmMood: 'upbeat',
+  captionStyle: 'comic_burst',
+  voiceDirection:
+    'Fast, punchy storyteller. Snap the hook like a boss-fight intro, bounce with comic energy through the battle, land the final line with triumphant confidence.',
+  endScreen: {
+    enabled: true,
+    ctaText: 'Follow for Part 2!',
+  },
+  scenes: [
+    {
+      id: 1,
+      type: 'hook',
+      narration:
+        'Every deadline secretly spawns a boss fight inside your brain, and the boss is you.',
+      visualPrompt:
+        'Minimalist ink stickman stage, lone narrator pointing at a floating deadline clock, stark white lines on deep navy, comic energy',
+      camera: 'punch_zoom_in',
+      transition: 'flash_cut',
+      sfx: 'deep_boom',
+      overlayText: 'BRAIN BOSS FIGHT',
+      setting: 'office',
+      weather: 'none',
+      shot: 'closeup',
+      characters: [
+        {
+          id: 'hero',
+          role: 'narrator',
+          emotion: 'surprised',
+          action: 'point',
+          stickmanAccessory: 'pointer_stick',
+          speechBubble: 'IT IS ME!',
+        },
+      ],
+    },
+    {
+      id: 2,
+      type: 'story',
+      narration:
+        'You dodge the first wave of tabs, but the boss counters with a three-hour highlight reel.',
+      visualPrompt:
+        'Two ink stickmen dueling on a glowing wireframe classroom stage, punch arcs and speed lines, readable silhouettes',
+      camera: 'pan_right',
+      transition: 'whip_pan',
+      sfx: 'punch',
+      overlayText: 'ROUND 1',
+      setting: 'classroom',
+      weather: 'none',
+      shot: 'wide',
+      characters: [
+        {
+          id: 'hero',
+          role: 'fighter',
+          emotion: 'angry',
+          action: 'fight',
+          stickmanAccessory: 'headband',
+          speechBubble: 'FOCUS!',
+        },
+        {
+          id: 'boss',
+          role: 'villain',
+          emotion: 'happy',
+          action: 'dodge',
+          stickmanAccessory: 'horns',
+          speechBubble: 'NOPE!',
+        },
+      ],
+    },
+    {
+      id: 3,
+      type: 'stat',
+      narration:
+        'So you shake your head, shrug at the clock, and promise to start again tomorrow.',
+      visualPrompt:
+        'Ink stickman facepalming next to a shrugging friend in a wireframe office, floating question marks, comic staging',
+      camera: 'slow_zoom_in',
+      transition: 'cross_dissolve',
+      sfx: 'pop',
+      overlayText: 'PROCRASTINATION 1 — YOU 0',
+      setting: 'office',
+      weather: 'none',
+      shot: 'split',
+      characters: [
+        {
+          id: 'hero',
+          role: 'founder',
+          emotion: 'sad',
+          action: 'facepalm',
+          stickmanAccessory: 'tie',
+          speechBubble: 'TOMORROW...',
+        },
+        {
+          id: 'friend',
+          role: 'student',
+          emotion: 'neutral',
+          action: 'shrug',
+          stickmanAccessory: 'glasses',
+          speechBubble: 'MAYBE?',
+        },
+      ],
+    },
+    {
+      id: 4,
+      type: 'quote',
+      narration:
+        'The only cheat code is one tiny start, so punch the first line and celebrate the win.',
+      visualPrompt:
+        'Triumphant ink stickman celebrating under glowing gold stage lights, confetti arcs, clean negative space',
+      camera: 'slow_zoom_in',
+      transition: 'flash_cut',
+      sfx: 'levelup',
+      overlayText: 'ONE TINY START',
+      setting: 'stage',
+      weather: 'embers',
+      shot: 'medium',
+      characters: [
+        {
+          id: 'hero',
+          role: 'hero',
+          emotion: 'happy',
+          action: 'celebrate',
+          stickmanAccessory: 'crown',
+          speechBubble: 'LET US GO!',
+        },
+      ],
+    },
+  ],
+};
+
+export const SAMPLE_STICKMAN_JSON = JSON.stringify(
+  SAMPLE_STICKMAN_SCRIPT,
   null,
   2,
 );

@@ -329,6 +329,11 @@ export function Step2ScriptWorkspace({
               <span className="rounded-md bg-zinc-800 px-2 py-0.5">
                 bgm: {script.bgmMood}
               </span>
+              {script.style === 'stick_figure' ? (
+                <span className="rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-medium text-orange-200">
+                  Stickman rig: 12fps ink boil + expressive acting
+                </span>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -453,6 +458,24 @@ export function Step2ScriptWorkspace({
                     <p className="text-sm leading-relaxed text-zinc-100">
                       {scene.narration}
                     </p>
+
+                    {script.style === 'stick_figure' && scene.characters?.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {scene.characters.map((slot) => (
+                          <span
+                            key={slot.id}
+                            className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-300"
+                          >
+                            <span className="font-semibold text-zinc-100">{slot.id}</span>
+                            {' · '}
+                            {slot.action ?? 'auto'}
+                            {slot.stickmanAccessory
+                              ? ` · ${slot.stickmanAccessory.replace(/_/g, ' ')}`
+                              : ''}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
 
                     <p className="text-xs text-zinc-400 border-t border-zinc-800/80 pt-2">
                       <span className="text-zinc-500 font-medium">Visual Prompt:</span>{' '}

@@ -251,15 +251,27 @@ function getWorldPalette(
   }
 
   if (style === 'stick_figure') {
+    if (theme === 'clean_light') {
+      return {
+        skyTop: '#fafaf9',
+        skyBottom: '#f5f5f4',
+        farLayer: '#e7e5e4',
+        midLayer: '#a8a29e',
+        nearLayer: '#292524',
+        accent: '#ef4444',
+        litWindow: '#facc15',
+        outline: '#111827',
+      };
+    }
     return {
-      skyTop: '#f8fafc',
-      skyBottom: '#e2e8f0',
-      farLayer: '#cbd5e1',
-      midLayer: '#94a3b8',
-      nearLayer: '#334155',
-      accent: '#ef4444',
-      litWindow: '#facc15',
-      outline: '#0f172a',
+      skyTop: '#0b0f19',
+      skyBottom: '#0f172a',
+      farLayer: '#1e293b',
+      midLayer: '#334155',
+      nearLayer: '#0b0f19',
+      accent: theme === 'neon' ? '#22d3ee' : '#fbbf24',
+      litWindow: theme === 'neon' ? '#f472b6' : '#fde68a',
+      outline: '#f8fafc',
     };
   }
 
@@ -2472,6 +2484,480 @@ function drawRoughSketchWorld(
   }
 }
 
+/**
+ * Stickman stage: light themes get a warm sketchbook dot-grid with bold ink
+ * architecture; dark themes get a deep #0b0f19 stage with glowing wireframes
+ * so the characters and captions always dominate the frame.
+ */
+function drawStickmanInkStage(
+  ctx: ProceduralCanvas2DContext,
+  opts: ProceduralWorldOptions,
+  setting: SceneSetting,
+  pal: WorldPalette,
+): void {
+  const { width, height, scale, theme, timeSec, cameraOffsetXFrac } = opts;
+  const dark = theme !== 'clean_light';
+  const px = cameraOffsetXFrac * width * 0.35;
+  const seed = opts.scene.id * 131 + 71;
+  const gen = createRoughGenerator(seed);
+  const ink = pal.outline;
+  const sw = Math.max(2, 3.4 * scale);
+  const groundY = height * 0.66;
+
+  // Sketchbook dot grid (light) / faint starfield dust (dark).
+  ctx.save();
+  const dotStep = 42 * scale;
+  ctx.fillStyle = dark ? 'rgba(226,232,240,0.10)' : 'rgba(17,24,39,0.10)';
+  for (let row = 0; row * dotStep < height; row += 1) {
+    const y = row * dotStep + dotStep * 0.5;
+    const offset = row % 2 === 0 ? 0 : dotStep * 0.5;
+    for (let x = offset; x < width; x += dotStep) {
+      ctx.beginPath();
+      ctx.arc(x + px * 0.2, y, Math.max(0.8, 1.1 * scale), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (dark) {
+    const glowGrad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.34,
+      Math.min(width, height) * 0.05,
+      width * 0.5,
+      height * 0.34,
+      Math.max(width, height) * 0.62,
+    );
+    glowGrad.addColorStop(0, 'rgba(148,163,184,0.12)');
+    glowGrad.addColorStop(1, 'rgba(11,15,25,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.restore();
+
+  const drawInk = (drawable: Parameters<typeof drawRoughDrawable>[1], glow = false): void => {
+    ctx.save();
+    if (glow && dark) {
+      ctx.shadowColor = pal.accent;
+      ctx.shadowBlur = 10 * scale;
+    } else if (dark) {
+      ctx.shadowColor = 'rgba(248,250,252,0.45)';
+      ctx.shadowBlur = 4 * scale;
+    }
+    drawRoughDrawable(ctx, drawable, 1);
+    ctx.restore();
+  };
+  const line = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    options: { color?: string; width?: number; glow?: boolean } = {},
+  ): void => {
+    drawInk(
+      gen.line(x1, y1, x2, y2, {
+        stroke: options.color ?? ink,
+        strokeWidth: options.width ?? sw,
+        roughness: 1.4,
+      }),
+      options.glow ?? false,
+    );
+  };
+  const rect = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    options: { color?: string; width?: number; glow?: boolean; fill?: string } = {},
+  ): void => {
+    drawInk(
+      gen.rectangle(x, y, w, h, {
+        stroke: options.color ?? ink,
+        strokeWidth: options.width ?? sw,
+        fill: options.fill,
+        fillStyle: 'hachure',
+        hachureGap: 16 * scale,
+        roughness: 1.7,
+      }),
+      options.glow ?? false,
+    );
+  };
+  const circle = (
+    x: number,
+    y: number,
+    diameter: number,
+    options: { color?: string; width?: number; glow?: boolean; fill?: string } = {},
+  ): void => {
+    drawInk(
+      gen.circle(x, y, diameter, {
+        stroke: options.color ?? ink,
+        strokeWidth: options.width ?? sw,
+        fill: options.fill,
+        fillStyle: 'hachure',
+        hachureGap: 14 * scale,
+        roughness: 1.5,
+      }),
+      options.glow ?? false,
+    );
+  };
+  const curve = (
+    points: Array<[number, number]>,
+    options: { color?: string; width?: number; glow?: boolean } = {},
+  ): void => {
+    drawInk(
+      gen.curve(points, {
+        stroke: options.color ?? ink,
+        strokeWidth: options.width ?? sw,
+        roughness: 1.3,
+      }),
+      options.glow ?? false,
+    );
+  };
+  const moon = (x: number, y: number, r: number): void => {
+    ctx.save();
+    if (dark) {
+      ctx.shadowColor = pal.accent;
+      ctx.shadowBlur = 16 * scale;
+    }
+    ctx.fillStyle = dark ? pal.accent : '#fde68a';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = sw * 0.7;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // Bold hand-drawn horizon that the stickman feet land on.
+  line(-20, groundY, width + 20, groundY, { width: sw * 1.3 });
+  line(width * 0.08, groundY + 12 * scale, width * 0.38, groundY + 8 * scale, {
+    width: sw * 0.6,
+  });
+  line(width * 0.62, groundY + 13 * scale, width * 0.94, groundY + 9 * scale, {
+    width: sw * 0.6,
+  });
+
+  if (setting === 'city') {
+    const count = 5;
+    const stepW = width / count;
+    for (let i = 0; i < count; i += 1) {
+      const bH = height * (0.14 + hash01(i * 13 + opts.scene.id) * 0.2);
+      const bx = i * stepW + 10 * scale + px * 0.5;
+      const bw = stepW - 22 * scale;
+      rect(bx, groundY - bH, bw, bH, { fill: dark ? undefined : pal.farLayer });
+      for (let w = 0; w < 3; w += 1) {
+        const wy = groundY - bH + (28 + w * 34) * scale;
+        if (wy > groundY - 20 * scale) break;
+        circle(bx + bw * 0.28, wy, 7 * scale, {
+          color: w === 1 ? pal.litWindow : ink,
+          width: sw * 0.55,
+          glow: w === 1,
+        });
+        circle(bx + bw * 0.7, wy, 7 * scale, {
+          color: w === 2 ? pal.litWindow : ink,
+          width: sw * 0.55,
+          glow: w === 2,
+        });
+      }
+    }
+  } else if (setting === 'room' || setting === 'office' || setting === 'classroom') {
+    rect(width * 0.3 + px * 0.4, height * 0.12, width * 0.4, height * 0.24, {
+      fill: dark ? undefined : '#e0f2fe',
+    });
+    line(width * 0.5 + px * 0.4, height * 0.12, width * 0.5 + px * 0.4, height * 0.36, {
+      width: sw * 0.7,
+    });
+    line(width * 0.3 + px * 0.4, height * 0.24, width * 0.7 + px * 0.4, height * 0.24, {
+      width: sw * 0.7,
+    });
+    rect(width * 0.2 + px * 0.7, groundY - 70 * scale, width * 0.6, 70 * scale, {
+      fill: dark ? undefined : pal.farLayer,
+      width: sw * 0.85,
+    });
+    if (setting === 'classroom') {
+      rect(width * 0.08, height * 0.16, width * 0.26, height * 0.2, {
+        width: sw * 0.9,
+      });
+      line(width * 0.1, height * 0.22, width * 0.32, height * 0.22, {
+        color: pal.accent,
+        width: sw * 0.7,
+        glow: true,
+      });
+      line(width * 0.1, height * 0.27, width * 0.27, height * 0.27, {
+        width: sw * 0.6,
+      });
+    }
+    if (setting === 'office') {
+      rect(width * 0.62 + px * 0.7, groundY - 130 * scale, width * 0.22, 60 * scale, {
+        width: sw * 0.8,
+      });
+    }
+  } else if (setting === 'night_rooftop') {
+    line(0, groundY - 54 * scale, width, groundY - 54 * scale, { width: sw });
+    for (let i = 0; i < 9; i += 1) {
+      const rx = (i / 8) * width;
+      line(rx, groundY - 54 * scale, rx, groundY - 10 * scale, { width: sw * 0.6 });
+    }
+    rect(width * 0.72 + px * 0.3, groundY - 130 * scale, 74 * scale, 76 * scale, {
+      width: sw * 0.9,
+    });
+    line(
+      width * 0.72 + px * 0.3 + 10 * scale,
+      groundY - 130 * scale,
+      width * 0.72 + px * 0.3 + 64 * scale,
+      groundY - 130 * scale,
+      { width: sw * 0.7 },
+    );
+    moon(width * 0.82 + px * 0.2, height * 0.18, 42 * scale);
+  } else if (setting === 'forest') {
+    for (let i = 0; i < 4; i += 1) {
+      const tx = width * (0.12 + i * 0.24) + px * 0.5;
+      const th = height * (0.16 + hash01(i * 9) * 0.08);
+      line(tx, groundY, tx, groundY - th * 0.45, { width: sw * 1.4 });
+      circle(tx, groundY - th * 0.7, th * 0.8, {
+        fill: dark ? undefined : '#dcfce7',
+        width: sw * 0.9,
+      });
+      line(tx - th * 0.18, groundY - th * 0.1, tx - th * 0.34, groundY - th * 0.28, {
+        width: sw * 0.6,
+      });
+      line(tx + th * 0.18, groundY - th * 0.1, tx + th * 0.34, groundY - th * 0.28, {
+        width: sw * 0.6,
+      });
+    }
+  } else if (setting === 'mountain') {
+    curve(
+      [
+        [0, groundY - 40 * scale],
+        [width * 0.22, height * 0.28],
+        [width * 0.4, groundY - 90 * scale],
+        [width * 0.58, height * 0.22],
+        [width * 0.78, groundY - 70 * scale],
+        [width, height * 0.34],
+      ],
+      { width: sw * 1.2 },
+    );
+    curve(
+      [
+        [width * 0.58, height * 0.22],
+        [width * 0.66, height * 0.3],
+        [width * 0.6, height * 0.34],
+        [width * 0.69, height * 0.38],
+      ],
+      { width: sw * 0.7 },
+    );
+    moon(width * 0.8 + px * 0.2, height * 0.16, 38 * scale);
+  } else if (setting === 'beach' || setting === 'ocean') {
+    for (let w = 0; w < 3; w += 1) {
+      const y = groundY + (w - 1) * 34 * scale;
+      curve(
+        [
+          [0, y],
+          [width * 0.24, y - 14 * scale],
+          [width * 0.5, y + 12 * scale],
+          [width * 0.76, y - 14 * scale],
+          [width, y],
+        ],
+        { color: pal.accent, width: sw * 0.8, glow: w === 0 },
+      );
+    }
+    if (setting === 'beach') {
+      const px0 = width * 0.2 + px * 0.4;
+      curve(
+        [
+          [px0, groundY - 10 * scale],
+          [px0 - 22 * scale, groundY - 110 * scale],
+          [px0 + 26 * scale, groundY - 140 * scale],
+        ],
+        { width: sw * 1.3 },
+      );
+      for (let f = 0; f < 5; f += 1) {
+        const angle = -Math.PI * 0.85 + f * 0.34;
+        line(
+          px0 + 18 * scale,
+          groundY - 138 * scale,
+          px0 + 18 * scale + Math.cos(angle) * 52 * scale,
+          groundY - 138 * scale + Math.sin(angle) * 40 * scale,
+          { width: sw * 0.8 },
+        );
+      }
+      moon(width * 0.76 + px * 0.2, height * 0.18, 34 * scale);
+    }
+  } else if (setting === 'desert') {
+    moon(width * 0.76 + px * 0.2, height * 0.2, 52 * scale);
+    curve(
+      [
+        [0, groundY],
+        [width * 0.3, groundY - 76 * scale],
+        [width * 0.62, groundY - 30 * scale],
+        [width, groundY - 62 * scale],
+      ],
+      { width: sw * 1.1 },
+    );
+    curve(
+      [
+        [0, groundY + 26 * scale],
+        [width * 0.42, groundY - 12 * scale],
+        [width, groundY + 18 * scale],
+      ],
+      { width: sw * 0.8 },
+    );
+  } else if (setting === 'stadium') {
+    curve(
+      [
+        [width * 0.12, groundY - 8 * scale],
+        [width * 0.5, groundY - 46 * scale],
+        [width * 0.88, groundY - 8 * scale],
+      ],
+      { width: sw * 1.2, glow: true },
+    );
+    line(width * 0.5, groundY - 40 * scale, width * 0.5, groundY + 10 * scale, {
+      width: sw * 0.7,
+    });
+    [-1, 1].forEach((side) => {
+      const gx = width / 2 + side * width * 0.24;
+      line(gx, groundY - 8 * scale, gx, groundY - 116 * scale, { width: sw });
+      line(
+        gx - 34 * scale,
+        groundY - 96 * scale,
+        gx + 34 * scale,
+        groundY - 96 * scale,
+        { width: sw },
+      );
+    });
+    for (let i = 0; i < 4; i += 1) {
+      const lx = width * (0.08 + i * 0.28);
+      line(lx, 0, lx, height * 0.16, { width: sw * 0.7, color: pal.accent, glow: true });
+      circle(lx, height * 0.17, 22 * scale, {
+        color: pal.accent,
+        width: sw * 0.6,
+        glow: true,
+      });
+    }
+  } else if (setting === 'market') {
+    for (let i = 0; i < 3; i += 1) {
+      const sx = width * (0.08 + i * 0.32) + px * 0.4;
+      const sy = groundY - 120 * scale;
+      line(sx, sy, sx, groundY, { width: sw * 0.9 });
+      line(sx + 120 * scale, sy, sx + 120 * scale, groundY, { width: sw * 0.9 });
+      curve(
+        [
+          [sx - 12 * scale, sy],
+          [sx + 60 * scale, sy - 46 * scale],
+          [sx + 132 * scale, sy],
+        ],
+        { color: i % 2 === 0 ? pal.accent : ink, width: sw, glow: true },
+      );
+      line(sx, sy + 46 * scale, sx + 120 * scale, sy + 46 * scale, {
+        width: sw * 0.7,
+      });
+      rect(sx + 22 * scale, groundY - 34 * scale, 36 * scale, 34 * scale, {
+        width: sw * 0.7,
+      });
+      rect(sx + 66 * scale, groundY - 26 * scale, 30 * scale, 26 * scale, {
+        width: sw * 0.7,
+      });
+    }
+  } else if (setting === 'hospital') {
+    rect(width * 0.6 + px * 0.4, height * 0.1, width * 0.3, groundY - height * 0.2, {
+      fill: dark ? undefined : pal.farLayer,
+    });
+    rect(width * 0.68 + px * 0.4, height * 0.16, width * 0.14, height * 0.1, {
+      color: pal.accent,
+      width: sw * 0.8,
+      glow: true,
+    });
+    line(width * 0.75 + px * 0.4, height * 0.18, width * 0.75 + px * 0.4, height * 0.24, {
+      color: pal.accent,
+      width: sw * 0.8,
+      glow: true,
+    });
+    line(width * 0.7 + px * 0.4, height * 0.21, width * 0.8 + px * 0.4, height * 0.21, {
+      color: pal.accent,
+      width: sw * 0.8,
+      glow: true,
+    });
+    rect(width * 0.14, groundY - 86 * scale, width * 0.3, 30 * scale, {
+      width: sw * 0.85,
+    });
+    circle(width * 0.16, groundY - 40 * scale, 44 * scale, { width: sw * 0.7 });
+  } else if (setting === 'stage') {
+    curve(
+      [
+        [width * 0.06, 0],
+        [width * 0.18, height * 0.36],
+        [width * 0.08, height * 0.52],
+      ],
+      { color: pal.accent, width: sw * 0.9, glow: true },
+    );
+    curve(
+      [
+        [width * 0.94, 0],
+        [width * 0.82, height * 0.36],
+        [width * 0.92, height * 0.52],
+      ],
+      { color: pal.accent, width: sw * 0.9, glow: true },
+    );
+    for (let i = 0; i < 3; i += 1) {
+      const bx = width * (0.2 + i * 0.3);
+      line(bx, 0, bx + width * 0.08, groundY, {
+        color: pal.litWindow,
+        width: sw * 0.55,
+        glow: true,
+      });
+    }
+  } else if (setting === 'night_sky') {
+    for (let i = 0; i < 26; i += 1) {
+      const sx = hash01(i * 3 + 1) * width;
+      const sy = hash01(i * 7 + 2) * height * 0.55;
+      const r = (1 + hash01(i * 11 + 3) * 2.2) * scale;
+      ctx.fillStyle = i % 4 === 0 ? pal.accent : ink;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    moon(width * 0.74 + px * 0.2, height * 0.2, 54 * scale);
+  } else if (setting === 'abstract') {
+    circle(width * 0.24 + px * 0.3, height * 0.28, 110 * scale, {
+      width: sw * 0.9,
+      glow: true,
+    });
+    circle(width * 0.78 + px * 0.4, height * 0.36, 74 * scale, {
+      color: pal.accent,
+      width: sw * 0.8,
+      glow: true,
+    });
+    curve(
+      [
+        [width * 0.1, groundY - 20 * scale],
+        [width * 0.38, groundY - 120 * scale],
+        [width * 0.64, groundY - 30 * scale],
+        [width * 0.92, groundY - 140 * scale],
+      ],
+      { width: sw * 0.8 },
+    );
+  } else {
+    circle(width * 0.76 + px * 0.2, height * 0.2, 96 * scale, {
+      color: pal.accent,
+      fill: dark ? undefined : pal.litWindow,
+      width: sw * 0.9,
+      glow: true,
+    });
+  }
+
+  // Sparse sketch tufts along the ground line for hand-drawn texture.
+  for (let i = 0; i < 7; i += 1) {
+    const gx = width * (0.08 + i * 0.13) + Math.sin(timeSec * 0.6 + i) * 3 * scale;
+    line(gx, groundY + 2 * scale, gx - 6 * scale, groundY + 14 * scale, {
+      width: sw * 0.5,
+    });
+    line(gx, groundY + 2 * scale, gx + 2 * scale, groundY + 16 * scale, {
+      width: sw * 0.5,
+    });
+  }
+}
+
 const EXPANDED_SCENE_SETTINGS: ReadonlySet<SceneSetting> = new Set<SceneSetting>([
   'beach',
   'mountain',
@@ -2577,7 +3063,11 @@ export function drawProceduralWorld(
     ctx.translate(width / 2, height / 2);
     ctx.scale(cameraZoom, cameraZoom);
     ctx.translate(-width / 2, -height / 2);
-    drawRoughSketchWorld(ctx, opts, setting, pal, inkProgress);
+    if (style === 'stick_figure') {
+      drawStickmanInkStage(ctx, opts, setting, pal);
+    } else {
+      drawRoughSketchWorld(ctx, opts, setting, pal, inkProgress);
+    }
     ctx.restore();
     drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
     return;

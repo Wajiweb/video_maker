@@ -3,9 +3,11 @@ import type {
   CharacterAction,
   CharacterEmotion,
   CharacterSlot,
+  StickmanAccessory,
   Theme,
   VisualStyle,
 } from '../types/script';
+import { resolveStickmanAccessory } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import { getStyleSpeechBubbleFont } from './fonts';
 import {
@@ -37,6 +39,7 @@ export interface ResolvedCharacter {
   hold?: string;
   items?: string[];
   color?: string;
+  stickmanAccessory?: StickmanAccessory;
 }
 
 export interface CharacterTraits {
@@ -46,6 +49,11 @@ export interface CharacterTraits {
   outfitColor: string;
   accentColor: string;
   accessory: 'none' | 'glasses' | 'headphones' | 'tie' | 'scarf';
+}
+
+interface StickPoint {
+  x: number;
+  y: number;
 }
 
 export interface DrawCharactersOptions {
@@ -138,7 +146,27 @@ const ACTING_RULES: Array<{
     action: 'hug',
   },
   {
-    pattern: /\b(angry|furious|rage|scream|yell|betray|fight|hate)\b/i,
+    pattern: /\b(fight|fighting|battle|clash|punch|punching|kick|kicking|duel|combat)\b/i,
+    emotion: 'angry',
+    action: 'fight',
+  },
+  {
+    pattern: /\b(dodge|dodging|evade|duck|sidestep|matrix)\b/i,
+    emotion: 'surprised',
+    action: 'dodge',
+  },
+  {
+    pattern: /\b(facepalm|sigh|embarrassed|cringe|stupid mistake)\b/i,
+    emotion: 'sad',
+    action: 'facepalm',
+  },
+  {
+    pattern: /\b(shrug|no idea|who knows|confused|uncertain|meh)\b/i,
+    emotion: 'neutral',
+    action: 'shrug',
+  },
+  {
+    pattern: /\b(angry|furious|rage|scream|yell|betray|hate)\b/i,
     emotion: 'angry',
     action: 'point',
   },
@@ -208,6 +236,10 @@ export function resolveSceneCharacters(
     const items = slot?.items ?? c?.items;
     const color = c?.color;
     const role = base.role ?? c?.role;
+    const stickmanAccessory = resolveStickmanAccessory(
+      role,
+      slot?.stickmanAccessory ?? c?.stickmanAccessory,
+    );
 
     const out: ResolvedCharacter = {
       id: base.id,
@@ -216,6 +248,10 @@ export function resolveSceneCharacters(
       action: base.action,
       ...(base.speechBubble !== undefined ? { speechBubble: base.speechBubble } : {}),
     };
+    const explicitAccessory = slot?.stickmanAccessory ?? c?.stickmanAccessory;
+    if (stickmanAccessory !== 'none' || explicitAccessory !== undefined) {
+      out.stickmanAccessory = stickmanAccessory;
+    }
     if (species !== undefined) out.species = species;
     if (arms !== undefined) out.arms = arms;
     if (halo !== undefined) out.halo = halo;
@@ -588,11 +624,13 @@ function drawCharacterSingle(
   const isRunning = char.action === 'run';
   const isWalking = char.action === 'walk';
   const isDancing = char.action === 'dance';
-  const isJumping = char.action === 'jump';
+  const isJumping = char.action === 'celebrate';
   const isCelebrating = char.action === 'celebrate';
+  const isFightAction =
+    char.action === 'fight' || char.action === 'punch' || char.action === 'kick';
   const isSquashAction =
     isJumping ||
-    char.action === 'attack' ||
+    isFightAction ||
     char.action === 'shock' ||
     isCelebrating ||
     char.action === 'fall';
@@ -624,7 +662,7 @@ function drawCharacterSingle(
       ? 0.06 * facingDir
       : isDancing
         ? Math.sin(timeSec * 6) * 0.09
-        : char.action === 'attack'
+        : isFightAction
           ? 0.2 * facingDir
           : char.action === 'think'
             ? -0.05
@@ -756,15 +794,21 @@ function drawCharacterSingle(
     const cheer = Math.sin(timeSec * 10 - 0.3) * 10 * charScale;
     leftHand = { x: -torsoW * 0.84, y: shoulderY - 62 * charScale + cheer };
     rightHand = { x: torsoW * 0.84, y: shoulderY - 62 * charScale - cheer };
-  } else if (char.action === 'point' || char.action === 'attack') {
+  } else if (char.action === 'point' || isFightAction) {
     leftHand = { x: -torsoW * 0.62, y: shoulderY + 46 * charScale };
     rightHand = {
-      x: torsoW * (char.action === 'attack' ? 1.32 : 1.15) * facingDir,
-      y: shoulderY - (char.action === 'attack' ? 24 : 12) * charScale,
+      x: torsoW * (isFightAction ? 1.32 : 1.15) * facingDir,
+      y: shoulderY - (isFightAction ? 24 : 12) * charScale,
     };
   } else if (char.action === 'think') {
     leftHand = { x: -torsoW * 0.56, y: shoulderY + 48 * charScale };
     rightHand = { x: 14 * charScale, y: -torsoH - 12 * charScale };
+  } else if (char.action === 'shrug') {
+    leftHand = { x: -torsoW * 0.92, y: shoulderY - 8 * charScale };
+    rightHand = { x: torsoW * 0.92, y: shoulderY - 8 * charScale };
+  } else if (char.action === 'facepalm') {
+    leftHand = { x: -torsoW * 0.58, y: shoulderY + 48 * charScale };
+    rightHand = { x: 12 * charScale, y: -torsoH - 26 * charScale };
   } else if (char.action === 'cry') {
     leftHand = { x: -22 * charScale, y: -torsoH - 22 * charScale };
     rightHand = { x: 22 * charScale, y: -torsoH - 22 * charScale };
@@ -1221,6 +1265,672 @@ function drawRoughStickFigure(
 }
 
 /**
+ * Flagship articulated Stickman rig: 12fps hand-drawn ink boil, expressive
+ * multi-joint poses, role accessories, and a shared ground line. Pure canvas.
+ */
+function drawStickmanFigure(
+  ctx: ProceduralCanvas2DContext,
+  char: ResolvedCharacter,
+  traits: CharacterTraits,
+  centerX: number,
+  groundY: number,
+  charScale: number,
+  theme: Theme,
+  timeSec: number,
+  isSpeaking: boolean,
+  viseme: VisemeId | null,
+  facingDir: 1 | -1,
+  slotIndex: number,
+  seed: number,
+): void {
+  const act = char.action;
+  const isRun = act === 'run';
+  const isWalk = act === 'walk';
+  const isFight = act === 'fight' || act === 'punch' || act === 'kick';
+  const isDodge = act === 'dodge';
+  const isHappy = char.emotion === 'happy';
+  const isSad = char.emotion === 'sad';
+  const isAngry = char.emotion === 'angry';
+  const isSurprised = char.emotion === 'surprised';
+  const isScared = char.emotion === 'scared';
+
+  const roleText = `${char.id} ${char.role ?? ''}`;
+  const isVillain = /\b(villain|enemy|demon|devil|monster|nemesis|evil)\b/i.test(roleText);
+  const isHero =
+    !isVillain && (/\b(hero|champion|king|queen|legend|savior)\b/i.test(roleText) || char.id === 'hero');
+  const glowColor = isVillain ? '#22d3ee' : isHero ? '#fbbf24' : null;
+  const ink = theme === 'clean_light' ? '#111827' : '#f8fafc';
+  const accent =
+    theme === 'clean_light'
+      ? '#b45309'
+      : glowColor ?? traits.accentColor;
+  const hasGlow = glowColor !== null && theme !== 'clean_light';
+
+  // 12fps hand-drawn boil: deterministic micro-jitter per joint.
+  const boilFrame = Math.floor(timeSec * 12);
+  const boilCache = new Map<number, number>();
+  const boil = (index: number): number => {
+    const cached = boilCache.get(index);
+    if (cached !== undefined) return cached;
+    const raw =
+      Math.sin(boilFrame * 12.9898 + index * 78.233 + (seed % 997) * 0.731) *
+      43758.5453;
+    const value = (raw - Math.floor(raw) - 0.5) * 1.9;
+    boilCache.set(index, value);
+    return value;
+  };
+  const jp = (x: number, y: number, idx: number): StickPoint => ({
+    x: x + boil(idx),
+    y: y + boil(idx + 0.5),
+  });
+
+  const cycle = timeSec + slotIndex * 1.7;
+  const walkSwing = Math.sin(cycle * (isRun ? 12 : 7));
+  const bob = isRun
+    ? -Math.abs(Math.sin(cycle * 12)) * 8
+    : isWalk
+      ? -Math.abs(Math.sin(cycle * 7)) * 4
+      : act === 'dance'
+        ? Math.sin(cycle * 8) * 5
+        : Math.sin(cycle * 2.4) * 1.8;
+  const hop =
+    act === 'celebrate' ? -Math.max(0, Math.sin(cycle * 5)) * 16 : 0;
+  const floatY = char.float ? -30 - Math.sin(cycle * 2.4) * 8 : 0;
+  const elevation = Math.max(0, -(bob + hop + floatY) * charScale);
+
+  drawContactShadow(ctx, centerX, groundY, charScale, elevation);
+
+  let lean = 0;
+  if (isRun) lean = 0.16;
+  else if (isWalk) lean = 0.05;
+  else if (isDodge) lean = -0.46;
+  else if (act === 'punch' || act === 'fight') lean = 0.12;
+  else if (act === 'think') lean = 0.07;
+  else if (act === 'facepalm' || isSad) lean = 0.05;
+  const leanRad = lean * facingDir;
+  const leanShift = (depth: number): number => Math.tan(leanRad) * depth;
+
+  ctx.save();
+  ctx.translate(centerX, groundY + (bob + hop + floatY) * charScale);
+  if (act === 'fall') {
+    ctx.rotate(-0.92 * facingDir);
+  }
+  ctx.scale(charScale, charScale);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+
+  const applyInk = (lineWidth: number): void => {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = hasGlow ? glowColor : 'transparent';
+    ctx.shadowBlur = hasGlow ? 7 : 0;
+  };
+  const drawPolyline = (points: StickPoint[], lineWidth = 4.6): void => {
+    if (points.length < 2) return;
+    applyInk(lineWidth);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  };
+  const drawLine = (
+    a: StickPoint,
+    b: StickPoint,
+    lineWidth = 4.6,
+  ): void => drawPolyline([a, b], lineWidth);
+
+  const hipY = isDodge ? -110 : isFight ? -116 : -124;
+  const neckY = -244;
+  const headR = 32;
+  const headCY = -278;
+  const shoulderY = -228;
+  const shoulderSpread = 17;
+  const hip = jp(0, hipY, 1);
+  const neck = jp(leanShift(hipY - neckY), neckY, 2);
+  const headC = jp(leanShift(hipY - headCY), headCY, 3);
+  const shoulderL = jp(leanShift(hipY - shoulderY) - shoulderSpread, shoulderY, 4);
+  const shoulderR = jp(leanShift(hipY - shoulderY) + shoulderSpread, shoulderY, 5);
+
+  // ---- Legs (feet always land on local y = 0) ----
+  let kneeL: StickPoint;
+  let kneeR: StickPoint;
+  let ankleL: StickPoint;
+  let ankleR: StickPoint;
+  const legWidth = 4.6;
+
+  if (isWalk || isRun) {
+    const swing = walkSwing * (isRun ? 36 : 22);
+    const lift = isRun ? 30 : 16;
+    const liftL = Math.max(0, walkSwing) * lift;
+    const liftR = Math.max(0, -walkSwing) * lift;
+    ankleL = jp(-12 + swing, -liftL, 6);
+    ankleR = jp(12 - swing, -liftR, 7);
+    kneeL = jp(ankleL.x * 0.55 - 4, -62 - liftL * 0.4, 8);
+    kneeR = jp(ankleR.x * 0.55 + 4, -62 - liftR * 0.4, 9);
+  } else if (act === 'kick') {
+    const thrust = 0.45 + 0.55 * Math.max(0, Math.sin(cycle * 3.4));
+    ankleL = jp(-14, 0, 6);
+    kneeL = jp(-18, -60, 8);
+    kneeR = jp(26 + thrust * 24, -86 - thrust * 10, 7);
+    ankleR = jp(44 + thrust * 44, -58 - thrust * 34, 9);
+  } else if (isDodge) {
+    ankleL = jp(-34, 0, 6);
+    ankleR = jp(30, 0, 7);
+    kneeL = jp(-40, -54, 8);
+    kneeR = jp(36, -52, 9);
+  } else if (isFight) {
+    ankleL = jp(-30, 0, 6);
+    ankleR = jp(30, 0, 7);
+    kneeL = jp(-24, -56, 8);
+    kneeR = jp(24, -54, 9);
+  } else if (act === 'dance') {
+    const sway = Math.sin(cycle * 8) * 12;
+    ankleL = jp(-26 + sway, 0, 6);
+    ankleR = jp(26 + sway, 0, 7);
+    kneeL = jp(-18 + sway, -60, 8);
+    kneeR = jp(18 + sway, -60, 9);
+  } else {
+    const shuffle =
+      act === 'celebrate'
+        ? Math.sin(cycle * 10) * 3
+        : act === 'talk'
+          ? Math.sin(cycle * 4) * 1.5
+          : 0;
+    ankleL = jp(-18 - shuffle, 0, 6);
+    ankleR = jp(18 + shuffle, 0, 7);
+    kneeL = jp(-20, -62, 8);
+    kneeR = jp(20, -62, 9);
+  }
+
+  const footDirection = facingDir;
+  const footLine = (ankle: StickPoint): StickPoint => ({
+    x: ankle.x + 12 * footDirection,
+    y: ankle.y - 1,
+  });
+
+  // ---- Arms: two-bone kinematics + expressive hand overrides ----
+  const armUpper = 50;
+  const armLower = 46;
+  const armAngles = (
+    side: 1 | -1,
+    upper: number,
+    bend: number,
+  ): { elbow: StickPoint; hand: StickPoint } => {
+    const shoulder = side === 1 ? shoulderR : shoulderL;
+    const elbow = jp(
+      shoulder.x + side * Math.sin(upper) * armUpper,
+      shoulder.y + Math.cos(upper) * armUpper,
+      side === 1 ? 10 : 12,
+    );
+    const hand = jp(
+      elbow.x + side * Math.sin(upper + bend) * armLower,
+      elbow.y + Math.cos(upper + bend) * armLower,
+      side === 1 ? 13 : 14,
+    );
+    return { elbow, hand };
+  };
+  const armIK = (
+    side: 1 | -1,
+    target: StickPoint,
+  ): { elbow: StickPoint; hand: StickPoint } => {
+    const shoulder = side === 1 ? shoulderR : shoulderL;
+    const dx = target.x - shoulder.x;
+    const dy = target.y - shoulder.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const reach = Math.min(armUpper + armLower - 2, Math.max(14, dist));
+    const along =
+      (armUpper * armUpper - armLower * armLower + reach * reach) / (2 * reach);
+    const bendHeight = Math.sqrt(Math.max(0, armUpper * armUpper - along * along));
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const elbow = jp(
+      shoulder.x + ux * along - uy * bendHeight * side,
+      shoulder.y + uy * along + ux * bendHeight * side,
+      side === 1 ? 10 : 12,
+    );
+    return { elbow, hand: jp(target.x, target.y, side === 1 ? 13 : 14) };
+  };
+
+  let armL: { elbow: StickPoint; hand: StickPoint };
+  let armR: { elbow: StickPoint; hand: StickPoint };
+  const gestureWave = isSpeaking ? Math.sin(timeSec * 9) * 0.22 : 0;
+
+  if (act === 'point') {
+    armL = armAngles(-1, 0.28, 0.18);
+    armR = armIK(1, { x: shoulderR.x + 78, y: shoulderY - 2 });
+  } else if (act === 'punch') {
+    const thrust = 0.35 + 0.65 * Math.max(0, Math.sin(cycle * 7));
+    armL = armAngles(-1, 0.95, 2.6);
+    armR = armAngles(1, 0.9 + thrust * 0.55, 2.7 - thrust * 2.55);
+  } else if (act === 'fight') {
+    const bobFists = Math.sin(cycle * 9) * 2.5;
+    armL = armAngles(-1, 0.95, 2.7 + bobFists * 0.02);
+    armR = armAngles(1, 0.95, 2.7 - bobFists * 0.02);
+  } else if (act === 'kick') {
+    armL = armAngles(-1, 1.05, 2.5);
+    armR = armAngles(1, 1.15, 2.4);
+  } else if (isDodge) {
+    armL = armAngles(-1, 1.65, 1.1);
+    armR = armAngles(1, 1.85, 1.25);
+  } else if (act === 'celebrate') {
+    const cheer = Math.sin(cycle * 10) * 0.16;
+    armL = armAngles(-1, 2.42 + cheer, 0.18);
+    armR = armAngles(1, 2.42 - cheer, 0.18);
+  } else if (act === 'dance') {
+    const groove = Math.sin(cycle * 9) * 0.55;
+    armL = armAngles(-1, 1.7 + groove, 0.5);
+    armR = armAngles(1, 1.7 - groove, 0.5);
+  } else if (act === 'facepalm') {
+    armL = armAngles(-1, 0.22, 0.16);
+    armR = armIK(1, { x: headC.x + 14, y: headC.y + 4 });
+  } else if (act === 'think') {
+    armL = armAngles(-1, 0.24, 0.16);
+    armR = armIK(1, { x: headC.x + 10, y: headC.y + 30 });
+  } else if (act === 'shrug') {
+    armL = armAngles(-1, 1.55, 1.02);
+    armR = armAngles(1, 1.55, 1.02);
+  } else if (act === 'hug') {
+    armL = armAngles(-1, 1.38, 0.38);
+    armR = armAngles(1, 1.38, 0.42);
+  } else if (act === 'cry') {
+    const sob = Math.sin(cycle * 11) * 2;
+    armL = armIK(-1, { x: headC.x - 20, y: headC.y + 16 + sob });
+    armR = armIK(1, { x: headC.x + 20, y: headC.y + 16 + sob });
+  } else if (act === 'shock') {
+    armL = armAngles(-1, 2.3, 0.4);
+    armR = armAngles(1, 2.3, 0.4);
+  } else if (act === 'talk') {
+    armL = armAngles(-1, 0.3, 0.16);
+    armR = armAngles(1, 1.42 + gestureWave, -0.55 - gestureWave * 0.5);
+  } else if (isWalk || isRun) {
+    const swing = walkSwing * (isRun ? 0.75 : 0.4);
+    armL = armAngles(-1, 0.25 + swing, 0.18);
+    armR = armAngles(1, 0.25 - swing, 0.18);
+  } else {
+    const idleSway = Math.sin(cycle * 2.6) * 0.06;
+    armL = armAngles(-1, 0.24 + idleSway, 0.14);
+    armR = armAngles(1, 0.24 - idleSway, 0.14);
+  }
+
+  // ---- Accessories resolved (explicit wins, then flags) ----
+  let accessory: StickmanAccessory = char.stickmanAccessory ?? 'none';
+  if (accessory === 'none' && char.crown) accessory = 'crown';
+  if (accessory === 'none' && char.cape) accessory = 'cape';
+
+  // Cape is drawn behind the body.
+  if (accessory === 'cape') {
+    const flap = Math.sin(timeSec * 5.2 + slotIndex) * 8;
+    applyInk(3.4);
+    ctx.fillStyle = hasGlow
+      ? `${glowColor}44`
+      : theme === 'clean_light'
+        ? 'rgba(17, 24, 39, 0.10)'
+        : 'rgba(248, 250, 252, 0.12)';
+    ctx.beginPath();
+    ctx.moveTo(shoulderL.x + 2, shoulderL.y + 4);
+    ctx.quadraticCurveTo(-34 - 18 * facingDir, hipY + 24 + flap, -16 - 34 * facingDir, hipY + 66 + flap);
+    ctx.quadraticCurveTo(0, hipY + 48, 16 - 34 * facingDir, hipY + 66 + flap);
+    ctx.quadraticCurveTo(34 - 18 * facingDir, hipY + 24 + flap, shoulderR.x - 2, shoulderR.y + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // Legs then torso then arms then head keeps ink occlusion readable.
+  drawPolyline([hip, kneeL, ankleL], legWidth);
+  drawPolyline([hip, kneeR, ankleR], legWidth);
+  drawLine(ankleL, footLine(ankleL), legWidth * 0.85);
+  drawLine(ankleR, footLine(ankleR), legWidth * 0.85);
+  drawPolyline([hip, neck], 4.8);
+  drawPolyline([shoulderL, shoulderR], 4.2);
+
+  drawPolyline([shoulderL, armL.elbow, armL.hand], 4.3);
+  drawPolyline([shoulderR, armR.elbow, armR.hand], 4.3);
+
+  // Hands: small ink knobs so fists/palms read clearly.
+  applyInk(4.3);
+  [armL.hand, armR.hand].forEach((hand) => {
+    ctx.beginPath();
+    ctx.arc(hand.x, hand.y, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = ink;
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  // Pointer stick accessory (or pointing gesture) extends the hand line.
+  const pointerHand = armR.hand;
+  const pointing = act === 'point' || act === 'talk';
+  if (accessory === 'pointer_stick') {
+    const dir = pointing ? 1 : 0.35;
+    const stickEnd = {
+      x: pointerHand.x + 58 * dir * facingDir,
+      y: pointerHand.y - (pointing ? 2 : 30) + Math.sin(cycle * 3) * 2,
+    };
+    drawLine(pointerHand, stickEnd, 2.8);
+    applyInk(2.8);
+    ctx.beginPath();
+    ctx.arc(stickEnd.x, stickEnd.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // ---- Head + facial expression ----
+  applyInk(5);
+  ctx.beginPath();
+  ctx.arc(headC.x, headC.y, headR + boil(15) * 0.4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  const eyeY = headC.y - 5;
+  const eyeSpread = 12;
+  const blink = (timeSec + slotIndex * 0.83) % 3.9 < 0.12;
+  const pupilTremble = isScared ? Math.sin(timeSec * 38) * 1.3 : 0;
+
+  applyInk(3.1);
+  if (blink) {
+    [-1, 1].forEach((side) => {
+      const ex = headC.x + side * eyeSpread;
+      ctx.beginPath();
+      ctx.moveTo(ex - 5, eyeY);
+      ctx.lineTo(ex + 5, eyeY);
+      ctx.stroke();
+    });
+  } else if (isHappy) {
+    [-1, 1].forEach((side) => {
+      const ex = headC.x + side * eyeSpread;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + 2, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    });
+  } else if (isAngry) {
+    [-1, 1].forEach((side) => {
+      const ex = headC.x + side * eyeSpread;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + 1, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 7, eyeY - 8);
+      ctx.lineTo(ex + side * 5, eyeY - 3);
+      ctx.stroke();
+    });
+  } else if (isSurprised || isScared) {
+    [-1, 1].forEach((side) => {
+      const ex = headC.x + side * eyeSpread;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY, 6.4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ex + pupilTremble, eyeY, 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = ink;
+      ctx.fill();
+    });
+  } else if (isSad) {
+    [-1, 1].forEach((side) => {
+      const ex = headC.x + side * eyeSpread;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + 2, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 7, eyeY - 5);
+      ctx.lineTo(ex + side * 4, eyeY - 8);
+      ctx.stroke();
+    });
+  } else {
+    [-1, 1].forEach((side) => {
+      const ex = headC.x + side * eyeSpread;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY, 2.9, 0, Math.PI * 2);
+      ctx.fillStyle = ink;
+      ctx.fill();
+    });
+  }
+
+  // Mouth: viseme lipsync while speaking, else emotion-specific mouth.
+  if (isSpeaking) {
+    ctx.save();
+    ctx.translate(headC.x, 0);
+    drawMouthByViseme(
+      ctx,
+      viseme,
+      char.emotion,
+      headC.y + 20,
+      1,
+      true,
+      timeSec,
+      ink,
+    );
+    ctx.restore();
+  } else {
+    applyInk(3.1);
+    const mouthY = headC.y + 20;
+    if (isAngry) {
+      ctx.beginPath();
+      ctx.rect(headC.x - 11, mouthY - 4, 22, 8);
+      ctx.stroke();
+      for (let i = -1; i <= 1; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(headC.x + i * 6, mouthY - 4);
+        ctx.lineTo(headC.x + i * 6, mouthY + 4);
+        ctx.stroke();
+      }
+    } else if (isHappy) {
+      ctx.beginPath();
+      ctx.arc(headC.x, mouthY - 3, 11, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+    } else if (isSad) {
+      ctx.beginPath();
+      ctx.arc(headC.x, mouthY + 9, 10, 1.16 * Math.PI, 1.84 * Math.PI);
+      ctx.stroke();
+    } else if (isSurprised || isScared) {
+      const wavy = isScared ? Math.sin(timeSec * 18) * 1.6 : 0;
+      ctx.beginPath();
+      ctx.ellipse(headC.x + wavy, mouthY, 5.5, 7.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(headC.x - 8, mouthY + (act === 'shrug' ? 2 : 0));
+      ctx.quadraticCurveTo(headC.x, mouthY + 4, headC.x + 8, mouthY - 1);
+      ctx.stroke();
+    }
+  }
+
+  // Sweat drop for surprise/scared.
+  if ((isSurprised || isScared) && act !== 'cry') {
+    const drip = (timeSec * 1.4 + slotIndex) % 1;
+    const sx = headC.x + headR * 0.86;
+    const sy = headC.y - 6 + drip * 12;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.2, 1 - drip);
+    applyInk(2.4);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 7);
+    ctx.quadraticCurveTo(sx + 5, sy + 1, sx, sy + 5);
+    ctx.quadraticCurveTo(sx - 5, sy + 1, sx, sy - 7);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Tears for crying/sad beats.
+  if (isSad || act === 'cry') {
+    [-1, 1].forEach((side) => {
+      const phase = (timeSec * 1.1 + (side === 1 ? 0.45 : 0)) % 1;
+      const tx = headC.x + side * (eyeSpread + 2);
+      const ty = eyeY + 8 + phase * 36;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.15, 1 - phase);
+      applyInk(2.4);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(tx + side * 4, ty + 8, tx, ty + 13);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // ---- Accessories ----
+  if (accessory === 'crown') {
+    applyInk(2.8);
+    ctx.fillStyle = '#fbbf24';
+    const cy = headC.y - headR - 7;
+    ctx.beginPath();
+    ctx.moveTo(headC.x - 20, cy);
+    ctx.lineTo(headC.x - 17, cy - 18);
+    ctx.lineTo(headC.x - 6, cy - 8);
+    ctx.lineTo(headC.x, cy - 26);
+    ctx.lineTo(headC.x + 6, cy - 8);
+    ctx.lineTo(headC.x + 17, cy - 18);
+    ctx.lineTo(headC.x + 20, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (accessory === 'horns') {
+    applyInk(3.4);
+    [-1, 1].forEach((side) => {
+      ctx.beginPath();
+      ctx.moveTo(headC.x + side * 14, headC.y - headR + 5);
+      ctx.quadraticCurveTo(
+        headC.x + side * 26,
+        headC.y - headR - 12,
+        headC.x + side * 19,
+        headC.y - headR - 25,
+      );
+      ctx.stroke();
+    });
+  } else if (accessory === 'headband') {
+    applyInk(4);
+    ctx.beginPath();
+    ctx.moveTo(headC.x - headR + 3, headC.y - 13);
+    ctx.lineTo(headC.x + headR - 3, headC.y - 15);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(headC.x - headR + 2, headC.y - 13);
+    ctx.lineTo(headC.x - headR - 15, headC.y - 4 + Math.sin(timeSec * 7) * 3);
+    ctx.moveTo(headC.x - headR + 2, headC.y - 13);
+    ctx.lineTo(headC.x - headR - 12, headC.y - 20 + Math.sin(timeSec * 6) * 2);
+    ctx.stroke();
+  } else if (accessory === 'glasses') {
+    applyInk(2.6);
+    [-1, 1].forEach((side) => {
+      ctx.beginPath();
+      ctx.arc(headC.x + side * eyeSpread, eyeY, 8.4, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.moveTo(headC.x - eyeSpread + 8.4, eyeY);
+    ctx.lineTo(headC.x + eyeSpread - 8.4, eyeY);
+    ctx.moveTo(headC.x - eyeSpread - 8.4, eyeY);
+    ctx.lineTo(headC.x - headR + 2, eyeY - 2);
+    ctx.moveTo(headC.x + eyeSpread + 8.4, eyeY);
+    ctx.lineTo(headC.x + headR - 2, eyeY - 2);
+    ctx.stroke();
+  } else if (accessory === 'tie') {
+    applyInk(2.4);
+    ctx.fillStyle = theme === 'clean_light' ? '#dc2626' : '#fbbf24';
+    ctx.beginPath();
+    ctx.moveTo(neck.x - 4, neck.y + 4);
+    ctx.lineTo(neck.x + 4, neck.y + 4);
+    ctx.lineTo(neck.x + 6, neck.y + 20);
+    ctx.lineTo(neck.x, neck.y + 44);
+    ctx.lineTo(neck.x - 6, neck.y + 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // ---- Action glyphs / motion accents ----
+  const glyphX = headC.x + 60 * facingDir;
+  const glyphY = headC.y - 6;
+  const glyphPop = Math.sin(cycle * 4) * 3;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = accent;
+  ctx.strokeStyle = accent;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = hasGlow ? 8 : 0;
+  if (act === 'think') {
+    // Lightbulb
+    const bx = glyphX;
+    const by = glyphY - 18 + glyphPop;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, Math.PI * 0.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - 4, by + 9);
+    ctx.lineTo(bx - 3, by + 15);
+    ctx.lineTo(bx + 3, by + 15);
+    ctx.lineTo(bx + 4, by + 9);
+    ctx.stroke();
+    for (let r = 0; r < 5; r += 1) {
+      const angle = -Math.PI / 2 + (r - 2) * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(angle) * 15, by + Math.sin(angle) * 15);
+      ctx.lineTo(bx + Math.cos(angle) * 21, by + Math.sin(angle) * 21);
+      ctx.stroke();
+    }
+  } else {
+    let glyph = '';
+    if (act === 'shrug') glyph = '?';
+    else if (act === 'point') glyph = '!';
+    else if (act === 'celebrate') glyph = '★';
+    else if (act === 'hug') glyph = '♥';
+    else if (act === 'punch' || act === 'fight') glyph = '✹';
+    else if (act === 'facepalm') glyph = '…';
+    else if (act === 'dodge') glyph = '»';
+    if (glyph) {
+      ctx.font = '900 34px system-ui, sans-serif';
+      ctx.fillText(glyph, glyphX, glyphY + glyphPop);
+    }
+  }
+  ctx.restore();
+
+  // Punch/kick motion arcs.
+  if (act === 'punch' || act === 'kick') {
+    ctx.save();
+    ctx.globalAlpha = 0.65;
+    applyInk(2.4);
+    const origin = act === 'kick' ? ankleR : armR.hand;
+    for (let a = 0; a < 3; a += 1) {
+      ctx.beginPath();
+      ctx.arc(
+        origin.x - 14 * facingDir,
+        origin.y + a * 6,
+        16 + a * 6,
+        -0.5 + Math.PI * (facingDir === 1 ? 0 : 1),
+        0.5 + Math.PI * (facingDir === 1 ? 0 : 1),
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  if (char.speechBubble) {
+    // Alternate bubbles sit higher so paired characters' tails don't collide.
+    const bubbleStagger = slotIndex % 2 === 1 ? 54 * charScale : 0;
+    drawSpeechBubble(
+      ctx,
+      char.speechBubble,
+      centerX,
+      groundY + (bob + hop + floatY + headCY - headR - 18) * charScale - bubbleStagger,
+      charScale,
+      'stick_figure',
+      seed,
+    );
+  }
+}
+
+/**
  * Pure Canvas 2D animated character stage renderer (zero DOM).
  */
 export function drawProceduralCharacters(
@@ -1233,6 +1943,7 @@ export function drawProceduralCharacters(
     scale,
     scene,
     style,
+    theme,
     timeSec,
     localTimeSec,
     isSpeaking,
@@ -1248,9 +1959,17 @@ export function drawProceduralCharacters(
 
   const speech = getActiveSpeechState(scene.words, timeSec);
   const viseme = speech?.viseme ?? null;
-  const charScale = scale * (characters.length > 1 ? 0.92 : 1.05);
+  const stickmanScaleBoost = style === 'stick_figure' ? 1.28 : 1;
+  const charScale =
+    scale * (characters.length > 1 ? 0.92 : 1.05) * stickmanScaleBoost;
   const stageBaseY = height * 0.6;
-  const spread = width * (characters.length === 2 ? 0.2 : 0.25);
+  const spread =
+    width *
+    (characters.length === 2
+      ? style === 'stick_figure'
+        ? 0.24
+        : 0.2
+      : 0.25);
 
   const inkProgress =
     style === 'whiteboard_sketch'
@@ -1278,7 +1997,26 @@ export function drawProceduralCharacters(
     const effectiveBubble =
       char.speechBubble ?? (idx === 1 ? scene.bubble2 ?? null : null);
 
-    if (style === 'stick_figure' || style === 'whiteboard_sketch' || style === 'chalkboard') {
+    if (style === 'stick_figure') {
+      drawStickmanFigure(
+        ctx,
+        { ...char, speechBubble: effectiveBubble },
+        traits,
+        cx,
+        height * 0.66,
+        charScale,
+        theme,
+        timeSec,
+        idx === 0 && isSpeaking,
+        idx === 0 ? viseme : null,
+        facingDir,
+        idx,
+        charSeed,
+      );
+      return;
+    }
+
+    if (style === 'whiteboard_sketch' || style === 'chalkboard') {
       drawContactShadow(
         ctx,
         cx,

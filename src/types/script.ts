@@ -115,6 +115,43 @@ export const VISUAL_STYLES = [
   'neon_cyber',
 ] as const;
 
+const VISUAL_STYLE_ALIASES: Record<string, VisualStyle> = {
+  stickman: 'stick_figure',
+  stick_man: 'stick_figure',
+  stick_men: 'stick_figure',
+  stickman_animation: 'stick_figure',
+  stick_figures: 'stick_figure',
+  stickfigure: 'stick_figure',
+  stick: 'stick_figure',
+  whiteboard: 'whiteboard_sketch',
+  whiteboard_sketch_marker: 'whiteboard_sketch',
+  neon: 'neon_cyber',
+  cyberpunk: 'neon_cyber',
+};
+
+export const VisualStyleSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!normalized) return normalized;
+    if ((VISUAL_STYLES as readonly string[]).includes(normalized)) {
+      return normalized;
+    }
+    return VISUAL_STYLE_ALIASES[normalized] ?? normalized;
+  },
+  z.enum(VISUAL_STYLES, {
+    errorMap: () => ({
+      message: `style must be one of: ${VISUAL_STYLES.join(', ')}.`,
+    }),
+  }),
+);
+
+export function normalizeVisualStyle(value: unknown): VisualStyle | undefined {
+  const parsed = VisualStyleSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
 export const SHOT_TYPES = ['wide', 'medium', 'closeup', 'split'] as const;
 export const THEMES = ['dark_gold', 'neon', 'clean_light'] as const;
 export const BGM_MOODS = ['suspense', 'upbeat', 'calm', 'none'] as const;
@@ -321,8 +358,10 @@ export const CHARACTER_ACTIONS = [
   'talk',
   'walk',
   'run',
-  'jump',
-  'attack',
+  'fight',
+  'punch',
+  'kick',
+  'dodge',
   'dance',
   'fall',
   'shock',
@@ -330,8 +369,141 @@ export const CHARACTER_ACTIONS = [
   'hug',
   'think',
   'point',
+  'facepalm',
+  'shrug',
   'celebrate',
 ] as const;
+
+export const STICKMAN_ACCESSORIES = [
+  'none',
+  'crown',
+  'glasses',
+  'tie',
+  'headband',
+  'cape',
+  'pointer_stick',
+  'horns',
+] as const;
+
+const ACTION_ALIASES: Record<string, CharacterAction> = {
+  attack: 'fight',
+  attacking: 'fight',
+  battle: 'fight',
+  fighting: 'fight',
+  jump: 'celebrate',
+  jumping: 'celebrate',
+  leap: 'celebrate',
+  confused: 'shrug',
+  shrug: 'shrug',
+  shrugging: 'shrug',
+  face_palm: 'facepalm',
+  facepalm_hand: 'facepalm',
+  punch: 'punch',
+  punching: 'punch',
+  kick: 'kick',
+  kicking: 'kick',
+  dodge: 'dodge',
+  dodging: 'dodge',
+  wave: 'talk',
+  waving: 'talk',
+  walking: 'walk',
+  sprint: 'run',
+  sprinting: 'run',
+  pointing: 'point',
+  thinking: 'think',
+  celebrating: 'celebrate',
+  dancing: 'dance',
+  falling: 'fall',
+  crying: 'cry',
+  hugging: 'hug',
+};
+
+export const CharacterActionSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!normalized) return normalized;
+    if ((CHARACTER_ACTIONS as readonly string[]).includes(normalized)) {
+      return normalized;
+    }
+    return ACTION_ALIASES[normalized] ?? normalized;
+  },
+  z.enum(CHARACTER_ACTIONS, {
+    errorMap: () => ({
+      message: `Character action must be one of: ${CHARACTER_ACTIONS.join(', ')}.`,
+    }),
+  }),
+);
+
+const STICKMAN_ACCESSORY_ALIASES: Record<string, StickmanAccessory> = {
+  pointer: 'pointer_stick',
+  stick: 'pointer_stick',
+  pointerstick: 'pointer_stick',
+  spec: 'glasses',
+  specs: 'glasses',
+  band: 'headband',
+  superhero_cape: 'cape',
+  evil: 'horns',
+  demon: 'horns',
+};
+
+export const StickmanAccessorySchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!normalized) return undefined;
+    if ((STICKMAN_ACCESSORIES as readonly string[]).includes(normalized)) {
+      return normalized;
+    }
+    return STICKMAN_ACCESSORY_ALIASES[normalized] ?? normalized;
+  },
+  z.enum(STICKMAN_ACCESSORIES, {
+    errorMap: () => ({
+      message: `stickmanAccessory must be one of: ${STICKMAN_ACCESSORIES.join(', ')}.`,
+    }),
+  }),
+);
+
+const STICKMAN_ACCESSORY_ROLE_RULES: Array<{
+  pattern: RegExp;
+  accessory: StickmanAccessory;
+}> = [
+  { pattern: /\b(villain|enemy|demon|monster|devil|evil|nemesis)\b/i, accessory: 'horns' },
+  { pattern: /\b(king|queen|royal|emperor|princess|prince)\b/i, accessory: 'crown' },
+  { pattern: /\b(hero|champion|legend|savior|protagonist)\b/i, accessory: 'cape' },
+  { pattern: /\b(boss|ceo|investor|manager|executive|founder|businessman)\b/i, accessory: 'tie' },
+  {
+    pattern: /\b(teacher|professor|mentor|narrator|coach|explainer|presenter|guide)\b/i,
+    accessory: 'pointer_stick',
+  },
+  {
+    pattern: /\b(fighter|warrior|boxer|ninja|soldier|athlete|player|challenger)\b/i,
+    accessory: 'headband',
+  },
+  {
+    pattern: /\b(nerd|geek|scientist|student|engineer|genius|researcher)\b/i,
+    accessory: 'glasses',
+  },
+];
+
+/**
+ * Resolves the stickman accessory for a character. An explicit value always
+ * wins (including "none"); otherwise the role is inferred from keywords.
+ */
+export function resolveStickmanAccessory(
+  role?: string | null,
+  explicit?: StickmanAccessory | null,
+): StickmanAccessory {
+  if (explicit) return explicit;
+  const normalizedRole = role?.trim() ?? '';
+  if (!normalizedRole) return 'none';
+  for (const rule of STICKMAN_ACCESSORY_ROLE_RULES) {
+    if (rule.pattern.test(normalizedRole)) return rule.accessory;
+  }
+  return 'none';
+}
 
 export const CastMemberSchema = z
   .object({
@@ -347,6 +519,7 @@ export const CastMemberSchema = z
     hold: z.string().trim().optional(),
     items: z.array(z.string().trim()).optional(),
     color: z.string().trim().optional(),
+    stickmanAccessory: StickmanAccessorySchema.optional(),
   })
   .passthrough();
 
@@ -368,13 +541,7 @@ export const CharacterSlotSchema = z
         }),
       })
       .optional(),
-    action: z
-      .enum(CHARACTER_ACTIONS, {
-        errorMap: () => ({
-          message: `Character action must be one of: ${CHARACTER_ACTIONS.join(', ')}.`,
-        }),
-      })
-      .optional(),
+    action: CharacterActionSchema.optional(),
     speechBubble: z
       .string({
         invalid_type_error: 'speechBubble must be a string or null.',
@@ -391,6 +558,7 @@ export const CharacterSlotSchema = z
     cape: z.boolean().optional(),
     hold: z.string().trim().optional(),
     items: z.array(z.string().trim()).optional(),
+    stickmanAccessory: StickmanAccessorySchema.optional(),
   })
   .passthrough();
 
@@ -579,11 +747,7 @@ export const MasterScriptSchema = z
         message: `aspectRatio must be one of: ${ASPECT_RATIOS.join(', ')}.`,
       }),
     }),
-    style: z.enum(VISUAL_STYLES, {
-      errorMap: () => ({
-        message: `style must be one of: ${VISUAL_STYLES.join(', ')}.`,
-      }),
-    }),
+    style: VisualStyleSchema,
     theme: z.enum(THEMES, {
       errorMap: () => ({
         message: `theme must be one of: ${THEMES.join(', ')}.`,
@@ -655,6 +819,7 @@ export type ExpandedSceneSetting =
 export type WeatherType = (typeof WEATHER_TYPES)[number];
 export type CharacterEmotion = (typeof CHARACTER_EMOTIONS)[number];
 export type CharacterAction = (typeof CHARACTER_ACTIONS)[number];
+export type StickmanAccessory = (typeof STICKMAN_ACCESSORIES)[number];
 export type ScriptFormat = (typeof SCRIPT_FORMATS)[number];
 export type SceneLayout = (typeof SCENE_LAYOUTS)[number];
 export type HorrorLights = (typeof HORROR_LIGHTS)[number];

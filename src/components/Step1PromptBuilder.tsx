@@ -35,6 +35,7 @@ import { useToast } from './ToastProvider';
 interface Step1PromptBuilderProps {
   onLoadSample: () => void;
   onLoadActingSample: () => void;
+  onLoadStickmanSample: () => void;
   onLoadDemoProject: () => void;
   onProceedToStep2: () => void;
   autoSavedAt: string | null;
@@ -64,7 +65,7 @@ const STYLE_LABELS: Record<VisualStyle, string> = {
   mythology: 'Mythology (Puranic / Epic)',
   story_ai: 'Story AI (Cloudflare Flux Images)',
   whiteboard_sketch: 'Whiteboard Sketch (Marker)',
-  stick_figure: 'Stick Figure (Explainer)',
+  stick_figure: 'Stickman Animation (Viral Flagship)',
   neon_cyber: 'Neon Cyber (Synthwave)',
 };
 
@@ -116,6 +117,7 @@ const WORKFLOW_TABS: Array<{
 export function Step1PromptBuilder({
   onLoadSample,
   onLoadActingSample,
+  onLoadStickmanSample,
   onLoadDemoProject,
   onProceedToStep2,
   autoSavedAt,
@@ -437,6 +439,23 @@ export function Step1PromptBuilder({
                 ) : null}
               </div>
 
+              {workflowMode !== 'puzzle_master' && config.style === 'stick_figure' ? (
+                <div className="rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent p-3">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-zinc-950">
+                      Flagship Stickman
+                    </span>
+                    <span className="text-[11px] text-amber-200/90">
+                      12fps ink boil · expressive faces · fight / dodge / shrug / facepalm
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
+                    Adds role accessories (crown, glasses, tie, headband, cape, pointer stick,
+                    horns) and defaults captions to Comic Burst for maximum scroll-stopping energy.
+                  </p>
+                </div>
+              ) : null}
+
               {workflowMode !== 'puzzle_master' && config.style === 'horror' ? (
                 <div>
                   <label
@@ -547,6 +566,15 @@ export function Step1PromptBuilder({
             >
               <Sparkles className="h-3.5 w-3.5" />
               4-Scene Acting Sample
+            </button>
+
+            <button
+              type="button"
+              onClick={onLoadStickmanSample}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/50 bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-200 hover:bg-orange-500/25 transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Load Stickman Demo
             </button>
           </div>
         </section>
