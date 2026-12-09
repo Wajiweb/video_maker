@@ -15,6 +15,7 @@ import {
   type ScriptFormat,
   type VisualStyle,
 } from '../types/script';
+import { BGM_LABELS } from './bgmLabels';
 import { StickyPreviewStage } from './StickyPreviewStage';
 import { StepActionBar } from './StepActionBar';
 import { SectionHeader } from './ui';
@@ -62,13 +63,6 @@ export const THEME_LABELS: Record<(typeof THEMES)[number], string> = {
   dark_gold: 'Dark Gold',
   neon: 'Neon Cyber',
   clean_light: 'Clean Light',
-};
-
-export const BGM_LABELS: Record<(typeof BGM_MOODS)[number], string> = {
-  suspense: 'Suspense',
-  upbeat: 'Upbeat',
-  calm: 'Calm',
-  none: 'None',
 };
 
 const WORKFLOW_OPTIONS: Array<{ id: PromptWorkflowMode; label: string; note: string }> = [

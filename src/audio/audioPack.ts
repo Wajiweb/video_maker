@@ -440,7 +440,10 @@ export async function loadOptionalBgmBuffer(
   if (mood === 'none') {
     return null;
   }
-  const res = await resolveSlotAudio(ctx, `bgm-${mood}`);
+  if (!(AUDIO_PACK_BGM_NAMES as readonly string[]).includes(mood)) {
+    return null;
+  }
+  const res = await resolveSlotAudio(ctx, `bgm-${mood as AudioPackBgmName}`);
   return res.buffer;
 }
 

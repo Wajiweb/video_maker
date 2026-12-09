@@ -36,6 +36,7 @@ import proceduralCharactersRaw from './proceduralCharacters.ts?raw';
 import proceduralWorldRaw from './proceduralWorld.ts?raw';
 import puzzleRendererRaw from './puzzleRenderer.ts?raw';
 import roughCanvasRaw from './roughCanvas.ts?raw';
+import themePalettesRaw from './themePalettes.ts?raw';
 import { inferSceneSetting, inferSceneWeather } from './proceduralWorld';
 import { createRoughGenerator } from './roughCanvas';
 
@@ -372,6 +373,7 @@ describe('10-Mode Prompt Library & Mythology/Cast Extensions', () => {
       ['proceduralWorld.ts', proceduralWorldRaw],
       ['puzzleRenderer.ts', puzzleRendererRaw],
       ['roughCanvas.ts', roughCanvasRaw],
+      ['themePalettes.ts', themePalettesRaw],
     ];
 
     for (const [name, source] of modules) {

@@ -2,6 +2,7 @@ import { computePuzzleTimeline } from '../prompts/puzzleTemplates';
 import type { LyricProject } from '../types/lyric';
 import type { PuzzlePack } from '../types/puzzle';
 import type {
+  CaptionColorPreset,
   CaptionPosition,
   CaptionStyle,
   MasterScript,
@@ -294,6 +295,8 @@ export async function startMp4Export(params: {
   captionStyle?: CaptionStyle;
   captionPosition?: CaptionPosition;
   captionScale?: number;
+  captionEnabled?: boolean;
+  captionColorPreset?: CaptionColorPreset;
   showProgressBar?: boolean;
   voiceEnvelope?: Float32Array;
   voiceEnvelopeRateHz?: number;
@@ -321,6 +324,8 @@ export async function startMp4Export(params: {
     captionStyle,
     captionPosition,
     captionScale,
+    captionEnabled,
+    captionColorPreset,
     showProgressBar,
     voiceEnvelope,
     voiceEnvelopeRateHz,
@@ -378,6 +383,8 @@ export async function startMp4Export(params: {
       captionStyle,
       captionPosition,
       captionScale,
+      captionEnabled,
+      captionColorPreset,
       showProgressBar,
       voiceEnvelope,
       voiceEnvelopeRateHz,

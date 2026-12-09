@@ -58,6 +58,7 @@ import {
   type BgmMood,
   type Theme,
 } from '../types/script';
+import { BGM_LABELS } from './bgmLabels';
 import { useToast } from './ToastProvider';
 
 const FORMAT_BADGE_MAP: Record<PuzzleFormat, { label: string; badge: string }> = {
@@ -666,7 +667,7 @@ export function PuzzleStudioPanel({
                 >
                   {BGM_MOODS.map((m) => (
                     <option key={m} value={m}>
-                      {m}
+                      {BGM_LABELS[m]}
                     </option>
                   ))}
                 </select>

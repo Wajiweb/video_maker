@@ -403,16 +403,16 @@ function drawNeonGlow(
     fontSize,
   );
   ctx.lineWidth = Math.max(4, fontSize * 0.14);
-  ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+  ctx.strokeStyle = colors.stroke;
 
   forEachWord(params, layout, (word, x, y) => {
     ctx.shadowBlur = fontSize * (word.isActive ? 0.95 : 0.55);
-    ctx.shadowColor = word.isActive ? '#22d3ee' : '#d946ef';
+    ctx.shadowColor = word.isActive ? colors.active : colors.accent;
     ctx.strokeText(word.display, x, y);
-    ctx.fillStyle = word.isActive ? '#e0ffff' : colors.text;
+    ctx.fillStyle = colors.text;
     ctx.fillText(word.display, x, y);
     if (word.isActive) {
-      ctx.shadowColor = '#f0abfc';
+      ctx.shadowColor = colors.accent;
       ctx.shadowBlur = fontSize * 0.4;
       ctx.fillStyle = colors.active;
       ctx.fillText(word.display, x, y);
@@ -475,7 +475,7 @@ function drawComicBurst(
   ctx.translate(-width / 2, -anchorY);
 
   // Hard comic offset shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.fillStyle = colors.stroke;
   drawRoundedRect(
     ctx,
     badgeX + shadowOffset,
@@ -487,15 +487,15 @@ function drawComicBurst(
   ctx.fill();
 
   // Ink badge
-  ctx.fillStyle = '#fef9c3';
-  ctx.strokeStyle = '#0a0a0a';
+  ctx.fillStyle = colors.text;
+  ctx.strokeStyle = colors.stroke;
   ctx.lineWidth = Math.max(4, fontSize * 0.1);
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, fontSize * 0.24);
   ctx.fill();
   ctx.stroke();
 
   // Corner burst spikes
-  ctx.fillStyle = '#0a0a0a';
+  ctx.fillStyle = colors.stroke;
   const spike = fontSize * 0.34;
   const corners: Array<[number, number]> = [
     [badgeX, badgeY],
@@ -523,11 +523,11 @@ function drawComicBurst(
   forEachWord(params, layout, (word, x, y) => {
     if (word.isActive) {
       ctx.fillStyle = colors.active;
-      ctx.strokeStyle = '#0a0a0a';
+      ctx.strokeStyle = colors.stroke;
       ctx.lineWidth = Math.max(2, fontSize * 0.04);
       ctx.strokeText(word.display, x, y);
     } else {
-      ctx.fillStyle = '#111827';
+      ctx.fillStyle = colors.stroke;
     }
     ctx.fillText(word.display, x, y);
   });

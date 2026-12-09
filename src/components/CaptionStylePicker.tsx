@@ -1,10 +1,29 @@
-import type { CaptionPosition, CaptionSettings, CaptionStyle } from '../types/script';
+import {
+  CAPTION_COLOR_PRESETS,
+  type CaptionColorPreset,
+  type CaptionPosition,
+  type CaptionSettings,
+  type CaptionStyle,
+  type Theme,
+} from '../types/script';
+import { resolveCaptionColors } from '../render/themePalettes';
 
 interface CaptionStylePickerProps {
   value: CaptionSettings;
   onChange: (next: CaptionSettings) => void;
   disabled?: boolean;
+  theme?: Theme;
 }
+
+const COLOR_PRESET_LABELS: Record<CaptionColorPreset, string> = {
+  theme: 'Theme',
+  ink_on_paper: 'Ink on paper',
+  paper_on_ink: 'Paper on ink',
+  vermilion_pop: 'Vermilion',
+  highlighter: 'Highlighter',
+  blueprint: 'Blueprint',
+  mono_white: 'Mono white',
+};
 
 interface StyleCard {
   id: CaptionStyle;
@@ -161,10 +180,91 @@ export function CaptionStylePicker({
   value,
   onChange,
   disabled = false,
+  theme = 'dark_gold',
 }: CaptionStylePickerProps) {
+  const isOff = !value.enabled;
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-medium text-ink-3">Captions</span>
+          <div className="flex items-center gap-1 rounded-lg border border-rule bg-paper p-0.5">
+            {[
+              { id: true, label: 'On' },
+              { id: false, label: 'Off' },
+            ].map((option) => (
+              <button
+                key={String(option.id)}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange({ ...value, enabled: option.id })}
+                aria-pressed={value.enabled === option.id}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  value.enabled === option.id
+                    ? 'bg-accent text-white'
+                    : 'text-ink-3 hover:text-ink'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-ink-3">Color</span>
+          {CAPTION_COLOR_PRESETS.map((preset) => {
+            const colors = resolveCaptionColors(preset, theme);
+            const active = value.colorPreset === preset;
+            return (
+              <button
+                key={preset}
+                type="button"
+                disabled={disabled || isOff}
+                onClick={() => onChange({ ...value, colorPreset: preset })}
+                aria-pressed={active}
+                title={COLOR_PRESET_LABELS[preset]}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  active
+                    ? 'border-accent bg-accent/10'
+                    : 'border-rule bg-paper hover:border-ink-3'
+                }`}
+              >
+                <span
+                  className="inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5"
+                  style={{ background: colors.stroke }}
+                >
+                  <span
+                    className="text-[9px] font-bold leading-none"
+                    style={{ color: colors.text }}
+                  >
+                    Aa
+                  </span>
+                  <span
+                    className="text-[9px] font-black leading-none"
+                    style={{ color: colors.active }}
+                  >
+                    Aa
+                  </span>
+                </span>
+                <span
+                  className={`text-[10px] font-medium ${
+                    active ? 'text-accent-ink' : 'text-ink-3'
+                  }`}
+                >
+                  {COLOR_PRESET_LABELS[preset]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4 ${
+          isOff ? 'opacity-45' : ''
+        }`}
+      >
         {STYLE_CARDS.map((card) => {
           const active = value.style === card.id;
           return (

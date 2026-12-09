@@ -52,6 +52,7 @@ import {
   type SfxType,
 } from '../types/script';
 import type { SyncedScene, SyncMode } from '../types/timeline';
+import { BGM_LABELS } from './bgmLabels';
 import { StatusPill, StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
@@ -714,7 +715,7 @@ export function Step3VoiceAndSync({
               >
                 {BGM_MOODS.map((mood) => (
                   <option key={mood} value={mood}>
-                    {mood}
+                    {BGM_LABELS[mood]}
                   </option>
                 ))}
               </select>

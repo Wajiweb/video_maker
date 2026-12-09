@@ -1,6 +1,7 @@
 import type {
   AspectRatio,
   CameraMove,
+  CaptionColorPreset,
   CaptionPosition,
   CaptionStyle,
   CastMember,
@@ -29,8 +30,14 @@ import {
   drawForegroundParallax,
   drawProceduralWorld,
 } from './proceduralWorld';
+import {
+  resolveCaptionColors,
+  THEME_PALETTES,
+  type ThemePalette,
+} from './themePalettes';
 
-export type { ActingMode, VisemeId, BeatTimingInput };
+export type { ActingMode, VisemeId, BeatTimingInput, ThemePalette };
+export { THEME_PALETTES, resolveCaptionColors };
 export {
   classifyWordViseme,
   evalCameraTrauma,
@@ -98,6 +105,8 @@ export interface RenderFrameOptions {
   captionStyle?: CaptionStyle;
   captionPosition?: CaptionPosition;
   captionScale?: number;
+  captionEnabled?: boolean;
+  captionColorPreset?: CaptionColorPreset;
   showProgressBar?: boolean;
   /** Loudness envelope of the voiceover (one value per `voiceEnvelopeRateHz`). */
   voiceEnvelope?: Float32Array;
@@ -115,54 +124,6 @@ export function computeTotalExportDurationSec(
   );
   return endScreen?.enabled ? baseEnd + END_SCREEN_DURATION_SEC : baseEnd;
 }
-
-interface ThemePalette {
-  bg: string;
-  accent: string;
-  accentSecondary: string;
-  cardBg: string;
-  cardBorder: string;
-  captionText: string;
-  captionActive: string;
-  captionStroke: string;
-  hookBadgeText: string;
-}
-
-const THEME_PALETTES: Record<Theme, ThemePalette> = {
-  dark_gold: {
-    bg: '#09090b',
-    accent: '#f59e0b',
-    accentSecondary: '#fef3c7',
-    cardBg: 'rgba(12, 12, 16, 0.84)',
-    cardBorder: 'rgba(245, 158, 11, 0.65)',
-    captionText: '#ffffff',
-    captionActive: '#fbbf24',
-    captionStroke: '#09090b',
-    hookBadgeText: '#09090b',
-  },
-  neon: {
-    bg: '#050816',
-    accent: '#22d3ee',
-    accentSecondary: '#f472b6',
-    cardBg: 'rgba(9, 13, 32, 0.84)',
-    cardBorder: 'rgba(34, 211, 238, 0.72)',
-    captionText: '#f8fafc',
-    captionActive: '#22d3ee',
-    captionStroke: '#030712',
-    hookBadgeText: '#030712',
-  },
-  clean_light: {
-    bg: '#f4f4f5',
-    accent: '#2563eb',
-    accentSecondary: '#f59e0b',
-    cardBg: 'rgba(255, 255, 255, 0.90)',
-    cardBorder: 'rgba(37, 99, 235, 0.55)',
-    captionText: '#ffffff',
-    captionActive: '#fde047',
-    captionStroke: '#18181b',
-    hookBadgeText: '#ffffff',
-  },
-};
 
 export function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
@@ -1685,13 +1646,17 @@ function drawStyledSceneCaptions(
   captionStyle: CaptionStyle,
   captionPosition: CaptionPosition,
   captionScale: number,
+  captionEnabled: boolean,
+  captionColorPreset: CaptionColorPreset,
 ): void {
+  if (!captionEnabled) {
+    return;
+  }
   const activeState = getActiveCaptionChunk(scene.words, timeSec);
   if (!activeState) {
     return;
   }
 
-  const palette = THEME_PALETTES[theme];
   drawStyledCaptions({
     ctx,
     words: activeState.chunk.words,
@@ -1706,12 +1671,7 @@ function drawStyledSceneCaptions(
     captionScale,
     canvasScale: scale,
     theme,
-    colors: {
-      text: palette.captionText,
-      active: palette.captionActive,
-      stroke: palette.captionStroke,
-      accent: palette.accent,
-    },
+    colors: resolveCaptionColors(captionColorPreset, theme),
   });
 }
 
@@ -1851,6 +1811,8 @@ export function renderFrame(
     captionStyle = 'hormozi_pop',
     captionPosition = 'bottom',
     captionScale = 1,
+    captionEnabled = true,
+    captionColorPreset = 'theme',
     showProgressBar = true,
     voiceEnvelope = null,
     voiceEnvelopeRateHz = 60,
@@ -2086,6 +2048,8 @@ export function renderFrame(
     captionStyle,
     captionPosition,
     captionScale,
+    captionEnabled,
+    captionColorPreset,
   );
 
   // 5. Top retention progress bar

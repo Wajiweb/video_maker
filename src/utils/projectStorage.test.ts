@@ -38,12 +38,16 @@ const CAPTIONS: CaptionSettings = {
   style: 'karaoke_pill',
   position: 'center',
   scale: 1.25,
+  enabled: true,
+  colorPreset: 'theme',
 };
 
 const AUDIO_MIX: AudioMixSettings = {
   bgmMood: 'upbeat',
   bgmVolume: 0.35,
   sfxVolume: 0.8,
+  ambience: 'auto',
+  ambienceVolume: 0.35,
 };
 
 const PROMPT_STATE: PromptState = {

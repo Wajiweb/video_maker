@@ -1,13 +1,14 @@
 import { resolveBeatTime } from '../render/director';
-import type { BgmMood } from '../types/script';
+import type { AmbienceMode, BgmMood } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
+import { buildAmbienceSegments, type AmbienceSegment } from './ambience';
 import { computeRmsWindows } from './audioUtils';
 import {
   loadOptionalBgmBuffer,
   playSfxWithFallback,
   preloadOptionalSfxMap,
 } from './audioPack';
-import { scheduleProceduralBgm, type ExtendedSfxType } from './sfxSynth';
+import { scheduleProceduralAmbience, scheduleProceduralBgm, type ExtendedSfxType } from './sfxSynth';
 
 export interface AudioMixOptions {
   voiceBuffer: AudioBuffer;
@@ -16,6 +17,8 @@ export interface AudioMixOptions {
   customBgmBuffer?: AudioBuffer | null;
   bgmVolume?: number; // 0..1
   sfxVolume?: number; // 0..1
+  ambience?: AmbienceMode;
+  ambienceVolume?: number; // 0..1
 }
 
 export interface TimedSfxEvent {
@@ -74,6 +77,8 @@ export const SFX_PERCEPTUAL_LEAD_SEC = 0.04;
 const SFX_MIN_GAIN = 0.6;
 const SFX_MAX_GAIN = 0.75;
 const SFX_SPEECH_DUCK_GAIN = 10 ** (-3 / 20);
+const AMBIENCE_BUS_GAIN = 0.6;
+const AMBIENCE_SPEECH_DUCK_FACTOR = 0.4;
 
 interface ScheduledCue {
   sfx: ExtendedSfxType;
@@ -378,6 +383,46 @@ function isSpeechActiveNear(
   );
 }
 
+/**
+ * Schedules a ducking gain curve that follows the speech envelope and fades
+ * out over the final 0.6 s. Shared by the BGM and ambience buses.
+ */
+function scheduleDuckedGain(
+  gainParam: AudioParam,
+  baseLevel: number,
+  duckFactor: number,
+  speechEnvelope: ReadonlyArray<{ timeSec: number; isSpeaking: boolean }>,
+  totalDurationSec: number,
+): void {
+  const duckedLevel = baseLevel * duckFactor;
+  const fadeStart = Math.max(0, totalDurationSec - 0.6);
+
+  if (speechEnvelope.length > 0) {
+    let lastSpeaking = speechEnvelope[0].isSpeaking;
+    gainParam.setValueAtTime(lastSpeaking ? duckedLevel : baseLevel, 0);
+    for (let i = 1; i < speechEnvelope.length; i += 1) {
+      const point = speechEnvelope[i];
+      if (point.timeSec >= fadeStart - 0.02) {
+        break;
+      }
+      if (point.isSpeaking !== lastSpeaking) {
+        gainParam.setTargetAtTime(
+          point.isSpeaking ? duckedLevel : baseLevel,
+          point.timeSec,
+          0.08,
+        );
+        lastSpeaking = point.isSpeaking;
+      }
+    }
+    gainParam.setValueAtTime(lastSpeaking ? duckedLevel : baseLevel, fadeStart);
+  } else {
+    gainParam.setValueAtTime(baseLevel, 0);
+    gainParam.setValueAtTime(baseLevel, fadeStart);
+  }
+
+  gainParam.linearRampToValueAtTime(0.001, totalDurationSec);
+}
+
 async function renderMixedAudioGraph(params: {
   totalDurationSec: number;
   voiceBuffer?: AudioBuffer | null;
@@ -386,6 +431,8 @@ async function renderMixedAudioGraph(params: {
   customBgmBuffer?: AudioBuffer | null;
   bgmVolume: number;
   sfxVolume: number;
+  ambienceSegments?: AmbienceSegment[];
+  ambienceVolume?: number;
 }): Promise<AudioBuffer> {
   const {
     totalDurationSec: rawDurationSec,
@@ -395,6 +442,8 @@ async function renderMixedAudioGraph(params: {
     customBgmBuffer = null,
     bgmVolume,
     sfxVolume,
+    ambienceSegments = [],
+    ambienceVolume = 0,
   } = params;
 
   if (typeof OfflineAudioContext === 'undefined') {
@@ -444,38 +493,13 @@ async function renderMixedAudioGraph(params: {
 
   if (clampedBgmVol > 0 && (resolvedBgmBuffer || bgmMood !== 'none')) {
     const bgmDuckGain = offlineCtx.createGain();
-    const fadeStart = Math.max(0, totalDurationSec - 0.6);
-
-    if (voiceBuffer) {
-      const duckedLevel = clampedBgmVol * 0.26;
-      const envelope = speechEnvelope;
-      bgmDuckGain.gain.setValueAtTime(
-        envelope[0]?.isSpeaking ? duckedLevel : clampedBgmVol,
-        0,
-      );
-
-      let lastSpeaking = envelope[0]?.isSpeaking ?? false;
-      for (let i = 1; i < envelope.length; i += 1) {
-        const point = envelope[i];
-        if (point.timeSec >= fadeStart - 0.02) {
-          break;
-        }
-        if (point.isSpeaking !== lastSpeaking) {
-          const targetVal = point.isSpeaking ? duckedLevel : clampedBgmVol;
-          bgmDuckGain.gain.setTargetAtTime(targetVal, point.timeSec, 0.08);
-          lastSpeaking = point.isSpeaking;
-        }
-      }
-      bgmDuckGain.gain.setValueAtTime(
-        lastSpeaking ? duckedLevel : clampedBgmVol,
-        fadeStart,
-      );
-    } else {
-      bgmDuckGain.gain.setValueAtTime(clampedBgmVol, 0);
-      bgmDuckGain.gain.setValueAtTime(clampedBgmVol, fadeStart);
-    }
-
-    bgmDuckGain.gain.linearRampToValueAtTime(0.001, totalDurationSec);
+    scheduleDuckedGain(
+      bgmDuckGain.gain,
+      clampedBgmVol,
+      0.26,
+      speechEnvelope,
+      totalDurationSec,
+    );
     bgmDuckGain.connect(limiter);
 
     if (resolvedBgmBuffer) {
@@ -527,6 +551,26 @@ async function renderMixedAudioGraph(params: {
     }
   }
 
+  // 4. Ambience bus (procedural scene beds, ducked with the shared speech envelope)
+  const clampedAmbienceVol = Math.max(0, Math.min(1, ambienceVolume));
+  if (clampedAmbienceVol > 0 && ambienceSegments.length > 0) {
+    const ambienceGain = offlineCtx.createGain();
+    scheduleDuckedGain(
+      ambienceGain.gain,
+      clampedAmbienceVol * AMBIENCE_BUS_GAIN,
+      AMBIENCE_SPEECH_DUCK_FACTOR,
+      speechEnvelope,
+      totalDurationSec,
+    );
+    ambienceGain.connect(limiter);
+    scheduleProceduralAmbience(
+      offlineCtx,
+      ambienceGain,
+      ambienceSegments,
+      totalDurationSec,
+    );
+  }
+
   return offlineCtx.startRendering();
 }
 
@@ -544,12 +588,20 @@ export async function mixProjectAudio(
     customBgmBuffer = null,
     bgmVolume = 0.24,
     sfxVolume = 0.65,
+    ambience = 'auto',
+    ambienceVolume = 0.35,
   } = options;
 
   const timelineEndSec =
     scenes.length > 0
       ? Math.max(voiceBuffer.duration, scenes[scenes.length - 1].endSec)
       : voiceBuffer.duration;
+
+  const ambienceSegments = buildAmbienceSegments(
+    scenes,
+    timelineEndSec,
+    ambience,
+  );
 
   const sfxEvents: TimedSfxEvent[] = scenes.flatMap((scene) =>
     inferSceneAutoSfx(scene, scene.words),
@@ -564,6 +616,8 @@ export async function mixProjectAudio(
     customBgmBuffer,
     bgmVolume,
     sfxVolume,
+    ambienceSegments,
+    ambienceVolume,
   });
 }
 

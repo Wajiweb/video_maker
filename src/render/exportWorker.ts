@@ -17,6 +17,7 @@ import type { LyricProject } from '../types/lyric';
 import type { PuzzlePack } from '../types/puzzle';
 import type {
   AspectRatio,
+  CaptionColorPreset,
   CaptionPosition,
   CaptionStyle,
   CastMember,
@@ -74,6 +75,8 @@ export interface ExportWorkerStartPayload {
   captionStyle?: CaptionStyle;
   captionPosition?: CaptionPosition;
   captionScale?: number;
+  captionEnabled?: boolean;
+  captionColorPreset?: CaptionColorPreset;
   showProgressBar?: boolean;
   durationSec: number;
   scenes: SyncedScene[];
@@ -307,6 +310,8 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
           captionStyle: payload.captionStyle,
           captionPosition: payload.captionPosition,
           captionScale: payload.captionScale,
+          captionEnabled: payload.captionEnabled,
+          captionColorPreset: payload.captionColorPreset,
           showProgressBar: payload.showProgressBar,
           voiceEnvelope: payload.voiceEnvelope,
           voiceEnvelopeRateHz: payload.voiceEnvelopeRateHz,

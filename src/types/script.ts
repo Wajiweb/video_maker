@@ -16,20 +16,35 @@ export const CAPTION_STYLES = [
 
 export const CAPTION_POSITIONS = ['bottom', 'center', 'top'] as const;
 
+export const CAPTION_COLOR_PRESETS = [
+  'theme',
+  'ink_on_paper',
+  'paper_on_ink',
+  'vermilion_pop',
+  'highlighter',
+  'blueprint',
+  'mono_white',
+] as const;
+
 export const DEFAULT_CAPTION_STYLE: CaptionStyle = 'hormozi_pop';
 export const DEFAULT_CAPTION_POSITION: CaptionPosition = 'bottom';
 export const DEFAULT_CAPTION_SCALE = 1;
+export const DEFAULT_CAPTION_COLOR_PRESET: CaptionColorPreset = 'theme';
 
 export interface CaptionSettings {
   style: CaptionStyle;
   position: CaptionPosition;
   scale: number;
+  enabled: boolean;
+  colorPreset: CaptionColorPreset;
 }
 
 export const DEFAULT_CAPTION_SETTINGS: CaptionSettings = {
   style: DEFAULT_CAPTION_STYLE,
   position: DEFAULT_CAPTION_POSITION,
   scale: DEFAULT_CAPTION_SCALE,
+  enabled: true,
+  colorPreset: DEFAULT_CAPTION_COLOR_PRESET,
 };
 
 export function clampCaptionScale(value: unknown, fallback = DEFAULT_CAPTION_SCALE): number {
@@ -50,7 +65,18 @@ export function normalizeCaptionSettings(raw: unknown): CaptionSettings {
   )
     ? (obj.position as CaptionPosition)
     : DEFAULT_CAPTION_POSITION;
-  return { style, position, scale: clampCaptionScale(obj.scale) };
+  const colorPreset = (CAPTION_COLOR_PRESETS as readonly string[]).includes(
+    obj.colorPreset as string,
+  )
+    ? (obj.colorPreset as CaptionColorPreset)
+    : DEFAULT_CAPTION_COLOR_PRESET;
+  return {
+    style,
+    position,
+    scale: clampCaptionScale(obj.scale),
+    enabled: obj.enabled !== false,
+    colorPreset,
+  };
 }
 
 /**
@@ -61,6 +87,8 @@ export function resolveCaptionSettings(script: {
   captionStyle?: CaptionStyle;
   captionPosition?: CaptionPosition;
   captionScale?: number;
+  captionEnabled?: boolean;
+  captionColorPreset?: CaptionColorPreset;
 } | null | undefined): CaptionSettings {
   if (!script) {
     return { ...DEFAULT_CAPTION_SETTINGS };
@@ -69,6 +97,8 @@ export function resolveCaptionSettings(script: {
     style: script.captionStyle ?? DEFAULT_CAPTION_STYLE,
     position: script.captionPosition ?? DEFAULT_CAPTION_POSITION,
     scale: script.captionScale ?? DEFAULT_CAPTION_SCALE,
+    enabled: script.captionEnabled ?? true,
+    colorPreset: script.captionColorPreset ?? DEFAULT_CAPTION_COLOR_PRESET,
   });
 }
 
@@ -154,7 +184,16 @@ export function normalizeVisualStyle(value: unknown): VisualStyle | undefined {
 
 export const SHOT_TYPES = ['wide', 'medium', 'closeup', 'split'] as const;
 export const THEMES = ['dark_gold', 'neon', 'clean_light'] as const;
-export const BGM_MOODS = ['suspense', 'upbeat', 'calm', 'none'] as const;
+export const BGM_MOODS = [
+  'suspense',
+  'upbeat',
+  'calm',
+  'lofi',
+  'cinematic',
+  'comic',
+  'documentary',
+  'none',
+] as const;
 export const SCENE_TYPES = ['hook', 'story', 'stat', 'quote'] as const;
 export const CAMERA_MOVES = [
   'punch_zoom_in',
@@ -790,6 +829,14 @@ export const MasterScriptSchema = z
       })
       .optional(),
     captionScale: z.number().min(0.5).max(2).optional(),
+    captionEnabled: z.boolean().optional(),
+    captionColorPreset: z
+      .enum(CAPTION_COLOR_PRESETS, {
+        errorMap: () => ({
+          message: `captionColorPreset must be one of: ${CAPTION_COLOR_PRESETS.join(', ')}.`,
+        }),
+      })
+      .optional(),
   })
   .passthrough();
 
@@ -797,6 +844,7 @@ export type ScriptLanguage = (typeof SCRIPT_LANGUAGES)[number];
 export type AspectRatio = (typeof ASPECT_RATIOS)[number];
 export type CaptionStyle = (typeof CAPTION_STYLES)[number];
 export type CaptionPosition = (typeof CAPTION_POSITIONS)[number];
+export type CaptionColorPreset = (typeof CAPTION_COLOR_PRESETS)[number];
 export type CoreVisualStyle = (typeof CORE_VISUAL_STYLES)[number];
 export type VisualStyle = (typeof VISUAL_STYLES)[number];
 export type ShotType = (typeof SHOT_TYPES)[number];
@@ -831,16 +879,23 @@ export type MasterScript = z.infer<typeof MasterScriptSchema>;
 export type SceneData = Scene;
 export type ScriptData = MasterScript;
 
+export const AMBIENCE_MODES = ['off', 'on', 'auto'] as const;
+export type AmbienceMode = (typeof AMBIENCE_MODES)[number];
+
 export interface AudioMixSettings {
   bgmMood: BgmMood;
   bgmVolume: number;
   sfxVolume: number;
+  ambience: AmbienceMode;
+  ambienceVolume: number;
 }
 
 export const DEFAULT_AUDIO_MIX: AudioMixSettings = {
   bgmMood: 'suspense',
   bgmVolume: 0.24,
   sfxVolume: 0.65,
+  ambience: 'auto',
+  ambienceVolume: 0.35,
 };
 
 export function normalizeAudioMix(raw: unknown): AudioMixSettings {
@@ -851,6 +906,11 @@ export function normalizeAudioMix(raw: unknown): AudioMixSettings {
   const bgmMood = (BGM_MOODS as readonly string[]).includes(obj.bgmMood as string)
     ? (obj.bgmMood as BgmMood)
     : DEFAULT_AUDIO_MIX.bgmMood;
+  const ambience = (AMBIENCE_MODES as readonly string[]).includes(
+    obj.ambience as string,
+  )
+    ? (obj.ambience as AmbienceMode)
+    : DEFAULT_AUDIO_MIX.ambience;
   const clampUnit = (value: unknown, fallback: number): number => {
     if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
     return Math.min(1, Math.max(0, value));
@@ -859,5 +919,7 @@ export function normalizeAudioMix(raw: unknown): AudioMixSettings {
     bgmMood,
     bgmVolume: clampUnit(obj.bgmVolume, DEFAULT_AUDIO_MIX.bgmVolume),
     sfxVolume: clampUnit(obj.sfxVolume, DEFAULT_AUDIO_MIX.sfxVolume),
+    ambience,
+    ambienceVolume: clampUnit(obj.ambienceVolume, DEFAULT_AUDIO_MIX.ambienceVolume),
   };
 }

@@ -53,6 +53,7 @@ import { computeTotalFrameCount, EXPORT_FPS } from '../render/exportUtils';
 import type { ByokSettings } from '../store/settings';
 import {
   BGM_MOODS,
+  type AmbienceMode,
   type AudioMixSettings,
   type BgmMood,
   type CaptionSettings,
@@ -60,6 +61,7 @@ import {
 } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import { clearImageCache } from '../visuals/imageCache';
+import { BGM_LABELS } from './bgmLabels';
 import {
   blobToSceneVisualAsset,
   CLOUDFLARE_IMAGE_MODELS,
@@ -297,6 +299,8 @@ export function Step4PreviewAndExport({
         captionStyle: latest.captionSettings.style,
         captionPosition: latest.captionSettings.position,
         captionScale: latest.captionSettings.scale,
+        captionEnabled: latest.captionSettings.enabled,
+        captionColorPreset: latest.captionSettings.colorPreset,
         voiceEnvelope: latest.voiceEnvelope?.data,
         voiceEnvelopeRateHz: latest.voiceEnvelope?.rateHz,
       });
@@ -389,6 +393,8 @@ export function Step4PreviewAndExport({
           customBgmBuffer,
           bgmVolume: audioMix.bgmVolume,
           sfxVolume: audioMix.sfxVolume,
+          ambience: audioMix.ambience,
+          ambienceVolume: audioMix.ambienceVolume,
         });
         if (token !== mixTokenRef.current) {
           return null;
@@ -784,6 +790,8 @@ export function Step4PreviewAndExport({
         captionStyle: captionSettings.style,
         captionPosition: captionSettings.position,
         captionScale: captionSettings.scale,
+        captionEnabled: captionSettings.enabled,
+        captionColorPreset: captionSettings.colorPreset,
         voiceEnvelope: voiceEnvelope?.data,
         voiceEnvelopeRateHz: voiceEnvelope?.rateHz,
         mixedAudioBuffer: mixToUse,
@@ -1240,7 +1248,7 @@ export function Step4PreviewAndExport({
               >
                 {BGM_MOODS.map((mood) => (
                   <option key={mood} value={mood}>
-                    {mood}
+                    {BGM_LABELS[mood]}
                   </option>
                 ))}
               </select>
@@ -1328,6 +1336,57 @@ export function Step4PreviewAndExport({
                 className="w-full accent-accent"
               />
             </div>
+
+            <div className="sm:col-span-2 grid gap-4 border-t border-rule pt-4">
+              <div>
+                <label
+                  htmlFor="mix-ambience-mode"
+                  className="block text-xs font-medium text-ink-2 mb-1"
+                >
+                  Scene Ambience
+                </label>
+                <select
+                  id="mix-ambience-mode"
+                  value={audioMix.ambience}
+                  onChange={(e) => {
+                    onAudioMixChange({
+                      ...audioMix,
+                      ambience: e.target.value as AmbienceMode,
+                    });
+                    setIsMixStale(true);
+                  }}
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                >
+                  <option value="auto">Auto — from each scene setting</option>
+                  <option value="on">On — bed under every scene</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs text-ink-2 mb-1">
+                  <span>Ambience Volume</span>
+                  <span className="font-mono text-ink-3">
+                    {Math.round(audioMix.ambienceVolume * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={0.6}
+                  step={0.05}
+                  value={audioMix.ambienceVolume}
+                  onChange={(e) => {
+                    onAudioMixChange({
+                      ...audioMix,
+                      ambienceVolume: Number(e.target.value),
+                    });
+                    setIsMixStale(true);
+                  }}
+                  className="w-full accent-accent"
+                />
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -1376,6 +1435,7 @@ export function Step4PreviewAndExport({
             value={captionSettings}
             onChange={onCaptionSettingsChange}
             disabled={isExporting}
+            theme={script.theme}
           />
         </section>
         ) : null}
