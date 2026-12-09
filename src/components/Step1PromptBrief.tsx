@@ -299,6 +299,9 @@ export function Step1PromptBrief({
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-[11px] text-ink-3">
+                  Saved into the script — Auto BGM can adjust it from the narration.
+                </p>
               </div>
             </div>
 

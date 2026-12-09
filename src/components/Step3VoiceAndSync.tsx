@@ -44,15 +44,13 @@ import {
 } from '../audio/geminiTts';
 import type { ByokSettings } from '../store/settings';
 import {
-  BGM_MOODS,
   type AudioMixSettings,
-  type BgmMood,
   type MasterScript,
   type SceneType,
   type SfxType,
 } from '../types/script';
 import type { SyncedScene, SyncMode } from '../types/timeline';
-import { BGM_LABELS } from './bgmLabels';
+import { BgmModeControl } from './BgmModeControl';
 import { StatusPill, StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
@@ -695,45 +693,32 @@ export function Step3VoiceAndSync({
         <div className="rounded-xl border border-rule bg-paper/70 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-ink">
-              3C. BGM Mood &amp; Sound Pack Cues
+              3C. BGM &amp; Sound Pack Cues
             </h3>
             <Music className="h-4 w-4 text-accent-ink" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-[11px] font-medium text-ink-3">
-              BGM Mood
-              <select
-                value={audioMix.bgmMood}
-                onChange={(event) =>
-                  onAudioMixChange({
-                    ...audioMix,
-                    bgmMood: event.target.value as BgmMood,
-                  })
-                }
-                className="mt-1 w-full rounded-lg border border-rule bg-paper-2 px-2.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
-              >
-                {BGM_MOODS.map((mood) => (
-                  <option key={mood} value={mood}>
-                    {BGM_LABELS[mood]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <BgmModeControl
+              audioMix={audioMix}
+              onChange={onAudioMixChange}
+              scenes={syncedScenes ?? script?.scenes ?? null}
+              idPrefix="voice-bgm"
+            />
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-ink-3">
                 <span>BGM Balance</span>
                 <span className="font-mono">
-                  {Math.round(audioMix.bgmVolume * 100)}%
+                  {Math.round(Math.min(audioMix.bgmVolume, 0.5) * 100)}%
                 </span>
               </div>
               <input
                 type="range"
                 min={0}
-                max={0.8}
+                max={0.5}
                 step={0.02}
-                value={audioMix.bgmVolume}
+                value={Math.min(audioMix.bgmVolume, 0.5)}
                 onChange={(event) =>
                   onAudioMixChange({
                     ...audioMix,

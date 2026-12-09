@@ -882,7 +882,12 @@ export type ScriptData = MasterScript;
 export const AMBIENCE_MODES = ['off', 'on', 'auto'] as const;
 export type AmbienceMode = (typeof AMBIENCE_MODES)[number];
 
+/** `auto` picks the mood from the voice script; `manual` uses `bgmMood` as-is. */
+export const BGM_MODES = ['auto', 'manual'] as const;
+export type BgmMode = (typeof BGM_MODES)[number];
+
 export interface AudioMixSettings {
+  bgmMode: BgmMode;
   bgmMood: BgmMood;
   bgmVolume: number;
   sfxVolume: number;
@@ -891,8 +896,9 @@ export interface AudioMixSettings {
 }
 
 export const DEFAULT_AUDIO_MIX: AudioMixSettings = {
+  bgmMode: 'auto',
   bgmMood: 'suspense',
-  bgmVolume: 0.24,
+  bgmVolume: 0.2,
   sfxVolume: 0.65,
   ambience: 'auto',
   ambienceVolume: 0.35,
@@ -903,6 +909,9 @@ export function normalizeAudioMix(raw: unknown): AudioMixSettings {
     return { ...DEFAULT_AUDIO_MIX };
   }
   const obj = raw as Record<string, unknown>;
+  const bgmMode = (BGM_MODES as readonly string[]).includes(obj.bgmMode as string)
+    ? (obj.bgmMode as BgmMode)
+    : DEFAULT_AUDIO_MIX.bgmMode;
   const bgmMood = (BGM_MOODS as readonly string[]).includes(obj.bgmMood as string)
     ? (obj.bgmMood as BgmMood)
     : DEFAULT_AUDIO_MIX.bgmMood;
@@ -916,6 +925,7 @@ export function normalizeAudioMix(raw: unknown): AudioMixSettings {
     return Math.min(1, Math.max(0, value));
   };
   return {
+    bgmMode,
     bgmMood,
     bgmVolume: clampUnit(obj.bgmVolume, DEFAULT_AUDIO_MIX.bgmVolume),
     sfxVolume: clampUnit(obj.sfxVolume, DEFAULT_AUDIO_MIX.sfxVolume),

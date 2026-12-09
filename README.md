@@ -7,7 +7,7 @@ A 100% browser-based AI video creator built with **Vite + React + TypeScript + T
 1. **Viral Master Prompt Builder** — Generates schema-locked prompts enforcing a 3-second hook, 25–35 scenes, and clean spoken narration.
 2. **Tolerant Script Parser & Voice Script Extractor** — Strips markdown fences/prose, merges multi-part JSON (`Append Next Part`), and extracts clean voiceover scripts with word count and ~150 WPM duration estimates.
 3. **Voiceover Ingestion & 3-Mode Alignment** — Upload `.mp3`/`.wav`/`.m4a` (with optional dead-air trimming) or synthesize via Gemini TTS (`gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts`), then align via **Groq Whisper** (`whisper-large-v3-turbo`), **Offline Word-Ratio**, or **Interactive Space-bar Tap-to-Sync**.
-4. **Parallel Scene Visuals, Procedural Animation & OfflineAudioContext Mix** — Generates visuals via Cloudflare Workers AI or runs 100% offline with 8 procedural styles (`whiteboard_sketch`, `stick_figure`, `neon_cyber`, `comic`, `horror`, `flat_vector`, `paper_cutout`, `story_ai`), speech bubbles, Director Camera framing, closed-form character physics, word-timing + loudness-envelope lip sync, and a four-bus mix (voice, 7-mood bar/beat BGM, beat-snapped SFX, scene-derived ambience beds) with speech ducking through the limiter.
+4. **Parallel Scene Visuals, Procedural Animation & OfflineAudioContext Mix** — Generates visuals via Cloudflare Workers AI or runs 100% offline with 8 procedural styles (`whiteboard_sketch`, `stick_figure`, `neon_cyber`, `comic`, `horror`, `flat_vector`, `paper_cutout`, `story_ai`), speech bubbles, Director Camera framing, closed-form character physics, word-timing + loudness-envelope lip sync, and a four-bus mix (voice, script-detected arranged BGM, beat-snapped SFX, scene-derived ambience beds) with loudness-following ducking through the limiter.
 5. **100% Zero-API Viral Puzzle / Quiz Studio** — Built-in 5-round generator for `emoji_maths`, `odd_one_out`, `number_sequence`, and `trivia_mcq` with configurable 3s–10s countdown ring, Answer Reveal vs Comment-Answer CTA modes, deterministic confetti, and tick-tock/ding audio mix (zero voiceover required).
 6. **Hardware-Accelerated Web Worker MP4 Export** — Renders 30 FPS frames on `OffscreenCanvas`, encodes H.264 + AAC/Opus via `mediabunny` (`CanvasSource` + `AudioSampleSource`), and streams directly to disk via `showSaveFilePicker()` + `StreamTarget` (with `BufferTarget` download fallback).
 
@@ -46,10 +46,19 @@ already in progress, the picker shows a Resume card and asks before clearing any
 
 Step 5 carries the sound and subtitle controls: caption style plus an On/Off switch and seven colour
 presets (`theme`, `ink_on_paper`, `paper_on_ink`, `vermilion_pop`, `highlighter`, `blueprint`,
-`mono_white`), 7 BGM moods driven by a bar/beat scheduler (`suspense`, `upbeat`, `calm`, `lofi`,
-`cinematic`, `comic`, `documentary`, plus `none`), and scene ambience in `off` / `on` / `auto`, where
-`auto` infers one of 16 beds (`rain`, `city`, `forest_birds`, `market`, …) from each scene's setting
-and weather. Ambience and BGM are ducked by the same speech envelope, so the voice stays on top.
+`mono_white`), 7 BGM moods (`suspense`, `upbeat`, `calm`, `lofi`, `cinematic`, `comic`, `documentary`,
+plus `none`), and scene ambience in `off` / `on` / `auto`, where `auto` infers one of 16 beds (`rain`,
+`city`, `forest_birds`, `market`, …) from each scene's setting and weather.
+
+BGM defaults to **Auto**. `src/audio/bgmSelect.ts` reads the voice script — lexicon rates pushed
+through a saturating curve, plus narration pace, sentence length, questions, scene types and settings —
+scores all seven moods and picks one, using the mood written into the script only as a prior and showing
+its confidence and evidence in the panel; **Manual** pins a mood yourself. Each mood is a real
+arrangement (key, tempo, functional chord progression, 8-bar density curve, genre-correct drums) rather
+than a looping drone (`src/audio/bgmSynth.ts`). The music is a bed by construction:
+`src/audio/bgmDuck.ts` measures the voiceover's own loudness in 50 ms windows and pulls the music down by
+up to 9.5 dB with a fast attack and a slow release, and any voiceover caps the music bus at 0.30 no matter
+what the slider says.
 
 Everything is stateless per frame: the same `renderFrame` inputs drive the preview and the export
 worker, so a scrubbed frame and the corresponding MP4 frame are pixel-identical

@@ -52,16 +52,14 @@ import {
 import { computeTotalFrameCount, EXPORT_FPS } from '../render/exportUtils';
 import type { ByokSettings } from '../store/settings';
 import {
-  BGM_MOODS,
   type AmbienceMode,
   type AudioMixSettings,
-  type BgmMood,
   type CaptionSettings,
   type MasterScript,
 } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import { clearImageCache } from '../visuals/imageCache';
-import { BGM_LABELS } from './bgmLabels';
+import { BgmModeControl } from './BgmModeControl';
 import {
   blobToSceneVisualAsset,
   CLOUDFLARE_IMAGE_MODELS,
@@ -390,6 +388,7 @@ export function Step4PreviewAndExport({
           voiceBuffer,
           scenes: syncedScenes,
           bgmMood: audioMix.bgmMood,
+          bgmMode: audioMix.bgmMode,
           customBgmBuffer,
           bgmVolume: audioMix.bgmVolume,
           sfxVolume: audioMix.sfxVolume,
@@ -1227,32 +1226,15 @@ export function Step4PreviewAndExport({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="mix-bgm-mood"
-                className="block text-xs font-medium text-ink-2 mb-1"
-              >
-                BGM Mood
-              </label>
-              <select
-                id="mix-bgm-mood"
-                value={audioMix.bgmMood}
-                onChange={(e) => {
-                  onAudioMixChange({
-                    ...audioMix,
-                    bgmMood: e.target.value as BgmMood,
-                  });
-                  setIsMixStale(true);
-                }}
-                className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
-              >
-                {BGM_MOODS.map((mood) => (
-                  <option key={mood} value={mood}>
-                    {BGM_LABELS[mood]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <BgmModeControl
+              audioMix={audioMix}
+              onChange={(next) => {
+                onAudioMixChange(next);
+                setIsMixStale(true);
+              }}
+              scenes={syncedScenes}
+              idPrefix="mix-bgm"
+            />
 
             <div>
               <span className="block text-xs font-medium text-ink-2 mb-1">
@@ -1291,17 +1273,17 @@ export function Step4PreviewAndExport({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <div className="flex justify-between text-xs text-ink-2 mb-1">
-                <span>BGM Volume (auto-ducks on speech)</span>
+                <span>BGM Volume (capped low under narration)</span>
                 <span className="font-mono text-ink-3">
-                  {Math.round(audioMix.bgmVolume * 100)}%
+                  {Math.round(Math.min(audioMix.bgmVolume, 0.5) * 100)}%
                 </span>
               </div>
               <input
                 type="range"
                 min={0}
-                max={0.8}
+                max={0.5}
                 step={0.02}
-                value={audioMix.bgmVolume}
+                value={Math.min(audioMix.bgmVolume, 0.5)}
                 onChange={(e) => {
                   onAudioMixChange({
                     ...audioMix,

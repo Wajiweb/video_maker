@@ -127,6 +127,7 @@ describe('caption and audio settings normalizers', () => {
     expect(AMBIENCE_MODES).toEqual(['off', 'on', 'auto']);
     expect(DEFAULT_AUDIO_MIX.ambience).toBe('auto');
     expect(DEFAULT_AUDIO_MIX.ambienceVolume).toBe(0.35);
+    expect(DEFAULT_AUDIO_MIX.bgmMode).toBe('auto');
   });
 
   it('keeps legacy audio mix drafts loadable', () => {
@@ -137,6 +138,7 @@ describe('caption and audio settings normalizers', () => {
         sfxVolume: 0.7,
       }),
     ).toEqual({
+      bgmMode: 'auto',
       bgmMood: 'upbeat',
       bgmVolume: 0.3,
       sfxVolume: 0.7,

@@ -151,6 +151,37 @@ describe('scheduleProceduralBgm', () => {
     scheduleProceduralBgm(long.audio, long.destination, 'cinematic', 12);
     expect(long.ops.length).toBeGreaterThan(short.ops.length);
   });
+
+  it('moves through harmony instead of looping one chord', () => {
+    for (const mood of MELDIC_MOODS) {
+      const stub = createStubContext();
+      scheduleProceduralBgm(stub.audio, stub.destination, mood, 32);
+      const pitchClasses = new Set<number>();
+      for (const op of stub.ops) {
+        const match = /^osc\d+\.frequency\.set\(([\d.]+),/.exec(op);
+        if (!match) continue;
+        const hz = Number(match[1]);
+        if (!(hz > 0)) continue;
+        const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+        pitchClasses.add(((midi % 12) + 12) % 12);
+      }
+      expect(pitchClasses.size, `${mood} pitch classes`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('stays inside a usable musical register', () => {
+    for (const mood of MELDIC_MOODS) {
+      const stub = createStubContext();
+      scheduleProceduralBgm(stub.audio, stub.destination, mood, 20);
+      for (const op of stub.ops) {
+        const match = /^osc\d+\.frequency\.set\(([\d.]+),/.exec(op);
+        if (!match) continue;
+        const hz = Number(match[1]);
+        expect(hz, `${mood} frequency ${hz}`).toBeGreaterThanOrEqual(28);
+        expect(hz, `${mood} frequency ${hz}`).toBeLessThanOrEqual(6000);
+      }
+    }
+  });
 });
 
 describe('scheduleProceduralAmbience', () => {

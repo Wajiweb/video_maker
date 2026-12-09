@@ -43,6 +43,7 @@ const CAPTIONS: CaptionSettings = {
 };
 
 const AUDIO_MIX: AudioMixSettings = {
+  bgmMode: 'manual',
   bgmMood: 'upbeat',
   bgmVolume: 0.35,
   sfxVolume: 0.8,

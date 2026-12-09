@@ -1,5 +1,5 @@
 import { resolveBeatTime } from '../render/director';
-import type { AmbienceMode, BgmMood } from '../types/script';
+import type { AmbienceMode, BgmMode, BgmMood } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
 import { buildAmbienceSegments, type AmbienceSegment } from './ambience';
 import { computeRmsWindows } from './audioUtils';
@@ -8,12 +8,16 @@ import {
   playSfxWithFallback,
   preloadOptionalSfxMap,
 } from './audioPack';
+import { analyzeBgmForScript, buildBgmEnergyCurve } from './bgmSelect';
+import { computeBgmGainCurve, resolveBgmCeiling, sampleCurve } from './bgmDuck';
 import { scheduleProceduralAmbience, scheduleProceduralBgm, type ExtendedSfxType } from './sfxSynth';
 
 export interface AudioMixOptions {
   voiceBuffer: AudioBuffer;
   scenes: SyncedScene[];
   bgmMood: BgmMood;
+  /** `auto` lets the narration pick the mood; `manual` (default here) honours `bgmMood`. */
+  bgmMode?: BgmMode;
   customBgmBuffer?: AudioBuffer | null;
   bgmVolume?: number; // 0..1
   sfxVolume?: number; // 0..1
@@ -25,6 +29,9 @@ export interface TimedSfxEvent {
   sfx: ExtendedSfxType;
   startSec: number;
 }
+
+/** Music starts low: narration is the lead voice, BGM is the bed under it. */
+export const DEFAULT_BGM_VOLUME = 0.2;
 
 export interface PuzzleAudioMixOptions {
   totalDurationSec: number;
@@ -385,7 +392,7 @@ function isSpeechActiveNear(
 
 /**
  * Schedules a ducking gain curve that follows the speech envelope and fades
- * out over the final 0.6 s. Shared by the BGM and ambience buses.
+ * out over the final 0.6 s. Used by the ambience bus.
  */
 function scheduleDuckedGain(
   gainParam: AudioParam,
@@ -423,6 +430,36 @@ function scheduleDuckedGain(
   gainParam.linearRampToValueAtTime(0.001, totalDurationSec);
 }
 
+const BGM_TAIL_FADE_SEC = 0.6;
+
+/**
+ * Writes the loudness-following BGM gain curve produced by
+ * `computeBgmGainCurve` onto the bus gain, with the same 0.6 s tail fade the
+ * other buses use.
+ */
+function applyBgmGainCurve(
+  gainParam: AudioParam,
+  curve: { times: readonly number[]; gains: readonly number[] },
+  totalDurationSec: number,
+): void {
+  if (curve.times.length === 0 || curve.gains.length === 0) {
+    gainParam.setValueAtTime(0, 0);
+    return;
+  }
+  const fadeStart = Math.max(0, totalDurationSec - BGM_TAIL_FADE_SEC);
+  gainParam.setValueAtTime(curve.gains[0], 0);
+  for (let i = 1; i < curve.times.length; i += 1) {
+    const timeSec = curve.times[i];
+    if (timeSec >= fadeStart) break;
+    gainParam.linearRampToValueAtTime(curve.gains[i], timeSec);
+  }
+  gainParam.linearRampToValueAtTime(
+    sampleCurve(curve.times, curve.gains, fadeStart),
+    fadeStart,
+  );
+  gainParam.linearRampToValueAtTime(0.001, totalDurationSec);
+}
+
 async function renderMixedAudioGraph(params: {
   totalDurationSec: number;
   voiceBuffer?: AudioBuffer | null;
@@ -431,6 +468,8 @@ async function renderMixedAudioGraph(params: {
   customBgmBuffer?: AudioBuffer | null;
   bgmVolume: number;
   sfxVolume: number;
+  /** Arrangement intensity curve in [0,1]; the BGM bus swells with it between words. */
+  bgmEnergy?: { times: readonly number[]; values: readonly number[] } | null;
   ambienceSegments?: AmbienceSegment[];
   ambienceVolume?: number;
 }): Promise<AudioBuffer> {
@@ -442,6 +481,7 @@ async function renderMixedAudioGraph(params: {
     customBgmBuffer = null,
     bgmVolume,
     sfxVolume,
+    bgmEnergy = null,
     ambienceSegments = [],
     ambienceVolume = 0,
   } = params;
@@ -492,25 +532,28 @@ async function renderMixedAudioGraph(params: {
       : null);
 
   if (clampedBgmVol > 0 && (resolvedBgmBuffer || bgmMood !== 'none')) {
-    const bgmDuckGain = offlineCtx.createGain();
-    scheduleDuckedGain(
-      bgmDuckGain.gain,
-      clampedBgmVol,
-      0.26,
-      speechEnvelope,
+    const bgmGain = offlineCtx.createGain();
+    applyBgmGainCurve(
+      bgmGain.gain,
+      computeBgmGainCurve({
+        voiceBuffer,
+        totalDurationSec,
+        ceilingGain: resolveBgmCeiling(clampedBgmVol, Boolean(voiceBuffer)),
+        energy: bgmEnergy ?? undefined,
+      }),
       totalDurationSec,
     );
-    bgmDuckGain.connect(limiter);
+    bgmGain.connect(limiter);
 
     if (resolvedBgmBuffer) {
       const bgmSource = offlineCtx.createBufferSource();
       bgmSource.buffer = resolvedBgmBuffer;
       bgmSource.loop = true;
-      bgmSource.connect(bgmDuckGain);
+      bgmSource.connect(bgmGain);
       bgmSource.start(0);
       bgmSource.stop(totalDurationSec);
     } else {
-      scheduleProceduralBgm(offlineCtx, bgmDuckGain, bgmMood, totalDurationSec);
+      scheduleProceduralBgm(offlineCtx, bgmGain, bgmMood, totalDurationSec);
     }
   }
 
@@ -585,8 +628,9 @@ export async function mixProjectAudio(
     voiceBuffer,
     scenes,
     bgmMood,
+    bgmMode = 'manual',
     customBgmBuffer = null,
-    bgmVolume = 0.24,
+    bgmVolume = DEFAULT_BGM_VOLUME,
     sfxVolume = 0.65,
     ambience = 'auto',
     ambienceVolume = 0.35,
@@ -608,14 +652,24 @@ export async function mixProjectAudio(
   );
   sfxEvents.sort((a, b) => a.startSec - b.startSec);
 
+  const analysis =
+    bgmMode === 'auto'
+      ? analyzeBgmForScript(scenes, { declaredMood: bgmMood, totalDurationSec: timelineEndSec })
+      : null;
+  const resolvedBgmMood: BgmMood =
+    analysis && bgmMood !== 'none' ? analysis.mood : bgmMood;
+
   return renderMixedAudioGraph({
     totalDurationSec: timelineEndSec,
     voiceBuffer,
     sfxEvents,
-    bgmMood,
+    bgmMood: resolvedBgmMood,
     customBgmBuffer,
     bgmVolume,
     sfxVolume,
+    bgmEnergy: analysis
+      ? buildBgmEnergyCurve(scenes, timelineEndSec, analysis.energy)
+      : null,
     ambienceSegments,
     ambienceVolume,
   });
@@ -634,7 +688,7 @@ export async function mixPuzzleAudio(
     bgmMood,
     voiceBuffer = null,
     customBgmBuffer = null,
-    bgmVolume = voiceBuffer ? 0.2 : 0.28,
+    bgmVolume = voiceBuffer ? DEFAULT_BGM_VOLUME : 0.28,
     sfxVolume = 0.72,
   } = options;
 
