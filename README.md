@@ -1,4 +1,4 @@
-# Zed-King Studio — Browser AI Video Maker
+# OpenGen — Browser AI Video Maker
 
 A 100% browser-based AI video creator built with **Vite + React + TypeScript + Tailwind CSS**, **Cloudflare Pages Functions** (stateless BYOK CORS proxy), and **Mediabunny WebCodecs** (`OffscreenCanvas` Web Worker MP4 export with disk streaming).
 

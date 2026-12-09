@@ -12,8 +12,9 @@ import {
 import type { SyncedScene, SyncMode } from '../types/timeline';
 import { parseMasterScript } from './scriptParser';
 
-export const PROJECT_DRAFT_KEY = 'zedking_project_draft_v1';
-export const PROJECT_DRAFT_VERSION = 1;
+export const PROJECT_DRAFT_KEY = 'opengen_project_draft_v1';
+export const LEGACY_PROJECT_DRAFT_KEY = 'zedking_project_draft_v1';
+export const PROJECT_DRAFT_VERSION = 2;
 
 export interface ProjectDraft {
   version: number;
@@ -138,6 +139,21 @@ export type LoadDraftResult =
   | { draft: ProjectDraft | null; error: null }
   | { draft: null; error: string };
 
+/**
+ * Upgrades a persisted draft to the current shape. Version 1 drafts are
+ * structurally compatible with version 2, so the mapping is identity today;
+ * later versions extend this function instead of scattering migrations.
+ */
+export function migrateDraft(
+  raw: Record<string, unknown>,
+): Record<string, unknown> {
+  const version = typeof raw.version === 'number' ? raw.version : 1;
+  if (version >= PROJECT_DRAFT_VERSION) {
+    return raw;
+  }
+  return { ...raw, version: PROJECT_DRAFT_VERSION };
+}
+
 export function loadProjectDraft(storage?: StorageLike | null): LoadDraftResult {
   const target = resolveStorage(storage);
   if (!target) {
@@ -145,8 +161,13 @@ export function loadProjectDraft(storage?: StorageLike | null): LoadDraftResult 
   }
 
   let raw: string | null;
+  let fromLegacyKey = false;
   try {
     raw = target.getItem(PROJECT_DRAFT_KEY);
+    if (!raw) {
+      raw = target.getItem(LEGACY_PROJECT_DRAFT_KEY);
+      fromLegacyKey = raw !== null;
+    }
   } catch (err) {
     return {
       draft: null,
@@ -163,14 +184,15 @@ export function loadProjectDraft(storage?: StorageLike | null): LoadDraftResult 
     if (typeof parsed !== 'object' || parsed === null) {
       return { draft: null, error: null };
     }
+    const source = migrateDraft(parsed);
 
     let script: MasterScript | null = null;
-    if (parsed.script && typeof parsed.script === 'object') {
-      const validated = MasterScriptSchema.safeParse(parsed.script);
+    if (source.script && typeof source.script === 'object') {
+      const validated = MasterScriptSchema.safeParse(source.script);
       script = validated.success ? validated.data : null;
     }
 
-    const syncModeRaw = parsed.syncMode;
+    const syncModeRaw = source.syncMode;
     const syncMode: SyncMode | null =
       syncModeRaw === 'groq_whisper' ||
       syncModeRaw === 'offline_ratio' ||
@@ -178,28 +200,36 @@ export function loadProjectDraft(storage?: StorageLike | null): LoadDraftResult 
         ? syncModeRaw
         : null;
 
-    const activeStepRaw = parsed.activeStep;
+    const activeStepRaw = source.activeStep;
     const activeStep =
       typeof activeStepRaw === 'number' && Number.isFinite(activeStepRaw)
         ? Math.min(4, Math.max(1, Math.round(activeStepRaw)))
         : 1;
 
-    return {
-      draft: {
-        version: PROJECT_DRAFT_VERSION,
-        savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
-        activeStep,
-        rawJson: typeof parsed.rawJson === 'string' ? parsed.rawJson : '',
-        script,
-        captionSettings: normalizeCaptionSettings(parsed.captionSettings),
-        audioMix: normalizeAudioMix(parsed.audioMix),
-        syncedScenes: sanitizeSyncedScenes(parsed.syncedScenes),
-        syncMode,
-        audioFileName:
-          typeof parsed.audioFileName === 'string' ? parsed.audioFileName : null,
-      },
-      error: null,
+    const draft: ProjectDraft = {
+      version: PROJECT_DRAFT_VERSION,
+      savedAt: typeof source.savedAt === 'string' ? source.savedAt : '',
+      activeStep,
+      rawJson: typeof source.rawJson === 'string' ? source.rawJson : '',
+      script,
+      captionSettings: normalizeCaptionSettings(source.captionSettings),
+      audioMix: normalizeAudioMix(source.audioMix),
+      syncedScenes: sanitizeSyncedScenes(source.syncedScenes),
+      syncMode,
+      audioFileName:
+        typeof source.audioFileName === 'string' ? source.audioFileName : null,
     };
+
+    if (fromLegacyKey) {
+      // Best-effort: autosave rewrites the new key on the next edit.
+      try {
+        target.setItem(PROJECT_DRAFT_KEY, JSON.stringify(draft));
+      } catch {
+        // Ignore: the loaded draft is still returned to the caller.
+      }
+    }
+
+    return { draft, error: null };
   } catch (err) {
     return {
       draft: null,
@@ -216,6 +246,7 @@ export function clearProjectDraft(storage?: StorageLike | null): void {
   if (!target) return;
   try {
     target.removeItem(PROJECT_DRAFT_KEY);
+    target.removeItem(LEGACY_PROJECT_DRAFT_KEY);
   } catch {
     // Ignore best-effort cleanup failures
   }

@@ -72,7 +72,7 @@ export function sanitizeSuggestedFilename(title: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
-  return `${slug || 'zedking-video'}.mp4`;
+  return `${slug || 'opengen-video'}.mp4`;
 }
 
 /**

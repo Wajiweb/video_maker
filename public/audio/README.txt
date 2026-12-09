@@ -1,7 +1,7 @@
 Optional CC0 Audio Pack Folder (public/audio/)
 ================================================
 
-By default, Zed-King Studio synthesizes all background music and sound effects
+By default, OpenGen synthesizes all background music and sound effects
 100% offline in the browser via Web Audio (src/audio/sfxSynth.ts).
 
 You can override any track or sound effect globally in two ways:

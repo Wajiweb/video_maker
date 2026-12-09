@@ -1,4 +1,4 @@
-# Project Rules: Browser AI Video Maker (Zed-King Clone)
+# Project Rules: Browser AI Video Maker (OpenGen)
 
 ## Core Architecture
 - Stack: Vite + React + TypeScript (5.7+) + Tailwind CSS.

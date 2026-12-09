@@ -1,4 +1,4 @@
-# Architecture & Technical Handoff — Zed-King Studio
+# Architecture & Technical Handoff — OpenGen
 
 > **What this document is.** A single-file, code-accurate map of the Browser AI Video Maker
 > (`video-maker`) so a new developer or an LLM assistant can make a correct change without
@@ -47,7 +47,7 @@ Consequently three things are always true:
 ┌──────────────────────── Browser tab (100% client-side) ─────────────────────────┐
 │                                                                                 │
 │  React UI (src/App.tsx + src/components/*)                                      │
-│    ├── localStorage  zedking_byok_settings_v1   ← API keys (never leaves device  │
+│    ├── localStorage  opengen_byok_settings_v1   ← API keys (never leaves device  │
 │    │                                               except as request headers)     │
 │    ├── IndexedDB     zedking_visual_cache_v1     ← generated scene images         │
 │    ├── IndexedDB     zedking_audio_pack_v1       ← uploaded BGM / SFX slots       │
@@ -314,7 +314,7 @@ All type aliases in these files are `z.infer` results; do not hand-write paralle
 
 ### 2.10 `src/store/settings.ts`
 
-`BYOK_STORAGE_KEY = 'zedking_byok_settings_v1'`. `ByokSettings = { geminiApiKey, groqApiKey,
+`BYOK_STORAGE_KEY = 'opengen_byok_settings_v1'`. `ByokSettings = { geminiApiKey, groqApiKey,
 cloudflareAccountId, cloudflareApiToken }`. `loadByokSettings()` returns `{ settings, error }` and
 never throws — a corrupt payload yields empty settings plus a message the UI toasts.
 `saveByokSettings` trims before writing; `clearByokSettings` removes the key; `countConfiguredKeys`
@@ -760,7 +760,7 @@ Before you finish any change:
 
 | Key | Storage | Contents |
 |---|---|---|
-| `zedking_byok_settings_v1` | `localStorage` | `{ geminiApiKey, groqApiKey, cloudflareAccountId, cloudflareApiToken }` |
+| `opengen_byok_settings_v1` | `localStorage` | `{ geminiApiKey, groqApiKey, cloudflareAccountId, cloudflareApiToken }` |
 | `zedking_visual_cache_v1` / store `images` | IndexedDB | generated scene image blobs, keyed by FNV-1a of model+ratio+prompt |
 | `zedking_audio_pack_v1` / store `slots` | IndexedDB | 8 custom BGM/SFX blobs (+ filename, updatedAt) |
 

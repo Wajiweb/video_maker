@@ -5,8 +5,11 @@ import { DEFAULT_AUDIO_MIX, type AudioMixSettings, type CaptionSettings } from '
 import {
   clearProjectDraft,
   createEmptyDraft,
+  LEGACY_PROJECT_DRAFT_KEY,
   loadProjectDraft,
+  migrateDraft,
   PROJECT_DRAFT_KEY,
+  PROJECT_DRAFT_VERSION,
   resolveStepAdvance,
   saveProjectDraft,
 } from './projectStorage';
@@ -200,5 +203,75 @@ describe('resolveStepAdvance', () => {
     if (!noAudio.ok) {
       expect(noAudio.error).toContain('voiceover');
     }
+  });
+});
+
+describe('draft storage key migration', () => {
+  it('loads a legacy-keyed draft and writes it under the new key', () => {
+    const storage = createMemoryStorage();
+    storage.setItem(
+      LEGACY_PROJECT_DRAFT_KEY,
+      JSON.stringify({
+        version: 1,
+        savedAt: '2026-01-01T00:00:00.000Z',
+        activeStep: 3,
+        rawJson: SAMPLE_3_SCENE_JSON,
+        script: SAMPLE_3_SCENE_SCRIPT,
+        captionSettings: CAPTIONS,
+        audioMix: AUDIO_MIX,
+        syncedScenes: null,
+        syncMode: null,
+        audioFileName: 'legacy.mp3',
+      }),
+    );
+
+    const loaded = loadProjectDraft(storage);
+    expect(loaded.error).toBeNull();
+    expect(loaded.draft?.activeStep).toBe(3);
+    expect(loaded.draft?.script?.title).toBe(SAMPLE_3_SCENE_SCRIPT.title);
+    expect(loaded.draft?.audioFileName).toBe('legacy.mp3');
+    expect(loaded.draft?.version).toBe(PROJECT_DRAFT_VERSION);
+
+    const migratedRaw = storage.getItem(PROJECT_DRAFT_KEY);
+    expect(migratedRaw).not.toBeNull();
+    expect(JSON.parse(migratedRaw as string).version).toBe(PROJECT_DRAFT_VERSION);
+  });
+
+  it('prefers the new key when both keys are present', () => {
+    const storage = createMemoryStorage();
+    storage.setItem(
+      LEGACY_PROJECT_DRAFT_KEY,
+      JSON.stringify({ version: 1, activeStep: 1, audioFileName: 'legacy.mp3' }),
+    );
+    storage.setItem(
+      PROJECT_DRAFT_KEY,
+      JSON.stringify({
+        version: PROJECT_DRAFT_VERSION,
+        activeStep: 2,
+        audioFileName: 'current.mp3',
+      }),
+    );
+
+    const loaded = loadProjectDraft(storage);
+    expect(loaded.draft?.activeStep).toBe(2);
+    expect(loaded.draft?.audioFileName).toBe('current.mp3');
+  });
+
+  it('upgrades a version 1 draft to the current version', () => {
+    expect(migrateDraft({ version: 1, activeStep: 2 }).version).toBe(
+      PROJECT_DRAFT_VERSION,
+    );
+    expect(migrateDraft({ activeStep: 2 }).version).toBe(PROJECT_DRAFT_VERSION);
+    const current = { version: PROJECT_DRAFT_VERSION, activeStep: 2 };
+    expect(migrateDraft(current)).toBe(current);
+  });
+
+  it('clears both the new and legacy draft keys', () => {
+    const storage = createMemoryStorage();
+    storage.setItem(PROJECT_DRAFT_KEY, '{}');
+    storage.setItem(LEGACY_PROJECT_DRAFT_KEY, '{}');
+    clearProjectDraft(storage);
+    expect(storage.getItem(PROJECT_DRAFT_KEY)).toBeNull();
+    expect(storage.getItem(LEGACY_PROJECT_DRAFT_KEY)).toBeNull();
   });
 });

@@ -420,7 +420,7 @@ export function Step1PromptBuilder({
                       }
                       className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
                     >
-                      <optgroup label="8 Core Zed-King Styles">
+                      <optgroup label="8 Core OpenGen Styles">
                         {CORE_VISUAL_STYLES.map((style) => (
                           <option key={style} value={style}>
                             {STYLE_LABELS[style]}

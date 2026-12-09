@@ -1,4 +1,5 @@
-export const BYOK_STORAGE_KEY = 'zedking_byok_settings_v1';
+export const BYOK_STORAGE_KEY = 'opengen_byok_settings_v1';
+export const LEGACY_BYOK_STORAGE_KEY = 'zedking_byok_settings_v1';
 
 export interface ByokSettings {
   geminiApiKey: string;
@@ -37,11 +38,29 @@ function normalizeSettings(raw: unknown): ByokSettings {
 export function loadByokSettings(): SettingsLoadResult {
   try {
     const raw = window.localStorage.getItem(BYOK_STORAGE_KEY);
-    if (!raw) {
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      return { settings: normalizeSettings(parsed), error: null };
+    }
+
+    const legacyRaw = window.localStorage.getItem(LEGACY_BYOK_STORAGE_KEY);
+    if (!legacyRaw) {
       return { settings: { ...EMPTY_BYOK_SETTINGS }, error: null };
     }
-    const parsed: unknown = JSON.parse(raw);
-    return { settings: normalizeSettings(parsed), error: null };
+
+    const settings = normalizeSettings(JSON.parse(legacyRaw));
+    try {
+      window.localStorage.setItem(BYOK_STORAGE_KEY, JSON.stringify(settings));
+    } catch (err) {
+      return {
+        settings,
+        error:
+          err instanceof Error
+            ? `API keys loaded but could not be migrated to the new storage key: ${err.message}`
+            : 'API keys loaded but could not be migrated to the new storage key.',
+      };
+    }
+    return { settings, error: null };
   } catch (err) {
     return {
       settings: { ...EMPTY_BYOK_SETTINGS },
@@ -67,6 +86,7 @@ export function saveByokSettings(next: ByokSettings): ByokSettings {
 
 export function clearByokSettings(): ByokSettings {
   window.localStorage.removeItem(BYOK_STORAGE_KEY);
+  window.localStorage.removeItem(LEGACY_BYOK_STORAGE_KEY);
   return { ...EMPTY_BYOK_SETTINGS };
 }
 

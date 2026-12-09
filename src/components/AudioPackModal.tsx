@@ -346,7 +346,7 @@ export function AudioPackModal({
 
         <div className="flex items-center justify-between border-t border-zinc-800 px-6 py-3 text-[11px] text-zinc-400">
           <span>
-            Stored locally in IndexedDB (<code className="text-zinc-300">zedking_audio_pack_v1</code>). Works offline on Cloudflare Pages.
+            Stored locally in this browser (IndexedDB). Works offline on Cloudflare Pages.
           </span>
           <button
             type="button"

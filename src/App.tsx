@@ -477,7 +477,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
-                Zed-King Studio
+                OpenGen
               </h1>
               <p className="text-[11px] text-zinc-400">
                 Browser AI Video Maker · BYOK + WebCodecs
