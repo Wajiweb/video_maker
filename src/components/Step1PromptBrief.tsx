@@ -6,6 +6,7 @@ import {
   type TargetLength,
 } from '../prompts/masterPrompt';
 import type { PromptState } from '../prompts/promptState';
+import { STYLE_LABELS, THEME_LABELS } from '../prompts/styleCatalog';
 import {
   ASPECT_RATIOS,
   BGM_MOODS,
@@ -44,26 +45,6 @@ const EXTRA_COMPAT_STYLES: VisualStyle[] = [
   'neon_cyber',
 ];
 
-export const STYLE_LABELS: Record<VisualStyle, string> = {
-  flat_vector: 'Flat Vector (Explainer)',
-  comic: 'Comic / 2-Char Twist',
-  paper_cutout: 'Paper Cutout (7-Beat Truth)',
-  horror: 'Horror / Thriller (Story / Rules / POV)',
-  chalkboard: 'Chalkboard (Teacher Slate)',
-  glow_sketch: 'Glow Sketch (Dark Gold Neon)',
-  pixel_art: 'Pixel Art (8-Bit / 16-Bit RPG)',
-  mythology: 'Mythology (Puranic / Epic)',
-  story_ai: 'Story AI (Cloudflare Flux Images)',
-  whiteboard_sketch: 'Whiteboard Sketch (Marker)',
-  stick_figure: 'Stickman Animation (Viral Flagship)',
-  neon_cyber: 'Neon Cyber (Synthwave)',
-};
-
-export const THEME_LABELS: Record<(typeof THEMES)[number], string> = {
-  dark_gold: 'Dark Gold',
-  neon: 'Neon Cyber',
-  clean_light: 'Clean Light',
-};
 
 const WORKFLOW_OPTIONS: Array<{ id: PromptWorkflowMode; label: string; note: string }> = [
   { id: 'one_shot', label: 'One-shot script', note: 'One paste returns the whole JSON script.' },

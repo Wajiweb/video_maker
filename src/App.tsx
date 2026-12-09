@@ -11,6 +11,7 @@ import {
 import { alignOfflineWordRatio } from './audio/aligner';
 import { getAudioPackStatus } from './audio/audioPack';
 import { AudioPackModal } from './components/AudioPackModal';
+import { HomeStudioPicker } from './components/HomeStudioPicker';
 import { LyricStudioPanel } from './components/LyricStudioPanel';
 import { PuzzleStudioPanel } from './components/PuzzleStudioPanel';
 import { SettingsModal } from './components/SettingsModal';
@@ -33,6 +34,7 @@ import {
   DEFAULT_PROMPT_STATE,
   type PromptState,
 } from './prompts/promptState';
+import { STYLE_CATALOG, STYLE_LABELS } from './prompts/styleCatalog';
 import type {
   ActingMode,
   CameraMode,
@@ -52,6 +54,7 @@ import {
   type AudioMixSettings,
   type CaptionSettings,
   type MasterScript,
+  type VisualStyle,
 } from './types/script';
 import type { SyncedScene, SyncMode } from './types/timeline';
 import {
@@ -103,6 +106,8 @@ export default function App() {
   const bootDraft = bootDraftRef.current;
 
   const [studioMode, setStudioMode] = useState<StudioMode>('story');
+  const [view, setView] = useState<'home' | 'studio'>('home');
+  const activeTab: StudioMode | null = view === 'studio' ? studioMode : null;
   const [activeStep, setActiveStep] = useState<StudioStep>(() => {
     const draft = bootDraft.draft;
     if (!draft) return 1;
@@ -448,12 +453,19 @@ export default function App() {
     scrollWizardTop();
   };
 
-  const handleResetProject = () => {
-    const confirmed = window.confirm(
-      'Start a new project? The autosaved draft will be cleared.',
-    );
-    if (!confirmed) return;
+  const openStudioMode = (mode: StudioMode) => {
+    setStudioMode(mode);
+    setView('studio');
+    scrollWizardTop();
+  };
 
+  const handleResumeDraft = () => {
+    setStudioMode('story');
+    setView('studio');
+    scrollWizardTop();
+  };
+
+  const resetProjectState = () => {
     clearProjectDraft();
     handleClearAllVisualAssets();
     setScript(null);
@@ -470,15 +482,66 @@ export default function App() {
     setExportCompleted(false);
     setLastSavedAt(null);
     setActiveStep(1);
+  };
+
+  const hasProjectWork = Boolean(script) || Boolean(rawJson.trim());
+
+  const handlePickStyle = (style: VisualStyle) => {
+    const info = STYLE_CATALOG[style];
+    if (hasProjectWork) {
+      const confirmed = window.confirm(
+        `Start a new ${STYLE_LABELS[style]} project? The current draft will be cleared.`,
+      );
+      if (!confirmed) {
+        openStudioMode('story');
+        return;
+      }
+      resetProjectState();
+    }
+    setPromptState((prev) => ({
+      ...prev,
+      workflowMode:
+        prev.workflowMode === 'puzzle_master' || prev.workflowMode === 'lyrical_tower'
+          ? 'one_shot'
+          : prev.workflowMode,
+      config: { ...prev.config, style, theme: info.theme },
+    }));
+    setStudioMode('story');
+    setView('studio');
+    scrollWizardTop();
+  };
+
+  const handleResetProject = () => {
+    const confirmed = window.confirm(
+      'Start a new project? The autosaved draft will be cleared.',
+    );
+    if (!confirmed) return;
+
+    resetProjectState();
     scrollWizardTop();
     toast.info('New project started', 'Draft cleared — you are back at Step 1.');
   };
+
+  const draftTopic = promptState.config.topic.trim().slice(0, 48);
+  const draftSummary = script
+    ? `${script.title} · ${script.scenes.length} scenes · Step ${activeStep} of 6`
+    : rawJson.trim()
+      ? 'Script JSON started'
+      : draftTopic
+        ? `Prompt in progress for "${draftTopic}"`
+        : null;
 
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <header className="sticky top-0 z-30 border-b border-rule bg-paper">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setView('home')}
+            aria-label="OpenGen home"
+            title="Back to the studio picker"
+            className="flex items-center gap-3 text-left hover:opacity-90"
+          >
             <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-ink bg-ink text-paper">
               <Film className="h-5 w-5" />
             </div>
@@ -490,7 +553,7 @@ export default function App() {
                 Browser AI Video Maker · BYOK + WebCodecs
               </p>
             </div>
-          </div>
+          </button>
 
           <div
             role="tablist"
@@ -500,10 +563,10 @@ export default function App() {
             <button
               type="button"
               role="tab"
-              aria-selected={studioMode === 'story'}
-              onClick={() => setStudioMode('story')}
+              aria-selected={activeTab === 'story'}
+              onClick={() => openStudioMode('story')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                studioMode === 'story'
+                activeTab === 'story'
                   ? 'bg-ink text-paper font-semibold'
                   : 'text-ink-2 hover:text-ink'
               }`}
@@ -515,10 +578,10 @@ export default function App() {
             <button
               type="button"
               role="tab"
-              aria-selected={studioMode === 'puzzle'}
-              onClick={() => setStudioMode('puzzle')}
+              aria-selected={activeTab === 'puzzle'}
+              onClick={() => openStudioMode('puzzle')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                studioMode === 'puzzle'
+                activeTab === 'puzzle'
                   ? 'bg-ink text-paper font-semibold'
                   : 'text-ink-2 hover:text-ink'
               }`}
@@ -530,10 +593,10 @@ export default function App() {
             <button
               type="button"
               role="tab"
-              aria-selected={studioMode === 'lyric'}
-              onClick={() => setStudioMode('lyric')}
+              aria-selected={activeTab === 'lyric'}
+              onClick={() => openStudioMode('lyric')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                studioMode === 'lyric'
+                activeTab === 'lyric'
                   ? 'bg-ink text-paper font-semibold'
                   : 'text-ink-2 hover:text-ink'
               }`}
@@ -544,7 +607,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {studioMode === 'story' && script ? (
+            {activeTab === 'story' && script ? (
               <span className="hidden md:inline-flex items-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
                 {script.scenes.length} scenes · {script.aspectRatio}
                 {syncedScenes ? ' · synced' : ''}
@@ -590,7 +653,7 @@ export default function App() {
           </div>
         </div>
 
-        {studioMode === 'story' ? (
+        {view === 'studio' && studioMode === 'story' ? (
           <div className="border-t border-rule/60 bg-paper/70">
             <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
               <StepWizardNav
@@ -607,13 +670,24 @@ export default function App() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        {studioMode === 'puzzle' ? (
+        {view === 'home' ? (
+          <HomeStudioPicker
+            activeStyle={promptState.config.style}
+            draftSummary={draftSummary}
+            onPickStyle={handlePickStyle}
+            onResumeDraft={handleResumeDraft}
+            onOpenPuzzle={() => openStudioMode('puzzle')}
+            onOpenLyric={() => openStudioMode('lyric')}
+          />
+        ) : null}
+
+        {view === 'studio' && studioMode === 'puzzle' ? (
           <PuzzleStudioPanel soundPackRevision={soundPackRevision} />
         ) : null}
 
-        {studioMode === 'lyric' ? <LyricStudioPanel /> : null}
+        {view === 'studio' && studioMode === 'lyric' ? <LyricStudioPanel /> : null}
 
-        {studioMode === 'story' && activeStep === 1 ? (
+        {view === 'studio' && studioMode === 'story' && activeStep === 1 ? (
           <Step1PromptBrief
             promptState={promptState}
             onPromptStateChange={setPromptState}
@@ -626,7 +700,7 @@ export default function App() {
           />
         ) : null}
 
-        {studioMode === 'story' && activeStep === 2 ? (
+        {view === 'studio' && studioMode === 'story' && activeStep === 2 ? (
           <Step2PromptCopy
             promptState={promptState}
             onBack={() => handleSelectStep(1)}
@@ -635,7 +709,7 @@ export default function App() {
           />
         ) : null}
 
-        {studioMode === 'story' && activeStep === 3 ? (
+        {view === 'studio' && studioMode === 'story' && activeStep === 3 ? (
           <Step2ScriptWorkspace
             rawJson={rawJson}
             script={script}
@@ -649,7 +723,7 @@ export default function App() {
           />
         ) : null}
 
-        {studioMode === 'story' && activeStep === 4 ? (
+        {view === 'studio' && studioMode === 'story' && activeStep === 4 ? (
           <Step3VoiceAndSync
             script={script}
             settings={settings}
@@ -674,7 +748,7 @@ export default function App() {
           />
         ) : null}
 
-        {studioMode === 'story' && activeStep >= 5 ? (
+        {view === 'studio' && studioMode === 'story' && activeStep >= 5 ? (
           <Step4PreviewAndExport
             mode={activeStep === 5 ? 'look_and_sound' : 'download'}
             onNextToDownload={() => handleSelectStep(6)}

@@ -30,6 +30,11 @@ For the internal design — the pieces you need before changing code — see **[
 The wizard is deliberately linear — one job per step, and a step stays locked until its prerequisite
 exists (the reason shows on the disabled stepper button instead of a toast):
 
+OpenGen opens on a **style picker** first: every visual type is its own card — what it looks like, what
+it suits best, and the output theme it implies. Picking one fills Step 1's style and theme and starts the
+wizard in that look (Puzzle / Quiz and Lyrical Tower are one click away on the same screen). If a draft is
+already in progress, the picker shows a Resume card and asks before clearing anything.
+
 | Step | What you do | Gate to continue |
 | --- | --- | --- |
 | 1. Understand the prompt | Pick topic, language, aspect ratio, style and length; read what makes a viral script. | none |

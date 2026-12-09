@@ -270,6 +270,7 @@ All type aliases in these files are `z.infer` results; do not hand-write paralle
 | File | Responsibility |
 |------|----------------|
 | `masterPrompt.ts` (722 lines) | The prompt compiler. `PROMPT_LANGUAGES` + aliasing, `ROMAN_URDU_OUTPUT_RULES` (Latin-script-only, spelled-out numbers, verbatim `on` anchors), `STYLE_DIRECTIVES` (per-style summary + rules + schema extras for all 12 styles), `BASE_RETENTION_RULES` (3-second hook, 25–35 scenes, part splitting, auto-foley), `BASE_SCHEMA_SPEC` (the exact JSON block the model must emit), and the four builders: `buildViralMasterPrompt` (one-shot), `buildInteractiveDirectorPrompt` (3-step chat), `buildPuzzleMasterPrompt` (5 formats, BODMAS verification, 8×7 grids, `explain` lines), `buildLyricalTowerPrompt`. Also ships `SAMPLE_3_SCENE_SCRIPT` and `SAMPLE_4_SCENE_ACTING_SCRIPT` (+ their JSON strings) used by the "load sample" buttons and by tests. |
+| `styleCatalog.ts` | The single source of truth for style presentation: `STYLE_LABELS` + `THEME_LABELS` (now imported by `Step1PromptBrief.tsx` instead of declared there) and `STYLE_CATALOG` / `STYLE_GROUPS`, which give every `VisualStyle` a blurb, a "best for" line, and the theme it implies. `styleCatalog.test.ts` fails if a style is missing from the catalog or if the groups stop partitioning `VISUAL_STYLES`. |
 | `puzzleTemplates.ts` (591 lines) | Zero-API puzzle generation. Hand-authored banks per format (`EMOJI_MATHS_BANK`, `ODD_ONE_OUT_BANK`, `NUMBER_SEQUENCE_BANK`, `TRIVIA_MCQ_BANK`, `RIDDLE_BANK`), `clampThinkingSec`, `generateBuiltInFiveRoundPack` (order: odd_one_out → emoji_maths → trivia_mcq → number_sequence → riddle, rotated by `variantIndex`), `computePuzzleTimeline`, `buildPuzzleSfxEvents` (tick per thinking second, ding on answer, pop on comment mode, pop/whoosh on round starts), `parsePuzzlePackJson` (lenient: format aliases, `grid: [cols, rows]` normalization, snake/camel tolerance), `buildCustomPuzzlePrompt`. |
 
 ### 2.6 `src/utils/` — tolerant parsers
@@ -334,7 +335,8 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 
 | File | Responsibility |
 |------|----------------|
-| `Step1PromptBrief.tsx` (461) | Step 1 — Understand the prompt. Plain-language explainer of what makes the script work, plus the inputs that shape it: topic, language (English / Hindi / Roman Urdu), aspect ratio, style, theme, BGM mood (`BGM_LABELS`), target length, workflow style. Compiles nothing on its own; the CTA is "Continue". |
+| `HomeStudioPicker.tsx` (119) | The entry screen (§3.0): one card per `VisualStyle` from `styleCatalog.ts`, grouped into core styles and AI-image/legacy presets, each showing the label, what it suits, its implied theme, and a Flagship pill. Picking a card fills Step 1's style/theme and enters the wizard; when a draft already has work it shows a Resume card and confirms before clearing. Puzzle / Quiz and Lyrical Tower are buttons on the same screen. |
+| `Step1PromptBrief.tsx` (461) | Step 1 — Understand the prompt. Plain-language explainer of what makes the script work, plus the inputs that shape it: topic, language (English / Hindi / Roman Urdu), aspect ratio, style, theme, BGM mood (`BGM_LABELS`), target length, workflow style. Style/theme labels come from `prompts/styleCatalog.ts`. Compiles nothing on its own; the CTA is "Continue". |
 | `Step2PromptCopy.tsx` (145) | Step 2 — Copy the prompt. Renders the compiled Master Prompt with `Copy prompt` / `View prompt`, deep links to ChatGPT / Gemini / Claude, and the sample-script loaders. Clipboard state is intentionally never a gate — it is not observable after a reload. |
 | `Step2ScriptWorkspace.tsx` (554) | Step 3 — Script. Paste/parse workspace: tolerant JSON parsing with a Zod error list, voice script extraction with word count and duration estimate, `Append Next Part` multi-part merge, parsed scene cards (narration, visual prompt, voice direction), back/forward navigation. |
 | `Step3VoiceAndSync.tsx` (1029) | Step 4 — Voice. Tabs `upload` \| `gemini_tts`; drag-drop `.mp3`/`.wav`/`.m4a`, decode waveform, trim dead air (`trimDeadAir(buffer, 0.25, 0.015)` then re-export WAV), Gemini model/voice pickers, and the three sync buttons with per-mode status; keyboard `Space` capture drives Tap-to-Sync. |
@@ -363,7 +365,10 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 
 ## 3. The Three Studio Modes & Pipelines
 
-`App.tsx` switches on `studioMode: 'story' | 'puzzle' | 'lyric'`. Only story mode uses the six-step
+`App.tsx` first switches on `view: 'home' | 'studio'`. Home (`HomeStudioPicker.tsx`) is the pre-wizard
+entry: every visual style is a card that sets Step 1's style and theme and drops you into the wizard, and
+it also holds the Resume-draft card plus the Puzzle / Lyrical buttons. Inside the studio, `studioMode:
+'story' | 'puzzle' | 'lyric'` decides the panel. Only story mode uses the six-step
 shell; puzzle and lyric are self-contained single-panel pipelines that bypass the wizard entirely.
 
 | | Story / Explainer | Viral Puzzle / Quiz | Lyrical Tower |
