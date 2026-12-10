@@ -1,7 +1,13 @@
 import { ArrowRight, BrainCircuit, Music } from 'lucide-react';
-import type { VisualStyle } from '../types/script';
+import type { Theme, VisualStyle } from '../types/script';
 import { STYLE_CATALOG, STYLE_GROUPS, THEME_LABELS } from '../prompts/styleCatalog';
 import { Button, Card, Pill, SectionHeader } from './ui';
+
+const THEME_SWATCH: Record<Theme, string> = {
+  dark_gold: 'bg-cat-stat',
+  neon: 'bg-cat-hook',
+  clean_light: 'bg-cat-story',
+};
 
 interface HomeStudioPickerProps {
   activeStyle: VisualStyle;
@@ -63,14 +69,18 @@ export function HomeStudioPicker({
                     onClick={() => onPickStyle(style)}
                     aria-current={isCurrent ? 'true' : undefined}
                     aria-label={`Build in ${info.label}`}
-                    className={`flex min-w-0 flex-1 flex-col gap-2 border p-4 text-left transition-colors ${
+                    className={`group flex min-w-0 flex-1 flex-col gap-2 rounded-md border p-4 text-left transition-colors ${
                       isCurrent
                         ? 'border-brand bg-brand-soft'
                         : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
                     }`}
                   >
+                    <span
+                      aria-hidden
+                      className={`h-[3px] w-10 rounded-full ${THEME_SWATCH[info.theme]}`}
+                    />
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] tracking-[0.14em] text-fg-3">
+                      <span className="font-mono text-[11px] tracking-[0.14em] text-fg-4 group-hover:text-brand">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="flex items-center gap-1.5">

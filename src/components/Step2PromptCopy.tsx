@@ -82,7 +82,7 @@ export function Step2PromptCopy({
                 type="button"
                 onClick={() => setShowPrompt((prev) => !prev)}
                 aria-expanded={showPrompt}
-                className="border border-line bg-surface px-4 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-surface-3"
+                className="rounded-sm border border-line bg-surface-2 px-4 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-surface-4 hover:text-fg"
               >
                 {showPrompt ? 'Hide prompt' : 'View prompt'}
               </button>
@@ -127,7 +127,7 @@ export function Step2PromptCopy({
           </section>
         </div>
 
-        <aside className="self-start lg:col-span-4 lg:sticky lg:top-24">
+        <aside className="self-start lg:col-span-4 lg:sticky lg:top-16">
           <StickyPreviewStage label="Your video preview appears in Step 5." />
         </aside>
       </div>

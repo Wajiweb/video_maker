@@ -407,21 +407,21 @@ export function Step1PromptBrief({
               <button
                 type="button"
                 onClick={onLoadSample}
-                className="border border-line bg-surface px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3"
+                className="rounded-sm border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-4 hover:text-fg"
               >
                 3-scene sample
               </button>
               <button
                 type="button"
                 onClick={onLoadActingSample}
-                className="border border-line bg-surface px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3"
+                className="rounded-sm border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-4 hover:text-fg"
               >
                 4-scene acting sample
               </button>
               <button
                 type="button"
                 onClick={onLoadStickmanSample}
-                className="border border-line bg-surface px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3"
+                className="rounded-sm border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-4 hover:text-fg"
               >
                 Stickman demo
               </button>
@@ -429,7 +429,7 @@ export function Step1PromptBrief({
           </section>
         </div>
 
-        <aside className="self-start lg:col-span-4 lg:sticky lg:top-24">
+        <aside className="self-start lg:col-span-4 lg:sticky lg:top-16">
           <StickyPreviewStage />
         </aside>
       </div>
