@@ -535,7 +535,7 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-fg">
       <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface-2">
-        <div className="flex h-12 items-center gap-3 px-3 sm:px-4">
+        <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <h1 className="shrink-0">
             <button
               type="button"
@@ -556,12 +556,13 @@ export default function App() {
           <div
             role="tablist"
             aria-label="Studio mode"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 p-1"
+            className="inline-flex min-w-0 items-center gap-1 rounded-md border border-line bg-surface-3 p-1"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'story'}
+              aria-label="Story / Explainer Studio"
               onClick={() => openStudioMode('story')}
               className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                 activeTab === 'story'
@@ -571,12 +572,13 @@ export default function App() {
             >
               <Clapperboard className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Story / Explainer Studio</span>
-              <span className="lg:hidden">Story Studio</span>
+              <span className="hidden sm:inline lg:hidden">Story Studio</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'puzzle'}
+              aria-label="Viral Puzzle / Quiz Studio"
               onClick={() => openStudioMode('puzzle')}
               className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                 activeTab === 'puzzle'
@@ -586,12 +588,13 @@ export default function App() {
             >
               <BrainCircuit className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Viral Puzzle / Quiz Studio</span>
-              <span className="lg:hidden">Puzzle Studio</span>
+              <span className="hidden sm:inline lg:hidden">Puzzle Studio</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'lyric'}
+              aria-label="Lyrical Tower Studio"
               onClick={() => openStudioMode('lyric')}
               className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                 activeTab === 'lyric'
@@ -600,7 +603,7 @@ export default function App() {
               }`}
             >
               <Music className="h-3.5 w-3.5" />
-              <span>Lyrical Tower</span>
+              <span className="hidden sm:inline">Lyrical Tower</span>
             </button>
           </div>
 
