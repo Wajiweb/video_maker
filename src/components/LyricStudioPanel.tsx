@@ -915,7 +915,7 @@ export function LyricStudioPanel() {
       <section className="border border-line bg-surface-2 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-info/30 bg-info/10 px-3 py-1 text-[11px] font-semibold text-info">
+            <div className="inline-flex items-center gap-2 rounded-sm border border-info/30 bg-info/10 px-3 py-1 text-[11px] font-semibold text-info">
               100% Zero-API Kinetic Lyric Studio
             </div>
             <h2 className="text-lg font-semibold text-fg">

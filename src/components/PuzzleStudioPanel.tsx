@@ -505,7 +505,7 @@ export function PuzzleStudioPanel({
       <section className="rounded-2xl border border-line bg-surface-2 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-ok/30 bg-ok/10 px-3 py-1 text-[11px] font-semibold text-ok">
+            <div className="inline-flex items-center gap-2 rounded-sm border border-ok/30 bg-ok/10 px-3 py-1 text-[11px] font-semibold text-ok">
               100% Zero-API Viral Puzzle & Quiz Engine
             </div>
             <h2 className="text-lg font-semibold text-fg">
