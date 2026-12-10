@@ -101,7 +101,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
             THIS IS
           </span>
           <span
-            className="ml-1 text-[15px] font-black uppercase text-lime-300"
+            className="ml-1 text-[15px] font-black uppercase text-[#c7d17a]"
             style={{ textShadow: '0 2px 0 #000, 0 0 2px #000' }}
           >
             HUGE
@@ -110,18 +110,18 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       );
     case 'pill':
       return (
-        <div className="mx-auto inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1">
-          <span className="text-[11px] font-bold text-white">watch</span>
-          <span className="rounded-full bg-brand-hi px-1.5 text-[11px] font-bold text-white">
+        <div className="mx-auto inline-flex items-center gap-1 rounded-full bg-[#000]/70 px-2 py-1">
+          <span className="text-[11px] font-bold text-[#fff]">watch</span>
+          <span className="rounded-full bg-brand-hi px-1.5 text-[11px] font-bold text-[#fff]">
             this
           </span>
-          <span className="text-[11px] font-bold text-white">now</span>
+          <span className="text-[11px] font-bold text-[#fff]">now</span>
         </div>
       );
     case 'neon':
       return (
         <span
-          className="text-[13px] font-black uppercase text-cyan-200"
+          className="text-[13px] font-black uppercase text-[#c3d2e0]"
           style={{
             textShadow:
               '0 0 6px #22d3ee, 0 0 12px #d946ef, 0 0 18px #d946ef',
@@ -133,9 +133,9 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
     case 'editorial':
       return (
         <div className="flex w-full items-stretch">
-          <span className="w-1.5 shrink-0 rounded-l bg-sky-400" />
-          <div className="flex w-full items-center bg-black/70 px-2 py-1">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
+          <span className="w-1.5 shrink-0 rounded-l bg-[#9db6cf]" />
+          <div className="flex w-full items-center bg-[#000]/70 px-2 py-1">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#fff]">
               The story continues
             </span>
           </div>
@@ -143,7 +143,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       );
     case 'comic':
       return (
-        <div className="-rotate-2 rounded-md border-2 border-black bg-yellow-200 px-2 py-1 shadow-[3px_3px_0_0_#000]">
+        <div className="-rotate-2 rounded-md border-2 border-[#000] bg-[#f2d16b] px-2 py-1 shadow-[3px_3px_0_0_#000]">
           <span className="text-[13px] font-black uppercase text-surface">
             POW!
           </span>
@@ -151,7 +151,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
       );
     case 'mono':
       return (
-        <div className="rounded border border-line-strong bg-black/80 px-2 py-1 font-mono text-[10px] text-fg">
+        <div className="rounded border border-line-strong bg-[#000]/80 px-2 py-1 font-mono text-[10px] text-fg">
           &gt; hello wor
           <span className="ml-0.5 inline-block h-3 w-1 align-middle bg-brand-hi" />
         </div>
@@ -166,7 +166,7 @@ function Swatch({ kind }: { kind: StyleCard['swatch'] }) {
           }}
         >
           <span
-            className="text-[12px] font-medium text-white"
+            className="text-[12px] font-medium text-[#fff]"
             style={{ textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
           >
             a quiet moment
@@ -201,7 +201,7 @@ export function CaptionStylePicker({
                 aria-pressed={value.enabled === option.id}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   value.enabled === option.id
-                    ? 'bg-brand text-white'
+                    ? 'bg-brand text-on-brand'
                     : 'text-fg-3 hover:text-fg'
                 }`}
               >
@@ -312,7 +312,7 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, position: position.id })}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                   value.position === position.id
-                    ? 'bg-brand text-white'
+                    ? 'bg-brand text-on-brand'
                     : 'text-fg-3 hover:text-fg'
                 }`}
               >
@@ -333,7 +333,7 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, scale: size.scale })}
                 className={`h-6 w-7 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                   Math.abs(value.scale - size.scale) < 0.01
-                    ? 'bg-brand text-white'
+                    ? 'bg-brand text-on-brand'
                     : 'text-fg-3 hover:text-fg'
                 }`}
               >
