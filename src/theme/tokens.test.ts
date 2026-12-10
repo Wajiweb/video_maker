@@ -195,4 +195,11 @@ describe('dark theme tokens', () => {
     expect(hero).toContain('aria-hidden');
     expect(hero).not.toMatch(/<canvas|document\.createElement/);
   });
+
+  // Home, puzzle and lyric render no rail, so they must not reserve a gutter for it.
+  it('ties the rail gutter to the view that draws the rail', () => {
+    const app = read('src/App.tsx');
+    expect(app).toContain("railShown ? 'lg:ml-[232px]'");
+    expect(app).not.toMatch(/lg:pl-\[256px\]/);
+  });
 });

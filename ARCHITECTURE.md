@@ -743,7 +743,7 @@ If you add code that draws or schedules, keep these true:
 
 ### 5.2 Test suite
 
-29 Vitest files / **271 tests**, all DOM-free (no jsdom, no browser bridge):
+29 Vitest files / **272 tests**, all DOM-free (no jsdom, no browser bridge):
 
 | Suite | Covers |
 |---|---|
@@ -775,7 +775,7 @@ If you add code that draws or schedules, keep these true:
 | `src/audio/ambience.test.ts` (9) | setting/weather coverage, mode behaviour, segment merge and gapless coverage |
 | `src/audio/voiceEnvelope.test.ts` (6) | silence → zeros, full-scale sine → ~1, determinism, interpolation, order-independent smoothing |
 | `src/visuals/imageFetcher.test.ts` (5) | cache-key determinism, styled prompt, response parsing |
-| `src/theme/tokens.test.ts` (11) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`), and the `aria-hidden` home-hero mock |
+| `src/theme/tokens.test.ts` (12) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`), and the `aria-hidden` home-hero mock, plus the rail gutter staying conditional on `railShown` |
 
 ### 5.3 $0 Cloudflare Pages deployment
 
@@ -845,8 +845,9 @@ Before you finish any change:
    forcing a wide parent, and phone-only sizing goes through `max-sm:` utilities or the
    `@media (width < 640px)` floor in `src/index.css` (40px text/select controls, 24px slider strip).
    The rail is `lg:block`; below `lg` the same steps render as the scrollable bar in the chrome header.
-   `main` reserves the rail through `lg:pl-[256px]` and lets `mx-auto` + `max-w-[1380px]` centre the 1100px
-   content column on wide screens, so nothing is measured against `calc(100% - 232px)`.
+   Only the story studio renders the rail, so only that view gives it room: `main` takes
+   `lg:ml-[232px]` behind the fixed `aside`, and an inner `mx-auto max-w-[1100px]` column centres itself in
+   whatever width is left. Home, puzzle and lyric skip the margin entirely, so no phantom gutter appears.
    Icon-only controls must keep an `aria-label`.
 9. **Run** `npm run typecheck`, `npm test`, `npm run build`.
 10. **Update this document** if you changed a path, constant, storage key or invariant.

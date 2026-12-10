@@ -532,6 +532,9 @@ export default function App() {
         ? `Prompt in progress for "${draftTopic}"`
         : null;
 
+  // Home, puzzle and lyric have no stepper, so they must not pay for the rail's width.
+  const railShown = view === 'studio' && studioMode === 'story';
+
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-fg">
       <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface-2 pt-[env(safe-area-inset-top)]">
@@ -658,7 +661,7 @@ export default function App() {
           </div>
         </div>
 
-        {view === 'studio' && studioMode === 'story' ? (
+        {railShown ? (
           <div className="border-t border-line bg-surface-2 px-2 py-1 lg:hidden">
             <StepWizardNav
               layout="bar"
@@ -673,7 +676,7 @@ export default function App() {
         ) : null}
       </header>
 
-      {view === 'studio' && studioMode === 'story' ? (
+      {railShown ? (
         <aside className="fixed bottom-0 left-0 top-12 z-20 hidden w-[232px] overflow-y-auto border-r border-line bg-surface-2 px-2 py-2 lg:block">
           <StepWizardNav
             activeStep={activeStep}
@@ -686,124 +689,126 @@ export default function App() {
         </aside>
       ) : null}
 
-      {/* The rail is fixed at lg, so its 232px lives in main's left padding and the
-          max-width (1100px column + that padding) lets mx-auto centre the content on wide screens. */}
-      <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 sm:px-6 lg:pl-[256px] lg:pr-6">
-        {view === 'home' ? (
-          <HomeStudioPicker
-            activeStyle={promptState.config.style}
-            draftSummary={draftSummary}
-            onPickStyle={handlePickStyle}
-            onResumeDraft={handleResumeDraft}
-            onOpenPuzzle={() => openStudioMode('puzzle')}
-            onOpenLyric={() => openStudioMode('lyric')}
-          />
-        ) : null}
+      {/* The fixed rail only renders in the story studio, so only that view takes its
+          232px as a margin; the column centres itself in whatever width is left. */}
+      <main className={`flex-1 py-5 ${railShown ? 'lg:ml-[232px]' : ''}`}>
+        <div className="mx-auto w-full max-w-[1100px] px-4 sm:px-6">
+          {view === 'home' ? (
+            <HomeStudioPicker
+              activeStyle={promptState.config.style}
+              draftSummary={draftSummary}
+              onPickStyle={handlePickStyle}
+              onResumeDraft={handleResumeDraft}
+              onOpenPuzzle={() => openStudioMode('puzzle')}
+              onOpenLyric={() => openStudioMode('lyric')}
+            />
+          ) : null}
 
-        {view === 'studio' && studioMode === 'puzzle' ? (
-          <PuzzleStudioPanel soundPackRevision={soundPackRevision} />
-        ) : null}
+          {view === 'studio' && studioMode === 'puzzle' ? (
+            <PuzzleStudioPanel soundPackRevision={soundPackRevision} />
+          ) : null}
 
-        {view === 'studio' && studioMode === 'lyric' ? <LyricStudioPanel /> : null}
+          {view === 'studio' && studioMode === 'lyric' ? <LyricStudioPanel /> : null}
 
-        {view === 'studio' && studioMode === 'story' && activeStep === 1 ? (
-          <Step1PromptBrief
-            promptState={promptState}
-            onPromptStateChange={setPromptState}
-            onLoadSample={handleLoadSample}
-            onLoadActingSample={handleLoadActingSample}
-            onLoadStickmanSample={handleLoadStickmanSample}
-            onLoadDemoProject={handleLoadDemoProject}
-            onNext={() => handleAdvance(1)}
-            autoSavedAt={lastSavedAt}
-          />
-        ) : null}
+          {view === 'studio' && studioMode === 'story' && activeStep === 1 ? (
+            <Step1PromptBrief
+              promptState={promptState}
+              onPromptStateChange={setPromptState}
+              onLoadSample={handleLoadSample}
+              onLoadActingSample={handleLoadActingSample}
+              onLoadStickmanSample={handleLoadStickmanSample}
+              onLoadDemoProject={handleLoadDemoProject}
+              onNext={() => handleAdvance(1)}
+              autoSavedAt={lastSavedAt}
+            />
+          ) : null}
 
-        {view === 'studio' && studioMode === 'story' && activeStep === 2 ? (
-          <Step2PromptCopy
-            promptState={promptState}
-            onBack={() => handleSelectStep(1)}
-            onNext={() => handleAdvance(2)}
-            autoSavedAt={lastSavedAt}
-          />
-        ) : null}
+          {view === 'studio' && studioMode === 'story' && activeStep === 2 ? (
+            <Step2PromptCopy
+              promptState={promptState}
+              onBack={() => handleSelectStep(1)}
+              onNext={() => handleAdvance(2)}
+              autoSavedAt={lastSavedAt}
+            />
+          ) : null}
 
-        {view === 'studio' && studioMode === 'story' && activeStep === 3 ? (
-          <Step2ScriptWorkspace
-            rawJson={rawJson}
-            script={script}
-            onRawJsonChange={setRawJson}
-            onScriptChange={handleScriptChange}
-            onLoadSample={handleLoadSample}
-            onLoadActingSample={handleLoadActingSample}
-            onBack={() => handleSelectStep(2)}
-            onNext={() => handleAdvance(3)}
-            autoSavedAt={lastSavedAt}
-          />
-        ) : null}
+          {view === 'studio' && studioMode === 'story' && activeStep === 3 ? (
+            <Step2ScriptWorkspace
+              rawJson={rawJson}
+              script={script}
+              onRawJsonChange={setRawJson}
+              onScriptChange={handleScriptChange}
+              onLoadSample={handleLoadSample}
+              onLoadActingSample={handleLoadActingSample}
+              onBack={() => handleSelectStep(2)}
+              onNext={() => handleAdvance(3)}
+              autoSavedAt={lastSavedAt}
+            />
+          ) : null}
 
-        {view === 'studio' && studioMode === 'story' && activeStep === 4 ? (
-          <Step3VoiceAndSync
-            script={script}
-            settings={settings}
-            audioBuffer={audioBuffer}
-            audioFileName={audioFileName}
-            audioDownloadBlob={audioDownloadBlob}
-            syncedScenes={syncedScenes}
-            syncMode={syncMode}
-            onAudioChange={handleAudioChange}
-            onTimelineChange={(nextScenes, nextMode) => {
-              setSyncedScenes(nextScenes);
-              setSyncMode(nextMode);
-              setMixedAudioBuffer(null);
-              setExportCompleted(false);
-            }}
-            audioMix={audioMix}
-            onAudioMixChange={setAudioMix}
-            autoSavedAt={lastSavedAt}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onBackToStep2={() => handleSelectStep(3)}
-            onProceedToStep4={() => handleAdvance(4)}
-          />
-        ) : null}
+          {view === 'studio' && studioMode === 'story' && activeStep === 4 ? (
+            <Step3VoiceAndSync
+              script={script}
+              settings={settings}
+              audioBuffer={audioBuffer}
+              audioFileName={audioFileName}
+              audioDownloadBlob={audioDownloadBlob}
+              syncedScenes={syncedScenes}
+              syncMode={syncMode}
+              onAudioChange={handleAudioChange}
+              onTimelineChange={(nextScenes, nextMode) => {
+                setSyncedScenes(nextScenes);
+                setSyncMode(nextMode);
+                setMixedAudioBuffer(null);
+                setExportCompleted(false);
+              }}
+              audioMix={audioMix}
+              onAudioMixChange={setAudioMix}
+              autoSavedAt={lastSavedAt}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onBackToStep2={() => handleSelectStep(3)}
+              onProceedToStep4={() => handleAdvance(4)}
+            />
+          ) : null}
 
-        {view === 'studio' && studioMode === 'story' && activeStep >= 5 ? (
-          <Step4PreviewAndExport
-            mode={activeStep === 5 ? 'look_and_sound' : 'download'}
-            onNextToDownload={() => handleSelectStep(6)}
-            onBackToStep5={() => handleSelectStep(5)}
-            script={script}
-            syncedScenes={syncedScenes}
-            voiceBuffer={audioBuffer}
-            settings={settings}
-            visualAssets={visualAssets}
-            onVisualAssetUpdate={handleVisualAssetUpdate}
-            onClearAllVisualAssets={handleClearAllVisualAssets}
-            mixedAudioBuffer={mixedAudioBuffer}
-            onMixedAudioChange={setMixedAudioBuffer}
-            exportQuality={exportQuality}
-            onExportQualityChange={setExportQuality}
-            visualMode={visualMode}
-            onVisualModeChange={setVisualMode}
-            actingMode={actingMode}
-            onActingModeChange={setActingMode}
-            characterSeed={characterSeed}
-            onRerollCharacters={() => setCharacterSeed((prev) => prev + 1)}
-            cameraMode={cameraMode}
-            onCameraModeChange={setCameraMode}
-            endScreen={endScreen}
-            onEndScreenChange={setEndScreen}
-            captionSettings={captionSettings}
-            onCaptionSettingsChange={setCaptionSettings}
-            audioMix={audioMix}
-            onAudioMixChange={setAudioMix}
-            autoSavedAt={lastSavedAt}
-            onExportComplete={() => setExportCompleted(true)}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onBackToStep2={() => handleSelectStep(3)}
-            onBackToStep3={() => handleSelectStep(4)}
-          />
-        ) : null}
+          {view === 'studio' && studioMode === 'story' && activeStep >= 5 ? (
+            <Step4PreviewAndExport
+              mode={activeStep === 5 ? 'look_and_sound' : 'download'}
+              onNextToDownload={() => handleSelectStep(6)}
+              onBackToStep5={() => handleSelectStep(5)}
+              script={script}
+              syncedScenes={syncedScenes}
+              voiceBuffer={audioBuffer}
+              settings={settings}
+              visualAssets={visualAssets}
+              onVisualAssetUpdate={handleVisualAssetUpdate}
+              onClearAllVisualAssets={handleClearAllVisualAssets}
+              mixedAudioBuffer={mixedAudioBuffer}
+              onMixedAudioChange={setMixedAudioBuffer}
+              exportQuality={exportQuality}
+              onExportQualityChange={setExportQuality}
+              visualMode={visualMode}
+              onVisualModeChange={setVisualMode}
+              actingMode={actingMode}
+              onActingModeChange={setActingMode}
+              characterSeed={characterSeed}
+              onRerollCharacters={() => setCharacterSeed((prev) => prev + 1)}
+              cameraMode={cameraMode}
+              onCameraModeChange={setCameraMode}
+              endScreen={endScreen}
+              onEndScreenChange={setEndScreen}
+              captionSettings={captionSettings}
+              onCaptionSettingsChange={setCaptionSettings}
+              audioMix={audioMix}
+              onAudioMixChange={setAudioMix}
+              autoSavedAt={lastSavedAt}
+              onExportComplete={() => setExportCompleted(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onBackToStep2={() => handleSelectStep(3)}
+              onBackToStep3={() => handleSelectStep(4)}
+            />
+          ) : null}
+        </div>
       </main>
 
       <SettingsModal
