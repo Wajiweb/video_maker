@@ -1,5 +1,7 @@
 export type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;
 
+type RailLayout = 'rail' | 'bar';
+
 interface StepWizardNavProps {
   activeStep: WizardStep;
   hasScript: boolean;
@@ -7,6 +9,7 @@ interface StepWizardNavProps {
   hasVoice: boolean;
   exportComplete: boolean;
   onSelect: (step: WizardStep) => void;
+  layout?: RailLayout;
 }
 
 const WIZARD_STEPS: Array<{
@@ -29,6 +32,7 @@ export function StepWizardNav({
   hasVoice,
   exportComplete,
   onSelect,
+  layout = 'rail',
 }: StepWizardNavProps) {
   const isComplete = (step: WizardStep): boolean => {
     switch (step) {
@@ -62,63 +66,107 @@ export function StepWizardNav({
     return null;
   };
 
+  const stateOf = (step: WizardStep) => {
+    const active = activeStep === step;
+    const complete = isComplete(step);
+    const locked = lockReason(step) !== null;
+    return { active, complete, locked };
+  };
+
+  const tipFor = (title: string, state: ReturnType<typeof stateOf>, reason: string | null) =>
+    state.locked && reason ? `${title} — ${reason}` : `Go to ${title}`;
+
+  if (layout === 'bar') {
+    return (
+      <nav aria-label="Studio workflow steps" className="w-full overflow-x-auto">
+        <ol className="flex items-center gap-1 py-1">
+          {WIZARD_STEPS.map(({ id, title, shortTitle }) => {
+            const state = stateOf(id);
+            return (
+              <li key={id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onSelect(id)}
+                  disabled={state.locked}
+                  aria-disabled={state.locked}
+                  aria-current={state.active ? 'step' : undefined}
+                  title={tipFor(title, state, lockReason(id))}
+                  className={`flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs transition-colors ${
+                    state.active
+                      ? 'bg-surface-4 font-semibold text-fg'
+                      : state.locked
+                        ? 'cursor-not-allowed text-fg-4'
+                        : 'text-fg-2 hover:bg-surface-3 hover:text-fg'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-[11px] ${
+                      state.active ? 'text-brand' : 'text-fg-4'
+                    }`}
+                  >
+                    {String(id).padStart(2, '0')}
+                  </span>
+                  <span className="hidden sm:inline">{title}</span>
+                  <span className="sm:hidden">{shortTitle}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    );
+  }
+
   return (
-    <nav aria-label="Studio workflow steps" className="w-full overflow-x-auto">
-      <ol className="flex items-center gap-2">
-        {WIZARD_STEPS.map(({ id, title, shortTitle }, index) => {
-          const active = activeStep === id;
-          const complete = isComplete(id);
-          const reason = lockReason(id);
-          const locked = reason !== null;
+    <nav aria-label="Studio workflow steps" className="w-full">
+      <p className="eyebrow px-3 pb-2 pt-1 text-fg-4">Steps</p>
+      <ol className="flex flex-col gap-px">
+        {WIZARD_STEPS.map(({ id, title }) => {
+          const state = stateOf(id);
           return (
-            <li key={id} className="flex min-w-0 flex-1 items-center gap-2">
+            <li key={id}>
               <button
                 type="button"
                 onClick={() => onSelect(id)}
-                disabled={locked}
-                aria-disabled={locked}
-                aria-current={active ? 'step' : undefined}
-                title={locked ? `${title} — ${reason}` : `Go to ${title}`}
-                className={`flex min-w-0 flex-1 items-center gap-2 border px-2 py-1.5 text-left transition-colors sm:px-3 ${
-                  active
-                    ? 'border-brand bg-brand-soft'
-                    : locked
-                      ? 'cursor-not-allowed border-line-subtle bg-surface opacity-60'
-                      : 'border-line bg-surface-2 hover:bg-surface-3'
+                disabled={state.locked}
+                aria-disabled={state.locked}
+                aria-current={state.active ? 'step' : undefined}
+                title={tipFor(title, state, lockReason(id))}
+                className={`relative flex h-9 w-full items-center gap-2.5 rounded-sm pl-3.5 pr-3 text-left text-sm transition-colors ${
+                  state.active
+                    ? 'bg-surface-3 font-medium text-fg'
+                    : state.locked
+                      ? 'cursor-not-allowed text-fg-4'
+                      : 'text-fg-2 hover:bg-surface-3 hover:text-fg'
                 }`}
               >
+                {state.active ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-brand"
+                  />
+                ) : null}
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[11px] ${
-                    active
-                      ? 'bg-brand text-on-brand'
-                      : complete
-                        ? 'bg-fg text-surface'
-                        : 'border border-line text-fg-3'
+                  className={`font-mono text-[11px] ${
+                    state.active ? 'text-brand' : 'text-fg-4'
                   }`}
                 >
-                  {id}
+                  {String(id).padStart(2, '0')}
                 </span>
-                <span className="min-w-0">
-                  <span
-                    className={`block truncate text-xs ${
-                      active
-                        ? 'font-semibold text-brand'
-                        : locked
-                          ? 'text-fg-3'
-                          : 'text-fg-2'
-                    }`}
-                  >
-                    <span className="hidden md:inline">{title}</span>
-                    <span className="md:hidden">{shortTitle}</span>
-                  </span>
-                  <span className="hidden eyebrow text-fg-3 lg:block">
-                    {locked ? 'Locked' : complete ? 'Done' : active ? 'Now' : 'Ready'}
-                  </span>
-                </span>
+                <span className="min-w-0 flex-1 truncate">{title}</span>
+                <span
+                  aria-hidden
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    state.locked
+                      ? 'bg-line-strong'
+                      : state.active
+                        ? 'bg-brand'
+                        : state.complete
+                          ? 'bg-ok'
+                          : 'bg-fg-4'
+                  }`}
+                />
               </button>
-              {index < WIZARD_STEPS.length - 1 ? (
-                <span aria-hidden className="h-px w-3 shrink-0 bg-surface-5 sm:w-5" />
-              ) : null}
             </li>
           );
         })}

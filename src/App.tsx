@@ -21,6 +21,7 @@ import { Step2ScriptWorkspace } from './components/Step2ScriptWorkspace';
 import { Step3VoiceAndSync } from './components/Step3VoiceAndSync';
 import { Step4PreviewAndExport } from './components/Step4PreviewAndExport';
 import { StepWizardNav } from './components/StepWizardNav';
+import { Button } from './components/ui';
 import { useToast } from './components/ToastProvider';
 import {
   SAMPLE_3_SCENE_JSON,
@@ -532,43 +533,40 @@ export default function App() {
         : null;
 
   return (
-    <div className="min-h-screen bg-surface text-fg flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setView('home')}
-            aria-label="OpenGen home"
-            title="Back to the studio picker"
-            className="flex items-center gap-3 text-left hover:opacity-90"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-fg bg-fg text-surface">
-              <Film className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">
+    <div className="flex min-h-dvh flex-col bg-surface text-fg">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface-2">
+        <div className="flex h-12 items-center gap-3 px-3 sm:px-4">
+          <h1 className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setView('home')}
+              aria-label="OpenGen home"
+              title="OpenGen — Browser AI Video Maker · BYOK + WebCodecs"
+              className="flex items-center gap-2 text-left hover:opacity-90"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-fg text-surface">
+                <Film className="h-4 w-4" />
+              </span>
+              <span className="hidden text-[13px] font-semibold tracking-[-0.01em] text-fg sm:inline">
                 OpenGen
-              </h1>
-              <p className="eyebrow text-fg-3">
-                Browser AI Video Maker · BYOK + WebCodecs
-              </p>
-            </div>
-          </button>
+              </span>
+            </button>
+          </h1>
 
           <div
             role="tablist"
             aria-label="Studio mode"
-            className="inline-flex flex-wrap items-center justify-center gap-1 rounded-sm border border-line bg-surface-2 p-1"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 p-1"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'story'}
               onClick={() => openStudioMode('story')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                 activeTab === 'story'
-                  ? 'bg-fg text-surface font-semibold'
-                  : 'text-fg-2 hover:text-fg'
+                  ? 'bg-fg font-semibold text-surface'
+                  : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
               }`}
             >
               <Clapperboard className="h-3.5 w-3.5" />
@@ -580,10 +578,10 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === 'puzzle'}
               onClick={() => openStudioMode('puzzle')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                 activeTab === 'puzzle'
-                  ? 'bg-fg text-surface font-semibold'
-                  : 'text-fg-2 hover:text-fg'
+                  ? 'bg-fg font-semibold text-surface'
+                  : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
               }`}
             >
               <BrainCircuit className="h-3.5 w-3.5" />
@@ -595,10 +593,10 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === 'lyric'}
               onClick={() => openStudioMode('lyric')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                 activeTab === 'lyric'
-                  ? 'bg-fg text-surface font-semibold'
-                  : 'text-fg-2 hover:text-fg'
+                  ? 'bg-fg font-semibold text-surface'
+                  : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
               }`}
             >
               <Music className="h-3.5 w-3.5" />
@@ -606,70 +604,71 @@ export default function App() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {activeTab === 'story' && script ? (
-              <span className="hidden md:inline-flex items-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-                {script.scenes.length} scenes · {script.aspectRatio}
+              <span className="hidden items-center gap-1 rounded-sm border border-ok/35 bg-ok/10 px-2 py-1 text-[11px] font-medium text-ok md:inline-flex">
+                <span className="font-mono">{script.scenes.length}</span>
+                scenes · {script.aspectRatio}
                 {syncedScenes ? ' · synced' : ''}
               </span>
             ) : null}
 
             {studioMode === 'story' ? (
-              <button
-                type="button"
-                onClick={handleResetProject}
-                className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
-              >
+              <Button variant="tertiary" size="sm" onClick={handleResetProject}>
                 <FilePlus2 className="h-3.5 w-3.5 text-fg-3" />
                 <span className="hidden sm:inline">New Project</span>
-              </button>
+              </Button>
             ) : null}
 
-            <button
-              type="button"
-              onClick={() => setAudioPackOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
-            >
-              <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Sound Pack</span>
+            <Button variant="tertiary" size="sm" onClick={() => setAudioPackOpen(true)}>
+              <Volume2 className="h-3.5 w-3.5 text-ok" />
+              <span className="hidden sm:inline">Sound Pack</span>
               {customAudioCount > 0 ? (
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                <span className="rounded-sm bg-ok/20 px-1 font-mono text-[10px] text-ok">
                   {customAudioCount}/8
                 </span>
               ) : null}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
-            >
+            <Button variant="tertiary" size="sm" onClick={() => setSettingsOpen(true)}>
               <KeyRound className="h-3.5 w-3.5 text-brand" />
-              <span>API Keys</span>
-              <span className="rounded bg-surface-5 px-1.5 py-0.5 text-[10px] text-fg-3">
+              <span className="hidden sm:inline">API Keys</span>
+              <span className="rounded-sm bg-surface-5 px-1 font-mono text-[10px] text-fg-3">
                 {configuredCount}/3
               </span>
-            </button>
+            </Button>
           </div>
         </div>
 
         {view === 'studio' && studioMode === 'story' ? (
-          <div className="border-t border-line-subtle bg-surface-2">
-            <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
-              <StepWizardNav
-                activeStep={activeStep}
-                hasScript={Boolean(script)}
-                hasSync={Boolean(syncedScenes)}
-                hasVoice={Boolean(audioBuffer)}
-                exportComplete={exportCompleted}
-                onSelect={handleSelectStep}
-              />
-            </div>
+          <div className="border-t border-line bg-surface-2 px-2 py-1 lg:hidden">
+            <StepWizardNav
+              layout="bar"
+              activeStep={activeStep}
+              hasScript={Boolean(script)}
+              hasSync={Boolean(syncedScenes)}
+              hasVoice={Boolean(audioBuffer)}
+              exportComplete={exportCompleted}
+              onSelect={handleSelectStep}
+            />
           </div>
         ) : null}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      {view === 'studio' && studioMode === 'story' ? (
+        <aside className="fixed bottom-0 left-0 top-12 z-20 hidden w-[232px] overflow-y-auto border-r border-line bg-surface-2 px-2 py-2 lg:block">
+          <StepWizardNav
+            activeStep={activeStep}
+            hasScript={Boolean(script)}
+            hasSync={Boolean(syncedScenes)}
+            hasVoice={Boolean(audioBuffer)}
+            exportComplete={exportCompleted}
+            onSelect={handleSelectStep}
+          />
+        </aside>
+      ) : null}
+
+      <main className="w-full max-w-[1100px] flex-1 px-4 py-5 sm:px-6 lg:ml-[232px]">
         {view === 'home' ? (
           <HomeStudioPicker
             activeStyle={promptState.config.style}
