@@ -112,7 +112,7 @@ export function SettingsModal({
       aria-labelledby="byok-settings-title"
     >
       <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-y-auto rounded-sm border border-line bg-surface-2">
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <div className="flex items-center justify-between border-b border-line px-4 sm:px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-soft text-brand">
               <KeyRound className="h-4 w-4" />
@@ -136,7 +136,7 @@ export function SettingsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
+        <form onSubmit={handleSave} className="space-y-4 px-4 sm:px-6 py-5">
           <div className="flex items-start gap-2.5 rounded-xl border border-ok/25 bg-ok/10 px-3.5 py-2.5 text-xs text-ok">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
             <span>

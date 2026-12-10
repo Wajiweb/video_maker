@@ -166,4 +166,25 @@ describe('dark theme tokens', () => {
       });
     expect(offenders.join('\n')).toBe('');
   });
+
+  it('keeps every grid track shrinkable on narrow viewports', () => {
+    const offenders: string[] = [];
+    for (const file of uiSources.filter((name) => name.endsWith('.tsx'))) {
+      for (const match of readFileSync(file, 'utf8').matchAll(/className=(?:"|`)([^"`]*)/g)) {
+        const tokens = match[1].split(/\s+/);
+        if (!tokens.includes('grid')) continue;
+        if (tokens.some((token) => /^grid-cols-/.test(token))) continue;
+        offenders.push(`${file}: ${match[1].trim().slice(0, 70)}`);
+      }
+    }
+    expect(offenders.join('\n')).toBe('');
+  });
+
+  it('floors phone touch targets through one shared breakpoint', () => {
+    expect(css).toMatch(/input\[type='range'\] \{\n\s+block-size: 24px;/);
+    expect(css).toMatch(/min-block-size: 40px;/);
+    for (const file of ['src/components/ui/Button.tsx', 'src/components/ui/Segmented.tsx', 'src/components/StepWizardNav.tsx']) {
+      expect(read(file), file).toContain('max-sm:min-h-');
+    }
+  });
 });

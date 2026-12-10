@@ -199,7 +199,7 @@ export function CaptionStylePicker({
                 disabled={disabled}
                 onClick={() => onChange({ ...value, enabled: option.id })}
                 aria-pressed={value.enabled === option.id}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors max-sm:min-h-9 disabled:cursor-not-allowed disabled:opacity-50 ${
                   value.enabled === option.id
                     ? 'bg-brand text-on-brand'
                     : 'text-fg-3 hover:text-fg'
@@ -224,7 +224,7 @@ export function CaptionStylePicker({
                 onClick={() => onChange({ ...value, colorPreset: preset })}
                 aria-pressed={active}
                 title={COLOR_PRESET_LABELS[preset]}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors max-sm:min-h-9 disabled:cursor-not-allowed disabled:opacity-40 ${
                   active
                     ? 'border-brand bg-brand-soft'
                     : 'border-line bg-surface hover:border-line-strong'
@@ -310,7 +310,7 @@ export function CaptionStylePicker({
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange({ ...value, position: position.id })}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors max-sm:min-h-9 disabled:opacity-50 ${
                   value.position === position.id
                     ? 'bg-brand text-on-brand'
                     : 'text-fg-3 hover:text-fg'
@@ -331,7 +331,7 @@ export function CaptionStylePicker({
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange({ ...value, scale: size.scale })}
-                className={`h-6 w-7 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                className={`h-6 w-7 rounded-md text-[11px] font-semibold transition-colors max-sm:h-9 max-sm:w-9 disabled:opacity-50 ${
                   Math.abs(value.scale - size.scale) < 0.01
                     ? 'bg-brand text-on-brand'
                     : 'text-fg-3 hover:text-fg'

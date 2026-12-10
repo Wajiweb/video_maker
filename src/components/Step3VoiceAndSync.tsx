@@ -473,7 +473,7 @@ export function Step3VoiceAndSync({
 
   return (
     <div className="space-y-4">
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left column: Voiceover ingestion & optional Gemini TTS */}
       <section className="lg:col-span-5 rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -567,7 +567,7 @@ export function Step3VoiceAndSync({
           </div>
         ) : (
           <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="tts-model"
@@ -698,7 +698,7 @@ export function Step3VoiceAndSync({
             <Music className="h-4 w-4 text-brand" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <BgmModeControl
               audioMix={audioMix}
               onChange={onAudioMixChange}
@@ -799,7 +799,7 @@ export function Step3VoiceAndSync({
         </div>
 
         {/* 3 Alignment Mode Actions */}
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <button
             type="button"
             disabled={!audioBuffer || isSyncingGroq}
@@ -889,7 +889,7 @@ export function Step3VoiceAndSync({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-brand/30 bg-surface-2 p-3">
                 <p className="text-[10px] uppercase tracking-wider text-brand font-semibold">
                   Speaking Now · Scene #{script.scenes[currentTapSceneIdx].id}

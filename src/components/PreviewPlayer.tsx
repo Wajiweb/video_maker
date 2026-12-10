@@ -226,7 +226,7 @@ export function PreviewPlayer({
           <button
             type="button"
             onClick={onTogglePlay}
-            className="inline-flex items-center gap-1.5 rounded-sm bg-brand px-4 py-2 text-xs font-semibold text-on-brand transition-colors hover:bg-brand-hi"
+            className="inline-flex items-center gap-1.5 rounded-sm bg-brand px-4 py-2 text-xs font-semibold text-on-brand transition-colors max-sm:min-h-11 hover:bg-brand-hi"
           >
             {isPlaying ? (
               <>

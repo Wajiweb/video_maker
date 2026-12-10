@@ -534,7 +534,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-fg">
-      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface-2">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface-2 pt-[env(safe-area-inset-top)]">
         <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <h1 className="shrink-0">
             <button
@@ -564,7 +564,7 @@ export default function App() {
               aria-selected={activeTab === 'story'}
               aria-label="Story / Explainer Studio"
               onClick={() => openStudioMode('story')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
                 activeTab === 'story'
                   ? 'bg-fg font-semibold text-surface'
                   : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
@@ -580,7 +580,7 @@ export default function App() {
               aria-selected={activeTab === 'puzzle'}
               aria-label="Viral Puzzle / Quiz Studio"
               onClick={() => openStudioMode('puzzle')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
                 activeTab === 'puzzle'
                   ? 'bg-fg font-semibold text-surface'
                   : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
@@ -596,7 +596,7 @@ export default function App() {
               aria-selected={activeTab === 'lyric'}
               aria-label="Lyrical Tower Studio"
               onClick={() => openStudioMode('lyric')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
                 activeTab === 'lyric'
                   ? 'bg-fg font-semibold text-surface'
                   : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
@@ -617,13 +617,23 @@ export default function App() {
             ) : null}
 
             {studioMode === 'story' ? (
-              <Button variant="tertiary" size="sm" onClick={handleResetProject}>
+              <Button
+                variant="tertiary"
+                size="sm"
+                aria-label="New Project"
+                onClick={handleResetProject}
+              >
                 <FilePlus2 className="h-3.5 w-3.5 text-fg-3" />
                 <span className="hidden sm:inline">New Project</span>
               </Button>
             ) : null}
 
-            <Button variant="tertiary" size="sm" onClick={() => setAudioPackOpen(true)}>
+            <Button
+              variant="tertiary"
+              size="sm"
+              aria-label="Sound Pack"
+              onClick={() => setAudioPackOpen(true)}
+            >
               <Volume2 className="h-3.5 w-3.5 text-ok" />
               <span className="hidden sm:inline">Sound Pack</span>
               {customAudioCount > 0 ? (
@@ -633,7 +643,12 @@ export default function App() {
               ) : null}
             </Button>
 
-            <Button variant="tertiary" size="sm" onClick={() => setSettingsOpen(true)}>
+            <Button
+              variant="tertiary"
+              size="sm"
+              aria-label="API Keys"
+              onClick={() => setSettingsOpen(true)}
+            >
               <KeyRound className="h-3.5 w-3.5 text-brand" />
               <span className="hidden sm:inline">API Keys</span>
               <span className="rounded-sm bg-surface-5 px-1 font-mono text-[10px] text-fg-3">
@@ -671,7 +686,7 @@ export default function App() {
         </aside>
       ) : null}
 
-      <main className="w-full max-w-[1100px] flex-1 px-4 py-5 sm:px-6 lg:ml-[232px]">
+      <main className="w-full max-w-[1100px] flex-1 px-4 py-5 sm:px-6 lg:ml-[232px] lg:w-[calc(100%-232px)]">
         {view === 'home' ? (
           <HomeStudioPicker
             activeStyle={promptState.config.style}

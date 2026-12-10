@@ -54,14 +54,14 @@ export function StepActionBar({
   hidePrimary = false,
 }: StepActionBarProps) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {onBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3.5 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3.5 py-2 text-xs font-medium text-fg-2 transition-colors max-sm:min-h-11 hover:bg-surface-5"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {backLabel}
@@ -85,7 +85,7 @@ export function StepActionBar({
             type="button"
             onClick={onExport}
             disabled={exportDisabled || isExporting}
-            className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors max-sm:min-h-11 hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isExporting ? (
               <>
@@ -109,7 +109,7 @@ export function StepActionBar({
               onClick={onNext}
               disabled={nextDisabled}
               title={nextDisabled ? nextDisabledReason : undefined}
-              className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors max-sm:min-h-11 hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
             >
               {nextIcon ?? null}
               {nextLabel}

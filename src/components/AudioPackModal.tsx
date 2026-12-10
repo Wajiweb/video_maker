@@ -288,7 +288,7 @@ export function AudioPackModal({
       aria-labelledby="audio-pack-modal-title"
     >
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-sm border border-line bg-surface-2">
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <div className="flex items-center justify-between border-b border-line px-4 sm:px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ok/15 text-ok">
               <Volume2 className="h-4 w-4" />
@@ -320,7 +320,7 @@ export function AudioPackModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-4">
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 sm:px-6 py-4">
           {loading && slots.length === 0 ? (
             <p className="text-xs text-fg-3">Checking audio slots...</p>
           ) : (
@@ -344,7 +344,7 @@ export function AudioPackModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-line px-6 py-3 text-[11px] text-fg-3">
+        <div className="flex items-center justify-between border-t border-line px-4 sm:px-6 py-3 text-[11px] text-fg-3">
           <span>
             Stored locally in this browser (IndexedDB). Works offline on Cloudflare Pages.
           </span>

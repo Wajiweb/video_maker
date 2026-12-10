@@ -612,7 +612,7 @@ export function PuzzleStudioPanel({
               />
             </label>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <label className="space-y-1">
                 <span className="text-[11px] font-medium text-fg-3">Aspect</span>
                 <select
@@ -708,7 +708,7 @@ export function PuzzleStudioPanel({
               <span className="text-xs font-medium text-fg-3">
                 Answer Reveal Mode
               </span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(
                   [
                     {
@@ -852,7 +852,7 @@ export function PuzzleStudioPanel({
                             stopPlayback();
                             setCurrentTimeSec(item.thinkingStartSec + 0.15);
                           }}
-                          className="rounded border border-line bg-surface-2 px-2 py-0.5 text-[10px] text-fg-2 hover:bg-surface-5"
+                          className="rounded border border-line bg-surface-2 px-2 py-0.5 text-[10px] text-fg-2 transition-colors max-sm:min-h-8 hover:bg-surface-5"
                         >
                           Question
                         </button>
@@ -862,7 +862,7 @@ export function PuzzleStudioPanel({
                             stopPlayback();
                             setCurrentTimeSec(item.revealStartSec + 0.25);
                           }}
-                          className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] text-ok hover:bg-ok/20"
+                          className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] text-ok transition-colors max-sm:min-h-8 hover:bg-ok/20"
                         >
                           Reveal
                         </button>

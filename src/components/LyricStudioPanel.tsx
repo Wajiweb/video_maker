@@ -934,7 +934,7 @@ export function LyricStudioPanel() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
             <div className="flex items-center gap-2">
@@ -1208,7 +1208,7 @@ export function LyricStudioPanel() {
               </h3>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="lyric-title"

@@ -154,7 +154,7 @@ export function Step2ScriptWorkspace({
 
   return (
     <div className="space-y-4">
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <section className="lg:col-span-5 rounded-2xl border border-line bg-surface-2 p-5 flex flex-col space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -282,7 +282,7 @@ export function Step2ScriptWorkspace({
             <button
               type="button"
               onClick={() => setActiveTab('scenes')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9 ${
                 activeTab === 'scenes'
                   ? 'bg-surface-5 text-fg'
                   : 'text-fg-3 hover:text-fg-2'
@@ -294,7 +294,7 @@ export function Step2ScriptWorkspace({
             <button
               type="button"
               onClick={() => setActiveTab('voice')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9 ${
                 activeTab === 'voice'
                   ? 'bg-surface-5 text-fg'
                   : 'text-fg-3 hover:text-fg-2'

@@ -91,7 +91,7 @@ export function StepWizardNav({
                   aria-disabled={state.locked}
                   aria-current={state.active ? 'step' : undefined}
                   title={tipFor(title, state, lockReason(id))}
-                  className={`flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs transition-colors max-sm:min-h-10 ${
                     state.active
                       ? 'bg-surface-4 font-semibold text-fg'
                       : state.locked

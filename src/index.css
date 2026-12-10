@@ -113,4 +113,17 @@
     background-color: var(--color-brand);
     color: var(--color-on-brand);
   }
+
+  /* Phone touch targets: text and select controls get a 40px floor,
+     sliders a 24px strip. Desktop keeps its dense ramp. */
+  @media (width < 640px) {
+    input[type='range'] {
+      block-size: 24px;
+    }
+
+    select,
+    input:not([type='range']):not([type='checkbox']):not([type='radio']) {
+      min-block-size: 40px;
+    }
+  }
 }

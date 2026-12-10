@@ -741,7 +741,7 @@ If you add code that draws or schedules, keep these true:
 
 ### 5.2 Test suite
 
-29 Vitest files / **268 tests**, all DOM-free (no jsdom, no browser bridge):
+29 Vitest files / **270 tests**, all DOM-free (no jsdom, no browser bridge):
 
 | Suite | Covers |
 |---|---|
@@ -773,7 +773,7 @@ If you add code that draws or schedules, keep these true:
 | `src/audio/ambience.test.ts` (9) | setting/weather coverage, mode behaviour, segment merge and gapless coverage |
 | `src/audio/voiceEnvelope.test.ts` (6) | silence → zeros, full-scale sine → ~1, determinism, interpolation, order-independent smoothing |
 | `src/visuals/imageFetcher.test.ts` (5) | cache-key determinism, styled prompt, response parsing |
-| `src/theme/tokens.test.ts` (8) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, and UI hexes kept out of `src/render/**` |
+| `src/theme/tokens.test.ts` (10) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, and the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`) |
 
 ### 5.3 $0 Cloudflare Pages deployment
 
@@ -838,8 +838,14 @@ Before you finish any change:
    glass or glow, and no `text-white`/`bg-black` fills. Labels on brand/err fills use `text-on-brand`,
    `rounded-full` is reserved for real circles, and colours for the *video* stay in
    `src/render/themePalettes.ts`. `src/theme/tokens.test.ts` fails the build if you drift.
-8. **Run** `npm run typecheck`, `npm test`, `npm run build`.
-9. **Update this document** if you changed a path, constant, storage key or invariant.
+8. **Did you add layout?** Mobile-first: every `grid` gets an explicit `grid-cols-1` base (an implicit
+   track sizes to `min-width: auto` and pushes the document sideways), header rows wrap instead of
+   forcing a wide parent, and phone-only sizing goes through `max-sm:` utilities or the
+   `@media (width < 640px)` floor in `src/index.css` (40px text/select controls, 24px slider strip).
+   The rail is `lg:block`; below `lg` the same steps render as the scrollable bar in the chrome header.
+   Icon-only controls must keep an `aria-label`.
+9. **Run** `npm run typecheck`, `npm test`, `npm run build`.
+10. **Update this document** if you changed a path, constant, storage key or invariant.
 
 ### Key constants quick reference
 

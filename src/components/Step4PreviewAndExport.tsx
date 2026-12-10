@@ -876,7 +876,7 @@ export function Step4PreviewAndExport({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left Column: Visual Generation Grid & Audio Mix Controls */}
       {mode === 'look_and_sound' ? (
       <div className="lg:col-span-7 space-y-6">
@@ -904,7 +904,7 @@ export function Step4PreviewAndExport({
             ) : null}
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2 rounded-xl bg-surface p-1.5 border border-line">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded-xl bg-surface p-1.5 border border-line">
             <button
               type="button"
               disabled={isExporting}
@@ -1107,7 +1107,7 @@ export function Step4PreviewAndExport({
                 </div>
               ) : null}
 
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 max-h-[420px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 max-h-[420px] overflow-y-auto pr-1">
                 {script.scenes.map((scene, idx) => {
                   const asset = visualAssets[scene.id];
                   const status = asset?.status ?? 'idle';
@@ -1225,7 +1225,7 @@ export function Step4PreviewAndExport({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <BgmModeControl
               audioMix={audioMix}
               onChange={(next) => {
@@ -1270,7 +1270,7 @@ export function Step4PreviewAndExport({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <div className="flex justify-between text-xs text-fg-2 mb-1">
                 <span>BGM Volume (capped low under narration)</span>
@@ -1319,7 +1319,7 @@ export function Step4PreviewAndExport({
               />
             </div>
 
-            <div className="sm:col-span-2 grid gap-4 border-t border-line pt-4">
+            <div className="sm:col-span-2 grid grid-cols-1 gap-4 border-t border-line pt-4">
               <div>
                 <label
                   htmlFor="mix-ambience-mode"
@@ -1443,7 +1443,7 @@ export function Step4PreviewAndExport({
                   type="button"
                   disabled={isExporting}
                   onClick={() => onExportQualityChange(q)}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors max-sm:min-h-9 disabled:opacity-50 ${
                     exportQuality === q
                       ? 'bg-brand text-on-brand font-semibold'
                       : 'text-fg-3 hover:text-fg-2'

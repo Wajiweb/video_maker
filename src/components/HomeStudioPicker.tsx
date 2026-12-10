@@ -58,7 +58,7 @@ export function HomeStudioPicker({
             <p className="text-xs text-fg-3">{group.note}</p>
           </div>
 
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.styles.map((style, index) => {
               const info = STYLE_CATALOG[style];
               const isCurrent = style === activeStyle;

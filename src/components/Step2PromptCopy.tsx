@@ -56,7 +56,7 @@ export function Step2PromptCopy({
         description="This prompt carries the exact JSON schema and scene rules OpenGen needs. Copy it, paste it into your own AI, and keep the JSON it replies with."
       />
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <section className="space-y-4 border border-line bg-surface-2 p-5">
             <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ export function Step2PromptCopy({
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="border-b border-line pb-0.5 text-sm text-fg-2 hover:border-brand hover:text-brand"
+                  className="border-b border-line pb-0.5 text-sm text-fg-2 hover:border-brand hover:text-brand max-sm:inline-flex max-sm:min-h-9 max-sm:items-center"
                 >
                   {link.label}
                 </a>

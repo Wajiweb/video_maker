@@ -12,9 +12,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'px-2.5 py-1.5 text-xs',
-  md: 'px-3.5 py-2 text-sm',
-  lg: 'px-5 py-2.5 text-sm',
+  sm: 'px-2.5 py-1.5 text-xs max-sm:min-h-10',
+  md: 'px-3.5 py-2 text-sm max-sm:min-h-11',
+  lg: 'px-5 py-2.5 text-sm max-sm:min-h-11',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

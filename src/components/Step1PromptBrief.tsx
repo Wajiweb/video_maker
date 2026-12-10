@@ -87,7 +87,7 @@ export function Step1PromptBrief({
         description="OpenGen does not write your script. It builds a locked prompt you paste into ChatGPT, Gemini or Claude, so the reply comes back in a format this studio can animate. Answer the questions below, then copy the prompt in the next step."
       />
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
           <section className="border border-line bg-surface-2 p-5">
             <h3 className="text-sm font-semibold text-fg">How this works</h3>
@@ -122,7 +122,7 @@ export function Step1PromptBrief({
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="prompt-language" className={LABEL_CLASS}>
                   Language
@@ -258,7 +258,7 @@ export function Step1PromptBrief({
               </div>
             ) : null}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="prompt-theme" className={LABEL_CLASS}>
                   Caption theme
@@ -306,7 +306,7 @@ export function Step1PromptBrief({
             </div>
 
             {workflowMode === 'puzzle_master' ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="puzzle-thinking" className={LABEL_CLASS}>
                     Thinking time (seconds)
@@ -354,13 +354,13 @@ export function Step1PromptBrief({
                 type="button"
                 onClick={() => setShowMoreStyles((prev) => !prev)}
                 aria-expanded={showMoreStyles}
-                className="eyebrow text-fg-3 hover:text-fg"
+                className="eyebrow text-fg-3 hover:text-fg max-sm:inline-flex max-sm:min-h-9 max-sm:items-center"
               >
                 {showMoreStyles ? 'Hide' : 'More prompt styles'}
               </button>
 
               {showMoreStyles ? (
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {WORKFLOW_OPTIONS.map((option) => {
                     const active = workflowMode === option.id;
                     return (

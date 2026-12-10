@@ -33,7 +33,7 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(option.value)}
-            className={`rounded-sm px-3 py-1.5 text-xs transition-colors ${
+            className={`rounded-sm px-3 py-1.5 text-xs transition-colors max-sm:min-h-9 ${
               selected
                 ? 'bg-fg font-semibold text-surface'
                 : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
