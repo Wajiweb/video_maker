@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BGM_MOODS, type BgmMood } from '../types/script';
 import { AMBIENCE_KINDS } from './ambience';
 import { scheduleProceduralAmbience } from './ambienceSynth';
-import { scheduleProceduralBgm } from './bgmSynth';
+import { BGM_BLUEPRINTS, scheduleProceduralBgm } from './bgmSynth';
 
 interface StubResult {
   audio: BaseAudioContext;
@@ -181,6 +181,80 @@ describe('scheduleProceduralBgm', () => {
         expect(hz, `${mood} frequency ${hz}`).toBeLessThanOrEqual(6000);
       }
     }
+  });
+});
+
+describe('BGM_BLUEPRINTS', () => {
+  const NEW_MOODS = [
+    'dread',
+    'epic',
+    'trap',
+    'corporate',
+    'devotional',
+    'news',
+    'synthwave',
+    'folk',
+  ] as const satisfies ReadonlyArray<Exclude<BgmMood, 'none'>>;
+
+  it('gives every mood a labelled blueprint with a playable tempo', () => {
+    for (const mood of MELDIC_MOODS) {
+      const blueprint = BGM_BLUEPRINTS[mood];
+      expect(blueprint.label.length, mood).toBeGreaterThan(0);
+      expect(blueprint.bpm, mood).toBeGreaterThanOrEqual(40);
+      expect(blueprint.bpm, mood).toBeLessThanOrEqual(160);
+      expect(blueprint.progression.length, mood).toBeGreaterThanOrEqual(3);
+      expect(blueprint.density.length, mood).toBe(blueprint.sectionBars);
+    }
+  });
+
+  it('keeps dread slower, sparser and more dissonant than suspense', () => {
+    const dread = BGM_BLUEPRINTS.dread;
+    const suspense = BGM_BLUEPRINTS.suspense;
+    expect(dread.bpm).toBeLessThan(suspense.bpm);
+    expect(dread.melody).toBeNull();
+    expect(dread.pulse?.stepsPerBeat ?? 0).toBeLessThan(
+      suspense.pulse?.stepsPerBeat ?? 0,
+    );
+    expect(dread.accents?.subBoomGain ?? 0).toBeGreaterThan(
+      suspense.accents?.subBoomGain ?? 0,
+    );
+    // Dissonant-leaning: the progression must contain a non-triad quality.
+    const qualities = new Set(dread.progression.map((step) => step.quality));
+    expect(qualities.has('min7') || qualities.has('sus2')).toBe(true);
+    expect(qualities.has('dom7')).toBe(true);
+  });
+
+  it('builds the genre-defining layers the brief asks for', () => {
+    expect(BGM_BLUEPRINTS.epic.accents?.riserBars ?? 0).toBeGreaterThan(0);
+    expect(BGM_BLUEPRINTS.epic.melody).not.toBeNull();
+
+    expect(BGM_BLUEPRINTS.trap.bpm).toBeGreaterThanOrEqual(130);
+    expect(BGM_BLUEPRINTS.trap.bpm).toBeLessThanOrEqual(150);
+    expect(BGM_BLUEPRINTS.trap.swing).toBeGreaterThan(0);
+    expect(BGM_BLUEPRINTS.trap.drums?.snare?.beats).toEqual([2]);
+    expect(BGM_BLUEPRINTS.trap.bass?.noteSec ?? 0).toBeGreaterThan(0.6);
+
+    expect(BGM_BLUEPRINTS.corporate.arp).not.toBeNull();
+    expect(BGM_BLUEPRINTS.corporate.accents).toBeNull();
+
+    expect(BGM_BLUEPRINTS.devotional.drums?.kick).toBeNull();
+    expect(BGM_BLUEPRINTS.devotional.bass?.sustain).toBe(true);
+    expect(BGM_BLUEPRINTS.devotional.accents).toBeNull();
+
+    expect(BGM_BLUEPRINTS.news.pulse).not.toBeNull();
+    expect(BGM_BLUEPRINTS.news.melody).toBeNull();
+
+    expect(BGM_BLUEPRINTS.synthwave.arp).not.toBeNull();
+    expect(BGM_BLUEPRINTS.synthwave.drums?.kick?.beats).toEqual([0, 1, 2, 3]);
+    expect(BGM_BLUEPRINTS.synthwave.pad?.types).toContain('sawtooth');
+
+    expect(BGM_BLUEPRINTS.folk.melody).not.toBeNull();
+    expect(BGM_BLUEPRINTS.folk.accents).toBeNull();
+  });
+
+  it('keeps every new blueprint on its own tempo', () => {
+    const tempos = new Set(NEW_MOODS.map((mood) => BGM_BLUEPRINTS[mood].bpm));
+    expect(tempos.size).toBe(NEW_MOODS.length);
   });
 });
 

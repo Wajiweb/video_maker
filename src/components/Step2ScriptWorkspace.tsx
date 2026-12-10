@@ -13,13 +13,14 @@ import {
   PlusCircle,
   Volume2,
 } from 'lucide-react';
-import type { MasterScript, SceneType } from '../types/script';
+import { BGM_MOODS, type BgmMood, type MasterScript, type Scene, type SceneType } from '../types/script';
 import {
   appendScriptPart,
   extractVoiceScript,
   formatDurationSeconds,
   parseMasterScript,
 } from '../utils/scriptParser';
+import { SceneEditorPanel } from './SceneEditorPanel';
 import { StepActionBar } from './StepActionBar';
 import { useToast } from './ToastProvider';
 
@@ -75,19 +76,35 @@ export function Step2ScriptWorkspace({
     return formatDurationSeconds(wordCount / 2.5);
   };
 
-  const handleScenePatch = (
-    sceneId: number,
-    patch: { narration?: string; overlayText?: string | null },
-  ) => {
+  const handleScenePatch = (sceneId: number, patch: Partial<Scene>) => {
     if (!script) return;
     const next: MasterScript = {
       ...script,
-      scenes: script.scenes.map((scene) =>
+      scenes: script.scenes.map((scene): Scene =>
         scene.id === sceneId ? { ...scene, ...patch } : scene,
       ),
     };
     onScriptChange(next);
     onRawJsonChange(JSON.stringify(next, null, 2));
+  };
+
+  const handleScriptPatch = (patch: Partial<MasterScript>) => {
+    if (!script) return;
+    const next: MasterScript = { ...script, ...patch };
+    onScriptChange(next);
+    onRawJsonChange(JSON.stringify(next, null, 2));
+  };
+
+  const handleCtaChange = (value: string) => {
+    if (!script) return;
+    // Never materialise an endScreen until the user actually types a CTA.
+    if (!script.endScreen && value === '') return;
+    handleScriptPatch({
+      endScreen: {
+        enabled: script.endScreen?.enabled ?? true,
+        ctaText: value,
+      },
+    });
   };
 
   const handleValidateAndLoad = () => {
@@ -323,9 +340,34 @@ export function Step2ScriptWorkspace({
               <span className="rounded-md bg-surface-5 px-2 py-0.5">
                 {script.theme}
               </span>
-              <span className="rounded-md bg-surface-5 px-2 py-0.5">
-                bgm: {script.bgmMood}
-              </span>
+              <label className="inline-flex items-center gap-1.5 rounded-md bg-surface-5 px-2 py-0.5">
+                bgm:
+                <select
+                  value={script.bgmMood}
+                  onChange={(event) =>
+                    handleScriptPatch({
+                      bgmMood: event.target.value as BgmMood,
+                    })
+                  }
+                  className="field px-1.5 py-0.5 text-[11px] text-fg-2 focus:border-brand max-sm:min-h-9"
+                >
+                  {BGM_MOODS.map((mood) => (
+                    <option key={mood} value={mood}>
+                      {mood.replace(/_/g, ' ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="inline-flex items-center gap-1.5 rounded-md bg-surface-5 px-2 py-0.5">
+                End CTA:
+                <input
+                  type="text"
+                  value={script.endScreen?.ctaText ?? ''}
+                  onChange={(event) => handleCtaChange(event.target.value)}
+                  placeholder="Optional call to action"
+                  className="field w-36 px-1.5 py-0.5 text-[11px] text-fg-2 placeholder:text-fg-3 focus:border-brand sm:w-44 max-sm:min-h-9"
+                />
+              </label>
               {script.style === 'stick_figure' ? (
                 <span className="rounded-md border border-warn/40 bg-warn/15 px-2 py-0.5 font-medium text-warn">
                   Stickman rig: 12fps ink boil + expressive acting
@@ -408,55 +450,30 @@ export function Step2ScriptWorkspace({
                           prev === scene.id ? null : scene.id,
                         )
                       }
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-colors max-sm:min-h-8 ${
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-colors max-sm:min-h-9 ${
                         editingSceneId === scene.id
                           ? 'border-brand/60 bg-brand-soft text-brand'
                           : 'border-line bg-surface-2 text-fg-2 hover:bg-surface-5'
                       }`}
                     >
                       <Pencil className="h-3 w-3" />
-                      {editingSceneId === scene.id ? 'Done' : 'Quick Edit'}
+                      {editingSceneId === scene.id ? 'Done' : 'Edit scene'}
                     </button>
                   </div>
                 </div>
 
                 {editingSceneId === scene.id ? (
-                  <div className="space-y-2 rounded-lg panel p-2.5">
-                    <label className="block text-[11px] font-medium text-fg-3">
-                      Narration
-                      <textarea
-                        rows={3}
-                        value={scene.narration}
-                        onChange={(event) =>
-                          handleScenePatch(scene.id, {
-                            narration: event.target.value,
-                          })
-                        }
-                        className="mt-1 w-full field p-2 text-xs text-fg focus:border-brand"
-                      />
-                    </label>
-                    <label className="block text-[11px] font-medium text-fg-3">
-                      Overlay Text
-                      <input
-                        type="text"
-                        value={scene.overlayText ?? ''}
-                        onChange={(event) =>
-                          handleScenePatch(scene.id, {
-                            overlayText: event.target.value || null,
-                          })
-                        }
-                        placeholder="Optional on-screen text"
-                        className="mt-1 w-full field px-2 py-1.5 text-xs text-fg focus:border-brand"
-                      />
-                    </label>
-                  </div>
+                  <SceneEditorPanel
+                    scene={scene}
+                    onPatch={(patch) => handleScenePatch(scene.id, patch)}
+                  />
                 ) : (
                   <>
                     <p className="text-sm leading-relaxed text-fg">
                       {scene.narration}
                     </p>
 
-                    {script.style === 'stick_figure' && scene.characters?.length ? (
+                    {scene.characters?.length ? (
                       <div className="flex flex-wrap gap-1.5">
                         {scene.characters.map((slot) => (
                           <span

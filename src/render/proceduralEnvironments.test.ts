@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROMPT_CONFIG, SAMPLE_3_SCENE_SCRIPT, buildInteractiveDirectorPrompt, buildViralMasterPrompt } from '../prompts/masterPrompt';
-import { MasterScriptSchema, SCENE_SETTINGS, type SceneSetting, type VisualStyle } from '../types/script';
+import { MasterScriptSchema, KIT_SCENE_SETTINGS, SCENE_SETTINGS, type SceneSetting, type VisualStyle } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import { parseMasterScript } from '../utils/scriptParser';
 import proceduralWorldRaw from './proceduralWorld.ts?raw';
@@ -27,6 +27,7 @@ const EXPANDED_SETTINGS: SceneSetting[] = [
   'night_rooftop',
   'hospital',
   'desert',
+  ...KIT_SCENE_SETTINGS,
 ];
 
 const ENVIRONMENT_STYLES: VisualStyle[] = [
@@ -60,6 +61,18 @@ const ALIAS_CASES: Array<[string, SceneSetting]> = [
   ['ward', 'hospital'],
   ['sand', 'desert'],
   ['dunes', 'desert'],
+  ['kitchenette', 'kitchen'],
+  ['lab', 'laboratory'],
+  ['mandir', 'temple'],
+  ['gali', 'alley'],
+  ['metro', 'subway'],
+  ['dock', 'harbor'],
+  ['rainforest', 'jungle'],
+  ['gaon', 'village'],
+  ['fortress', 'castle'],
+  ['prison', 'dungeon'],
+  ['lunar_surface', 'moon_surface'],
+  ['void', 'abyss'],
 ];
 
 interface MockContext {
@@ -180,6 +193,16 @@ describe('expanded procedural environment rendering', () => {
     expect(inferSceneSetting('Rooftop terrace above the glowing skyline', '')).toBe('night_rooftop');
     expect(inferSceneSetting('Hospital corridor with doctors rushing', '')).toBe('hospital');
     expect(inferSceneSetting('Golden dunes in the desert', '')).toBe('desert');
+    // Environment-kit locations
+    expect(inferSceneSetting('Bubbling test tubes and a microscope', '')).toBe('laboratory');
+    expect(inferSceneSetting('Dusty library with tall bookshelves', '')).toBe('library');
+    expect(inferSceneSetting('Judge and jury in a packed courtroom', '')).toBe('courtroom');
+    expect(inferSceneSetting('Ancient temple with priests at the altar', '')).toBe('temple');
+    expect(inferSceneSetting('Glowing lava pouring from the volcano crater', '')).toBe('volcano');
+    expect(inferSceneSetting('Soldiers in a muddy trench on the battlefield', '')).toBe('battlefield');
+    expect(inferSceneSetting('Container ship docked at the harbor', '')).toBe('harbor');
+    expect(inferSceneSetting('Cyberpunk megacity with holograms', '')).toBe('cyber_city');
+    expect(inferSceneSetting('Astronaut walking on the lunar surface', '')).toBe('moon_surface');
     // Backwards-compatible inferences stay intact
     expect(inferSceneSetting('Pine trees and misty mountain trail', '')).toBe('forest');
     expect(inferSceneSetting('Submarine sonar in deep ocean abyss', '')).toBe('ocean');

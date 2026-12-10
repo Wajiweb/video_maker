@@ -192,6 +192,14 @@ export const BGM_MOODS = [
   'cinematic',
   'comic',
   'documentary',
+  'dread',
+  'epic',
+  'trap',
+  'corporate',
+  'devotional',
+  'news',
+  'synthwave',
+  'folk',
   'none',
 ] as const;
 export const SCENE_TYPES = ['hook', 'story', 'stat', 'quote'] as const;
@@ -280,6 +288,59 @@ export const HORROR_LIGHTS = [
   'red',
 ] as const;
 
+/**
+ * Story locations added on top of the original set. Every one of these has a
+ * full backdrop in `src/render/environmentKit.ts`, so the renderer treats them
+ * exactly like the hand-written worlds.
+ */
+export const KIT_SCENE_SETTINGS = [
+  // Interiors
+  'kitchen',
+  'library',
+  'laboratory',
+  'factory',
+  'garage',
+  'cafe',
+  'courtroom',
+  'temple',
+  // Urban & transit
+  'alley',
+  'construction',
+  'highway',
+  'airport',
+  'train_station',
+  'subway',
+  'bridge',
+  'harbor',
+  'cyber_city',
+  // Nature
+  'park',
+  'jungle',
+  'cave',
+  'waterfall',
+  'farm',
+  'village',
+  'river',
+  'tundra',
+  'volcano',
+  'canyon',
+  'swamp',
+  // History & fantasy
+  'palace',
+  'battlefield',
+  'castle',
+  'ruins',
+  'pyramid',
+  'graveyard',
+  'dungeon',
+  // Sci-fi & abstract
+  'spaceship',
+  'space',
+  'moon_surface',
+  'vr_grid',
+  'abyss',
+] as const;
+
 export const SCENE_SETTINGS = [
   'city',
   'forest',
@@ -297,6 +358,7 @@ export const SCENE_SETTINGS = [
   'classroom',
   'night_rooftop',
   'hospital',
+  ...KIT_SCENE_SETTINGS,
 ] as const;
 
 /**
@@ -350,6 +412,162 @@ const SCENE_SETTING_ALIASES: Record<string, SceneSetting> = {
   desert: 'desert',
 };
 
+/** Tolerant aliases for the environment-kit locations. */
+const KIT_SETTING_ALIASES: Record<string, SceneSetting> = {
+  kitchenette: 'kitchen',
+  cooking: 'kitchen',
+  kitchen_room: 'kitchen',
+  study: 'library',
+  reading_room: 'library',
+  archive: 'library',
+  lab: 'laboratory',
+  science_lab: 'laboratory',
+  research_lab: 'laboratory',
+  plant: 'factory',
+  warehouse: 'factory',
+  industrial: 'factory',
+  factory_floor: 'factory',
+  workshop: 'garage',
+  car_workshop: 'garage',
+  parking_garage: 'garage',
+  coffee_shop: 'cafe',
+  coffeeshop: 'cafe',
+  restaurant: 'cafe',
+  diner: 'cafe',
+  court: 'courtroom',
+  tribunal: 'courtroom',
+  hearing_room: 'courtroom',
+  shrine: 'temple',
+  mandir: 'temple',
+  mosque: 'temple',
+  gurudwara: 'temple',
+  church: 'temple',
+  ashram: 'temple',
+  back_alley: 'alley',
+  alleyway: 'alley',
+  backstreet: 'alley',
+  gali: 'alley',
+  narrow_street: 'alley',
+  construction_site: 'construction',
+  building_site: 'construction',
+  scaffolding: 'construction',
+  road: 'highway',
+  motorway: 'highway',
+  expressway: 'highway',
+  airport_terminal: 'airport',
+  runway: 'airport',
+  tarmac: 'airport',
+  railway_station: 'train_station',
+  station: 'train_station',
+  platform: 'train_station',
+  metro: 'subway',
+  metro_station: 'subway',
+  underground: 'subway',
+  tube: 'subway',
+  overpass: 'bridge',
+  flyover: 'bridge',
+  suspension_bridge: 'bridge',
+  port: 'harbor',
+  dock: 'harbor',
+  docks: 'harbor',
+  pier: 'harbor',
+  jetty: 'harbor',
+  wharf: 'harbor',
+  futuristic_city: 'cyber_city',
+  future_city: 'cyber_city',
+  sci_fi_city: 'cyber_city',
+  neon_city: 'cyber_city',
+  megacity: 'cyber_city',
+  garden: 'park',
+  public_park: 'park',
+  city_park: 'park',
+  rainforest: 'jungle',
+  tropical_forest: 'jungle',
+  wild_forest: 'jungle',
+  cavern: 'cave',
+  grotto: 'cave',
+  mine: 'cave',
+  falls: 'waterfall',
+  cascade: 'waterfall',
+  farmland: 'farm',
+  farmyard: 'farm',
+  crop_field: 'farm',
+  fields: 'farm',
+  barn: 'farm',
+  hamlet: 'village',
+  countryside: 'village',
+  rural: 'village',
+  gaon: 'village',
+  riverbank: 'river',
+  river_bank: 'river',
+  stream: 'river',
+  lake: 'river',
+  pond: 'river',
+  canal: 'river',
+  arctic: 'tundra',
+  snowfield: 'tundra',
+  ice_field: 'tundra',
+  glacier: 'tundra',
+  frozen_wasteland: 'tundra',
+  crater: 'volcano',
+  lava: 'volcano',
+  volcano_peak: 'volcano',
+  gorge: 'canyon',
+  ravine: 'canyon',
+  marsh: 'swamp',
+  bog: 'swamp',
+  wetlands: 'swamp',
+  mangrove: 'swamp',
+  throne_room: 'palace',
+  royal_palace: 'palace',
+  darbar: 'palace',
+  war_zone: 'battlefield',
+  warzone: 'battlefield',
+  battle_ground: 'battlefield',
+  front_line: 'battlefield',
+  fort: 'castle',
+  fortress: 'castle',
+  citadel: 'castle',
+  keep: 'castle',
+  ruined_city: 'ruins',
+  ancient_ruins: 'ruins',
+  wreckage: 'ruins',
+  rubble: 'ruins',
+  pyramids: 'pyramid',
+  giza: 'pyramid',
+  egyptian_pyramid: 'pyramid',
+  cemetery: 'graveyard',
+  grave: 'graveyard',
+  tombs: 'graveyard',
+  burial_ground: 'graveyard',
+  kabristan: 'graveyard',
+  prison: 'dungeon',
+  jail: 'dungeon',
+  cell: 'dungeon',
+  prison_cell: 'dungeon',
+  space_ship: 'spaceship',
+  starship: 'spaceship',
+  spacecraft: 'spaceship',
+  space_station: 'spaceship',
+  cockpit: 'spaceship',
+  outer_space: 'space',
+  cosmos: 'space',
+  galaxy: 'space',
+  universe: 'space',
+  moon: 'moon_surface',
+  lunar: 'moon_surface',
+  lunar_surface: 'moon_surface',
+  virtual_grid: 'vr_grid',
+  digital_grid: 'vr_grid',
+  cyberspace: 'vr_grid',
+  matrix: 'vr_grid',
+  holodeck: 'vr_grid',
+  void: 'abyss',
+  chasm: 'abyss',
+  bottomless_pit: 'abyss',
+  dark_void: 'abyss',
+};
+
 /**
  * Normalizes tolerant scene-setting aliases (`'rooftop'`, `'Street Market'`,
  * `'lecture-hall'`, ...) onto the canonical SCENE_SETTINGS values.
@@ -363,7 +581,9 @@ export const SceneSettingSchema = z.preprocess(
     if ((SCENE_SETTINGS as readonly string[]).includes(normalized)) {
       return normalized;
     }
-    return SCENE_SETTING_ALIASES[normalized] ?? normalized;
+    return (
+      SCENE_SETTING_ALIASES[normalized] ?? KIT_SETTING_ALIASES[normalized] ?? normalized
+    );
   },
   z.enum(SCENE_SETTINGS, {
     errorMap: () => ({
@@ -855,6 +1075,7 @@ export type CameraMove = (typeof CAMERA_MOVES)[number];
 export type TransitionType = (typeof TRANSITIONS)[number];
 export type SfxType = (typeof SFX_OPTIONS)[number];
 export type SceneSetting = (typeof SCENE_SETTINGS)[number];
+export type KitSceneSetting = (typeof KIT_SCENE_SETTINGS)[number];
 export type ExpandedSceneSetting =
   | 'beach'
   | 'mountain'
@@ -863,7 +1084,8 @@ export type ExpandedSceneSetting =
   | 'classroom'
   | 'night_rooftop'
   | 'hospital'
-  | 'desert';
+  | 'desert'
+  | KitSceneSetting;
 export type WeatherType = (typeof WEATHER_TYPES)[number];
 export type CharacterEmotion = (typeof CHARACTER_EMOTIONS)[number];
 export type CharacterAction = (typeof CHARACTER_ACTIONS)[number];

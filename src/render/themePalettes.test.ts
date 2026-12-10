@@ -122,6 +122,14 @@ describe('caption and audio settings normalizers', () => {
       'cinematic',
       'comic',
       'documentary',
+      'dread',
+      'epic',
+      'trap',
+      'corporate',
+      'devotional',
+      'news',
+      'synthwave',
+      'folk',
       'none',
     ]);
     expect(AMBIENCE_MODES).toEqual(['off', 'on', 'auto']);

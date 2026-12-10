@@ -34,7 +34,18 @@ type Feature =
   | 'longForm'
   | 'pace'
   | 'exclaim'
-  | 'question';
+  | 'question'
+  // One dedicated signal per newer genre. Each of these vocabularies is
+  // genuinely absent from the original lexicon, so reusing an existing
+  // feature would only make the new mood shadow the mood that already owns it.
+  | 'occult'
+  | 'heroic'
+  | 'hustle'
+  | 'business'
+  | 'devotion'
+  | 'headline'
+  | 'retro'
+  | 'roots';
 
 const LEXICON: Partial<Record<Feature, ReadonlyArray<string>>> = {
   threat: [
@@ -95,6 +106,63 @@ const LEXICON: Partial<Record<Feature, ReadonlyArray<string>>> = {
     'forest', 'river', 'mountain', 'ocean', 'sea', 'sky', 'rain', 'morning',
     'sunset', 'sunrise', 'beach', 'tree', 'bird', 'field', 'garden', 'wind',
     'cloud', 'storm', 'प्रकृति', 'कुदरत',
+  ],
+  // Deliberately excludes "dark"/"blood"/"night": those already belong to
+  // `threat`, so `dread` can only win on genuinely occult wording.
+  occult: [
+    'curse', 'cursed', 'demon', 'devil', 'ghost', 'haunt', 'ritual', 'witch',
+    'spirit', 'possess', 'occult', 'phantom', 'jinn', 'bhoot', 'nightmare',
+    'creep', 'whisper', 'grave', 'exorcis', 'satan', 'evil', 'voodoo',
+    'apparition', 'poltergeist', 'shaman', 'tantrik', 'chudail', 'witchcraft',
+    'black magic', 'pret', 'भूत', 'चुड़ैल',
+  ],
+  // No "win"/"fight"/"race": those belong to `motion`, so `epic` needs its own
+  // war-and-legend vocabulary instead of shadowing the action listicles.
+  heroic: [
+    'war', 'battle', 'hero', 'legend', 'empire', 'army', 'soldier', 'victory',
+    'conquer', 'kingdom', 'throne', 'sword', 'warrior', 'sacrifice', 'freedom',
+    'glory', 'champion', 'defend', 'crown', 'dynasty', 'rebellion', 'वीर',
+    'युद्ध', 'राजा',
+  ],
+  // No "bro"/"dude"/"wild": those already sit in `humor`, which would let a
+  // prank script drift onto the trap bed.
+  hustle: [
+    'gang', 'money', 'cash', 'hustle', 'flex', 'lit', 'drip', 'rap', 'beat',
+    'crew', 'grind', 'swag', 'mixtape', 'bars', 'hood', 'rich', 'stack',
+    'hype', 'bling', 'playlist', 'पैसा', 'गैंग',
+  ],
+  business: [
+    'business', 'company', 'startup', 'market', 'revenue', 'growth', 'strategy',
+    'client', 'team', 'product', 'brand', 'sales', 'profit', 'investor',
+    'customer', 'career', 'salary', 'deal', 'pitch', 'launch', 'scale',
+    'बिज़नेस', 'कंपनी',
+  ],
+  devotion: [
+    'god', 'prayer', 'pray', 'temple', 'bhagwan', 'puja', 'soul', 'faith',
+    'mantra', 'devotion', 'blessing', 'shrine', 'spiritual', 'worship', 'aarti',
+    'guru', 'dharma', 'bhajan', 'divine', 'grace', 'saint', 'heaven', 'ram',
+    'krishna', 'allah', 'waheguru', 'भगवान', 'प्रार्थना', 'आत्मा',
+  ],
+  // No "report": `facts` already owns it and the documentary explainer leans
+  // on it heavily.
+  headline: [
+    'breaking', 'news', 'update', 'alert', 'urgent', 'live', 'announced',
+    'confirm', 'headline', 'official', 'statement', 'press', 'latest',
+    'bulletin', 'correspondent', 'anchor', 'developing', 'exclusive',
+    'खबर', 'समाचार',
+  ],
+  // No "future"/"technology": `wonder` owns those and the scale-and-science
+  // narration depends on them.
+  retro: [
+    'neon', 'retro', '80s', 'cyber', 'synth', 'arcade', 'pixel', 'robot',
+    'glitch', 'laser', 'vaporwave', 'hologram', 'matrix', 'outrun', 'disco',
+    'digital', 'grid', 'synthwave',
+  ],
+  // No "old"/"village"-adjacent nostalgia words: `nostalgia` owns them.
+  roots: [
+    'village', 'folk', 'acoustic', 'guitar', 'harvest', 'hometown', 'grandmother',
+    'ballad', 'soil', 'crop', 'tradition', 'ancestor', 'kisan', 'song', 'singer',
+    'melody', 'tune', 'fiddle', 'banjo', 'homestead', 'barn', 'खेत', 'गाँव',
   ],
 };
 
@@ -173,6 +241,86 @@ const AFFINITIES: Record<Exclude<BgmMood, 'none'>, Partial<Record<Feature, numbe
     humor: -0.12,
     threat: -0.08,
   },
+  // Each newer genre leads with its own feature and only borrows the shared
+  // ones at low weight, so the seven original fixtures keep resolving to the
+  // seven original moods.
+  dread: {
+    occult: 0.40,
+    threat: 0.20,
+    mystery: 0.16,
+    scare: 0.14,
+    longForm: 0.10,
+    humor: -0.20,
+    facts: -0.10,
+  },
+  epic: {
+    heroic: 0.40,
+    motion: 0.18,
+    wonder: 0.14,
+    reveal: 0.12,
+    exclaim: 0.10,
+    longForm: 0.06,
+    humor: -0.18,
+    facts: -0.10,
+  },
+  trap: {
+    hustle: 0.40,
+    punchy: 0.16,
+    pace: 0.16,
+    humor: 0.14,
+    exclaim: 0.14,
+    threat: -0.14,
+    reflect: -0.12,
+  },
+  corporate: {
+    business: 0.42,
+    explain: 0.18,
+    facts: 0.14,
+    longForm: 0.10,
+    reveal: 0.10,
+    pace: 0.06,
+    humor: -0.14,
+    threat: -0.14,
+  },
+  devotional: {
+    devotion: 0.44,
+    reflect: 0.18,
+    nature: 0.12,
+    longForm: 0.12,
+    wonder: 0.08,
+    pace: 0.06,
+    humor: -0.16,
+    motion: -0.12,
+  },
+  news: {
+    headline: 0.40,
+    facts: 0.18,
+    pace: 0.16,
+    explain: 0.12,
+    question: 0.08,
+    punchy: 0.06,
+    humor: -0.14,
+    reflect: -0.12,
+  },
+  synthwave: {
+    retro: 0.42,
+    wonder: 0.16,
+    motion: 0.14,
+    pace: 0.12,
+    mystery: 0.10,
+    exclaim: 0.06,
+    reflect: -0.14,
+    facts: -0.10,
+  },
+  folk: {
+    roots: 0.42,
+    nature: 0.18,
+    nostalgia: 0.16,
+    reflect: 0.12,
+    longForm: 0.12,
+    humor: -0.12,
+    motion: -0.10,
+  },
 };
 
 /** Order used only to break exact score ties, so results stay deterministic. */
@@ -184,6 +332,14 @@ const MOOD_TIE_BREAK: ReadonlyArray<Exclude<BgmMood, 'none'>> = [
   'cinematic',
   'comic',
   'documentary',
+  'dread',
+  'epic',
+  'trap',
+  'corporate',
+  'devotional',
+  'news',
+  'synthwave',
+  'folk',
 ];
 
 const TIE_BREAK_INDEX = new Map<string, number>(
@@ -209,6 +365,53 @@ const SETTING_AFFINITY: Partial<
   desert: { cinematic: 0.05, calm: 0.04 },
   abstract: { cinematic: 0.05 },
   room: { calm: 0.04, lofi: 0.04 },
+  // Environment-kit locations. Small biases only — they nudge a scene's
+  // setting, they never override the narration evidence.
+  // Interiors
+  kitchen: { folk: 0.06, calm: 0.04 },
+  library: { lofi: 0.06, documentary: 0.05 },
+  laboratory: { documentary: 0.06, news: 0.04 },
+  factory: { documentary: 0.05, epic: 0.04 },
+  garage: { trap: 0.05, comic: 0.04 },
+  cafe: { lofi: 0.06, folk: 0.04 },
+  courtroom: { news: 0.07, suspense: 0.05 },
+  temple: { devotional: 0.10 },
+  // Urban & transit
+  alley: { trap: 0.07, suspense: 0.05 },
+  construction: { documentary: 0.05, epic: 0.04 },
+  highway: { synthwave: 0.06, upbeat: 0.05 },
+  airport: { news: 0.05, corporate: 0.04 },
+  train_station: { lofi: 0.05, folk: 0.04 },
+  subway: { trap: 0.05, synthwave: 0.05 },
+  bridge: { cinematic: 0.05, epic: 0.04 },
+  harbor: { folk: 0.05, calm: 0.04 },
+  cyber_city: { synthwave: 0.10 },
+  // Nature
+  park: { calm: 0.06, folk: 0.04 },
+  jungle: { cinematic: 0.05, dread: 0.05 },
+  cave: { dread: 0.08, suspense: 0.04 },
+  waterfall: { calm: 0.07, cinematic: 0.04 },
+  farm: { folk: 0.09 },
+  village: { folk: 0.09, devotional: 0.04 },
+  river: { calm: 0.06, folk: 0.04 },
+  tundra: { dread: 0.05, cinematic: 0.05 },
+  volcano: { epic: 0.06, dread: 0.04 },
+  canyon: { cinematic: 0.06, epic: 0.04 },
+  swamp: { dread: 0.07, suspense: 0.04 },
+  // History & fantasy
+  palace: { epic: 0.07, devotional: 0.04 },
+  battlefield: { epic: 0.10 },
+  castle: { epic: 0.07, cinematic: 0.04 },
+  ruins: { dread: 0.06, cinematic: 0.05 },
+  pyramid: { cinematic: 0.06, dread: 0.05 },
+  graveyard: { dread: 0.10 },
+  dungeon: { dread: 0.09, suspense: 0.04 },
+  // Sci-fi & abstract
+  spaceship: { cinematic: 0.06, synthwave: 0.05 },
+  space: { cinematic: 0.07, synthwave: 0.04 },
+  moon_surface: { cinematic: 0.06, dread: 0.04 },
+  vr_grid: { synthwave: 0.09 },
+  abyss: { dread: 0.09, cinematic: 0.04 },
 };
 
 const TYPE_WEIGHT: Record<SceneType, number> = {
@@ -236,6 +439,14 @@ const FEATURE_LABEL: Record<Feature, string> = {
   pace: 'narration speed',
   exclaim: 'exclamation density',
   question: 'questions per scene',
+  occult: 'occult / paranormal words',
+  heroic: 'war, hero & legend words',
+  hustle: 'hip-hop & street words',
+  business: 'business & product words',
+  devotion: 'prayer & spiritual words',
+  headline: 'breaking-news wording',
+  retro: 'retro / neon / cyber words',
+  roots: 'folk, harvest & tradition words',
 };
 
 export interface BgmSceneInput {
@@ -362,6 +573,14 @@ function extractFeatures(
     pace: clamp01((wordsPerSec - 2.1) / 2.1),
     exclaim: sat((exclamations / sentenceCount) * 100, 45),
     question: sat((questions / sentenceCount) * 100, 40),
+    occult: sat(rate(countStems(lower, tokens, LEXICON.occult ?? [])), 2.4),
+    heroic: sat(rate(countStems(lower, tokens, LEXICON.heroic ?? [])), 2.4),
+    hustle: sat(rate(countStems(lower, tokens, LEXICON.hustle ?? [])), 2.2),
+    business: sat(rate(countStems(lower, tokens, LEXICON.business ?? [])), 2.6),
+    devotion: sat(rate(countStems(lower, tokens, LEXICON.devotion ?? [])), 2.6),
+    headline: sat(rate(countStems(lower, tokens, LEXICON.headline ?? [])), 2.4),
+    retro: sat(rate(countStems(lower, tokens, LEXICON.retro ?? [])), 2.4),
+    roots: sat(rate(countStems(lower, tokens, LEXICON.roots ?? [])), 2.4),
   };
   return features;
 }

@@ -1,11 +1,19 @@
-import type {
-  SceneSetting,
-  Theme,
-  VisualStyle,
-  WeatherType,
+import {
+  KIT_SCENE_SETTINGS,
+  type SceneSetting,
+  type Theme,
+  type VisualStyle,
+  type WeatherType,
 } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
 import { createRoughGenerator, drawRoughDrawable } from './roughCanvas';
+import {
+  drawKitInkProps,
+  drawKitWorld,
+  getKitPalette,
+  isKitSceneSetting,
+  type KitInk,
+} from './environmentKit';
 
 export const WHITEBOARD_INK_REVEAL_SEC = 0.7;
 
@@ -57,6 +65,183 @@ const SETTING_KEYWORDS: Array<{ setting: SceneSetting; pattern: RegExp }> = [
     setting: 'hospital',
     pattern:
       /\b(hospital|clinic|ward|infirmary|emergency room|corridor|patient|patients|doctor|doctors|nurse|nurses|ecg|heart monitor|surgery)\b/i,
+  },
+  {
+    setting: 'laboratory',
+    pattern:
+      /\b(laboratory|test tube|test tubes|beaker|beakers|microscope|flask|flasks|scientist|scientists|experiment|experiments|petri)\b/i,
+  },
+  {
+    setting: 'library',
+    pattern:
+      /\b(library|bookshelf|bookshelves|bookshelves|archive|archives|reading room|stacks|librarian)\b/i,
+  },
+  {
+    setting: 'kitchen',
+    pattern:
+      /\b(kitchen|cooking|stove|oven|chef|chefs|pantry|recipe|recipes|cookware|simmer)\b/i,
+  },
+  {
+    setting: 'cafe',
+    pattern:
+      /\b(cafe|café|coffee shop|barista|espresso|latte|teahouse|chai stall)\b/i,
+  },
+  {
+    setting: 'garage',
+    pattern:
+      /\b(garage|workshop|mechanic|mechanics|car repair|toolbox|welding|auto shop)\b/i,
+  },
+  {
+    setting: 'factory',
+    pattern:
+      /\b(factory|assembly line|conveyor|smelter|foundry|industrial plant|production line|chimney|chimneys)\b/i,
+  },
+  {
+    setting: 'courtroom',
+    pattern:
+      /\b(courtroom|court|judge|jury|verdict|lawyer|lawyers|prosecutor|defendant|witness stand|trial)\b/i,
+  },
+  {
+    setting: 'temple',
+    pattern:
+      /\b(temple|mandir|mosque|gurudwara|shrine|ashram|altar|priest|priests|worship|aarti|bhajan)\b/i,
+  },
+  {
+    setting: 'palace',
+    pattern:
+      /\b(palace|throne|throne room|kingdom|maharaja|sultan|empress|durbar)\b/i,
+  },
+  {
+    setting: 'castle',
+    pattern:
+      /\b(castle|fortress|fort|citadel|rampart|battlement|keep|drawbridge|moat)\b/i,
+  },
+  {
+    setting: 'dungeon',
+    pattern:
+      /\b(dungeon|prison|jail|cell|cells|lockup|chained|chains|torture|warden)\b/i,
+  },
+  {
+    setting: 'graveyard',
+    pattern:
+      /\b(graveyard|cemetery|tombstone|tombstones|headstone|burial|crypt|mausoleum|grave|graves)\b/i,
+  },
+  {
+    setting: 'ruins',
+    pattern:
+      /\b(ruins|ruined|collapsed temple|crumbling|derelict|abandoned city|overgrown)\b/i,
+  },
+  {
+    setting: 'battlefield',
+    pattern:
+      /\b(battlefield|battle field|trench|war zone|soldier|soldiers|infantry|artillery|combat|frontline)\b/i,
+  },
+  {
+    setting: 'pyramid',
+    pattern:
+      /\b(pyramid|pyramids|pharaoh|egyptian tomb|sphinx|giza|obelisk)\b/i,
+  },
+  {
+    setting: 'volcano',
+    pattern:
+      /\b(volcano|volcanic|lava|magma|crater|eruption|erupting)\b/i,
+  },
+  {
+    setting: 'cave',
+    pattern:
+      /\b(cave|cavern|stalactite|stalactites|stalagmite|grotto|underground cavern)\b/i,
+  },
+  {
+    setting: 'waterfall',
+    pattern: /\b(waterfall|waterfalls|cascade|falls)\b/i,
+  },
+  {
+    setting: 'jungle',
+    pattern: /\b(jungle|rainforest|canopy|vines|lianas|wild jungle)\b/i,
+  },
+  {
+    setting: 'swamp',
+    pattern: /\b(swamp|marsh|bog|mangrove|bayou|wetland|quicksand)\b/i,
+  },
+  {
+    setting: 'farm',
+    pattern:
+      /\b(farm|farmland|barn|silo|windmill|crop|crops|harvest|tractor|paddy|field|fields)\b/i,
+  },
+  {
+    setting: 'village',
+    pattern: /\b(village|hamlet|gaon|small town|rural|rustic)\b/i,
+  },
+  {
+    setting: 'tundra',
+    pattern:
+      /\b(tundra|arctic|antarctic|permafrost|igloo|aurora|glacier field|polar)\b/i,
+  },
+  {
+    setting: 'canyon',
+    pattern: /\b(canyon|gorge|ravine|mesa|butte)\b/i,
+  },
+  {
+    setting: 'river',
+    pattern: /\b(river|riverbank|stream|creek|brook)\b/i,
+  },
+  {
+    setting: 'park',
+    pattern: /\b(park|playground|picnic|garden|bench|benches|fountain)\b/i,
+  },
+  {
+    setting: 'highway',
+    pattern: /\b(highway|motorway|freeway|expressway|open road|road trip)\b/i,
+  },
+  {
+    setting: 'airport',
+    pattern:
+      /\b(airport|runway|terminal gate|boarding pass|control tower|airplane|aircraft|hangar)\b/i,
+  },
+  {
+    setting: 'train_station',
+    pattern:
+      /\b(train station|railway station|platform|locomotive|railway|rail track|freight train)\b/i,
+  },
+  {
+    setting: 'subway',
+    pattern: /\b(subway|metro station|underground train|tube station)\b/i,
+  },
+  {
+    setting: 'bridge',
+    pattern: /\b(suspension bridge|bridge|viaduct|overpass)\b/i,
+  },
+  {
+    setting: 'harbor',
+    pattern:
+      /\b(harbor|harbour|port|dock|docks|pier|jetty|wharf|cargo ship|container ship)\b/i,
+  },
+  {
+    setting: 'construction',
+    pattern:
+      /\b(construction site|crane|scaffolding|building site|wrecking|bulldozer)\b/i,
+  },
+  {
+    setting: 'alley',
+    pattern: /\b(alley|alleyway|back lane|backstreet|narrow lane|gali)\b/i,
+  },
+  {
+    setting: 'cyber_city',
+    pattern:
+      /\b(cyberpunk|cyber city|hologram|holograms|flying car|flying cars|megacity|dystopian city)\b/i,
+  },
+  {
+    setting: 'spaceship',
+    pattern:
+      /\b(spaceship|spacecraft|starship|space station|cockpit|bridge of the ship|airlock)\b/i,
+  },
+  {
+    setting: 'moon_surface',
+    pattern: /\b(moon surface|lunar surface|lunar lander|moon landing|regolith)\b/i,
+  },
+  {
+    setting: 'vr_grid',
+    pattern: /\b(virtual reality|simulation grid|wireframe world|holodeck|matrix grid)\b/i,
   },
   {
     setting: 'ocean',
@@ -351,6 +536,11 @@ function getWorldPalette(
       litWindow: '#fef08a',
       outline: '#fbbf24',
     };
+  }
+
+  const kitPalette = getKitPalette(setting, theme);
+  if (kitPalette) {
+    return kitPalette;
   }
 
   if (theme === 'clean_light' && style !== 'comic') {
@@ -2472,6 +2662,73 @@ function drawRoughSketchWorld(
     );
     drawRoughDrawable(ctx, sun, inkProgress);
     drawRoughDrawable(ctx, dune, inkProgress);
+  } else if (isKitSceneSetting(setting)) {
+    const kitInk: KitInk = {
+      line: (x1, y1, x2, y2, options = {}) => {
+        drawRoughDrawable(
+          ctx,
+          gen.line(x1, y1, x2, y2, {
+            stroke: options.color ?? stroke,
+            strokeWidth: options.width ?? sw,
+            roughness: 1.4,
+          }),
+          inkProgress,
+        );
+      },
+      rect: (x, y, w, h, options = {}) => {
+        drawRoughDrawable(
+          ctx,
+          gen.rectangle(x, y, w, h, {
+            stroke: options.color ?? stroke,
+            strokeWidth: options.width ?? sw,
+            fill: options.fill,
+            fillStyle: 'hachure',
+            hachureGap: 16 * scale,
+            roughness: 1.7,
+          }),
+          inkProgress,
+        );
+      },
+      circle: (x, y, diameter, options = {}) => {
+        drawRoughDrawable(
+          ctx,
+          gen.circle(x, y, diameter, {
+            stroke: options.color ?? stroke,
+            strokeWidth: options.width ?? sw,
+            fill: options.fill,
+            fillStyle: 'hachure',
+            hachureGap: 14 * scale,
+            roughness: 1.5,
+          }),
+          inkProgress,
+        );
+      },
+      curve: (points, options = {}) => {
+        drawRoughDrawable(
+          ctx,
+          gen.curve(points, {
+            stroke: options.color ?? stroke,
+            strokeWidth: options.width ?? sw,
+            roughness: 1.3,
+          }),
+          inkProgress,
+        );
+      },
+      moon: (x, y, radius) => {
+        drawRoughDrawable(
+          ctx,
+          gen.circle(x, y, radius * 2, {
+            stroke: pal.accent,
+            strokeWidth: sw,
+            fill: pal.litWindow,
+            fillStyle: 'hachure',
+            hachureGap: 11 * scale,
+          }),
+          inkProgress,
+        );
+      },
+    };
+    drawKitInkProps(opts, setting, pal, kitInk);
   } else {
     const sunOrOrb = gen.circle(width * 0.76 + px * 0.2, height * 0.2, 96 * scale, {
       stroke: pal.accent,
@@ -2937,6 +3194,8 @@ function drawStickmanInkStage(
       ],
       { width: sw * 0.8 },
     );
+  } else if (isKitSceneSetting(setting)) {
+    drawKitInkProps(opts, setting, pal, { line, rect, circle, curve, moon });
   } else {
     circle(width * 0.76 + px * 0.2, height * 0.2, 96 * scale, {
       color: pal.accent,
@@ -2966,6 +3225,7 @@ const EXPANDED_SCENE_SETTINGS: ReadonlySet<SceneSetting> = new Set<SceneSetting>
   'classroom',
   'night_rooftop',
   'hospital',
+  ...KIT_SCENE_SETTINGS,
 ]);
 
 /** True for the added story locations that draw their own full backdrop. */
@@ -3027,6 +3287,9 @@ function drawSettingWorld(
       break;
     case 'abstract':
       drawNightSkyOrAbstractWorld(ctx, opts, pal, false);
+      break;
+    default:
+      drawKitWorld(ctx, opts, setting, pal);
       break;
   }
 }

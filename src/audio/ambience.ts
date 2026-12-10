@@ -18,6 +18,19 @@ export const AMBIENCE_KINDS = [
   'stadium',
   'traffic',
   'machine',
+  // Beds added for the environment-kit locations.
+  'river',
+  'waterfall',
+  'drip',
+  'lava',
+  'arctic_wind',
+  'sci_fi',
+  'void_drone',
+  'hall',
+  'temple',
+  'neon_city',
+  'battlefield',
+  'jungle',
 ] as const;
 
 export type AmbienceKind = (typeof AMBIENCE_KINDS)[number];
@@ -39,6 +52,51 @@ const SETTING_AMBIENCE: Record<SceneSetting, AmbienceKind> = {
   classroom: 'classroom',
   night_rooftop: 'traffic',
   hospital: 'hospital',
+  // Interiors
+  kitchen: 'office_hum',
+  library: 'room_tone',
+  laboratory: 'hospital',
+  factory: 'machine',
+  garage: 'machine',
+  cafe: 'crowd',
+  courtroom: 'hall',
+  temple: 'temple',
+  // Urban & transit
+  alley: 'city',
+  construction: 'machine',
+  highway: 'traffic',
+  airport: 'crowd',
+  train_station: 'crowd',
+  subway: 'machine',
+  bridge: 'traffic',
+  harbor: 'ocean',
+  cyber_city: 'neon_city',
+  // Nature
+  park: 'forest_birds',
+  jungle: 'jungle',
+  cave: 'drip',
+  waterfall: 'waterfall',
+  farm: 'wind',
+  village: 'forest_birds',
+  river: 'river',
+  tundra: 'arctic_wind',
+  volcano: 'lava',
+  canyon: 'wind',
+  swamp: 'night_crickets',
+  // History & fantasy
+  palace: 'hall',
+  battlefield: 'battlefield',
+  castle: 'hall',
+  ruins: 'wind',
+  pyramid: 'wind',
+  graveyard: 'night_crickets',
+  dungeon: 'drip',
+  // Sci-fi & abstract
+  spaceship: 'sci_fi',
+  space: 'void_drone',
+  moon_surface: 'void_drone',
+  vr_grid: 'sci_fi',
+  abyss: 'void_drone',
 };
 
 const WEATHER_AMBIENCE: Record<Exclude<WeatherType, 'none'>, AmbienceKind> = {

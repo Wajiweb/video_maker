@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_3_SCENE_SCRIPT } from '../prompts/masterPrompt';
-import { BGM_MOODS, type BgmMood } from '../types/script';
+import { BGM_MOODS, KIT_SCENE_SETTINGS, type BgmMood } from '../types/script';
 import {
   analyzeBgmForScript,
   buildBgmEnergyCurve,
@@ -211,6 +211,131 @@ describe('analyzeBgmForScript', () => {
     for (const reason of analysis.reasons) {
       expect(reason).toMatch(/ \d+%$/);
     }
+  });
+});
+
+describe('analyzeBgmForScript — the eight newer genres', () => {
+  it('detects occult narration as dread', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'The curse began with a whisper in the graveyard. Every ritual summons the same demon, and the ghost still haunts the witch\'s grave.',
+        3,
+        { setting: 'graveyard' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('dread');
+  });
+
+  it('detects war-and-legend narration as epic', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'The army of the empire marched into battle. A legend rose to defend the kingdom, and the warrior became a hero.',
+        3,
+        { setting: 'battlefield' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('epic');
+  });
+
+  it('detects a hip-hop script as trap', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'We stack money and flex the grind. The whole crew is rich, the gang runs the hood, and every beat is lit.',
+        3,
+        { setting: 'alley' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('trap');
+  });
+
+  it('detects a business explainer as corporate', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'Our startup grew revenue fast. The product strategy won new clients, and the brand now scales profit for every investor.',
+        3,
+        { setting: 'office' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('corporate');
+  });
+
+  it('detects a prayer script as devotional', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'Every morning we pray at the temple. The mantra brings a blessing, and the guru teaches devotion to the divine.',
+        3,
+        { setting: 'temple' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('devotional');
+  });
+
+  it('detects breaking-news wording as news', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'Breaking news: officials confirm the urgent alert. This live update is the latest statement from the press.',
+        3,
+        { setting: 'courtroom' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('news');
+  });
+
+  it('detects neon and retro wording as synthwave', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'Neon lights over the cyber city. The synth arpeggio and the laser grid made it feel like an 80s arcade.',
+        3,
+        { setting: 'cyber_city' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('synthwave');
+  });
+
+  it('detects village and harvest narration as folk', () => {
+    const analysis = analyzeBgmForScript(
+      timed(
+        'The village harvest is home. Grandmother sings a folk ballad while we play the acoustic guitar by the barn.',
+        3,
+        { setting: 'village' },
+      ),
+      { totalDurationSec: 24 },
+    );
+    expect(analysis.mood).toBe('folk');
+  });
+
+  it('gives every environment-kit setting a bias', () => {
+    // Deliberately vocabulary-free so no mood is clamped at 0 and every
+    // setting bias is visible in the resulting score table.
+    const narration = 'Blah blah blah blah blah.';
+    const baseline = analyzeBgmForScript([{ narration }]);
+    for (const setting of KIT_SCENE_SETTINGS) {
+      const biased = analyzeBgmForScript([{ narration, setting }]);
+      expect(biased.scores, setting).not.toEqual(baseline.scores);
+    }
+  });
+
+  it('still scores every mood for a kit-setting script', () => {
+    const narration = 'Blah blah blah blah blah.';
+    const baseline = analyzeBgmForScript([{ narration }]);
+    const analysis = analyzeBgmForScript([{ narration, setting: 'temple' }]);
+    expect(analysis.scores).toHaveLength(MELODIC_MOODS.length);
+    expect(analysis.scores[0]!.mood).toBe(analysis.mood);
+    const scoreOf = (
+      result: typeof analysis,
+      mood: Exclude<BgmMood, 'none'>,
+    ): number => result.scores.find((entry) => entry.mood === mood)?.score ?? 0;
+    expect(scoreOf(analysis, 'devotional')).toBeGreaterThan(
+      scoreOf(baseline, 'devotional'),
+    );
+    expect(scoreOf(analysis, 'suspense')).toBe(scoreOf(baseline, 'suspense'));
   });
 });
 
