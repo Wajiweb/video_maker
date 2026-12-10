@@ -1,6 +1,7 @@
 import { ArrowRight, BrainCircuit, Music } from 'lucide-react';
 import type { Theme, VisualStyle } from '../types/script';
 import { STYLE_CATALOG, STYLE_GROUPS, THEME_LABELS } from '../prompts/styleCatalog';
+import { HomeHero } from './HomeHero';
 import { Button, Card, Pill, SectionHeader } from './ui';
 
 const THEME_SWATCH: Record<Theme, string> = {
@@ -27,82 +28,81 @@ export function HomeStudioPicker({
   onOpenLyric,
 }: HomeStudioPickerProps) {
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        eyebrow="OpenGen Studio"
-        title="What do you want to build?"
-        description="Pick the look first. OpenGen writes the locked prompt for that style, animates every frame in the browser, and exports MP4 with WebCodecs. You can change the look later in Step 5."
+    <div className="space-y-8">
+      <HomeHero
+        draftSummary={draftSummary}
+        onStartFlagship={() => onPickStyle('stick_figure')}
+        onResumeDraft={onResumeDraft}
       />
 
-      {draftSummary ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 border-brand/50 bg-brand-soft">
-          <div className="min-w-0">
-            <p className="eyebrow text-brand">
-              Unfinished project
-            </p>
-            <p className="mt-1 truncate text-sm text-fg-2">{draftSummary}</p>
-          </div>
-          <Button variant="primary" size="sm" onClick={onResumeDraft}>
-            Resume where you left off
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
-        </Card>
-      ) : null}
+      <section id="opengen-looks" className="scroll-mt-20 space-y-6">
+        <SectionHeader
+          eyebrow="Step 1"
+          title="Pick an art direction"
+          description="Every look carries its own locked prompt, palette and motion physics. Choosing one opens Step 1 with it already set — you can switch later in Step 5."
+        />
 
-      {STYLE_GROUPS.map((group) => (
-        <section key={group.id} className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-            <h3 className="eyebrow text-fg-3">
-              {group.title}
-            </h3>
-            <p className="text-xs text-fg-3">{group.note}</p>
-          </div>
+        {STYLE_GROUPS.map((group) => (
+          <div key={group.id} className="space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+              <h3 className="text-sm font-semibold tracking-[-0.01em] text-fg">
+                {group.title}
+              </h3>
+              <p className="text-xs text-fg-3">{group.note}</p>
+            </div>
 
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {group.styles.map((style, index) => {
-              const info = STYLE_CATALOG[style];
-              const isCurrent = style === activeStyle;
-              return (
-                <li key={style} className="flex">
-                  <button
-                    type="button"
-                    onClick={() => onPickStyle(style)}
-                    aria-current={isCurrent ? 'true' : undefined}
-                    aria-label={`Build in ${info.label}`}
-                    className={`group flex min-w-0 flex-1 flex-col gap-2 rounded-md border p-4 text-left transition-colors ${
-                      isCurrent
-                        ? 'border-brand bg-brand-soft'
-                        : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
-                    }`}
-                  >
-                    <span
-                      aria-hidden
-                      className={`h-[3px] w-10 rounded-full ${THEME_SWATCH[info.theme]}`}
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] tracking-[0.14em] text-fg-4 group-hover:text-brand">
-                        {String(index + 1).padStart(2, '0')}
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {group.styles.map((style, index) => {
+                const info = STYLE_CATALOG[style];
+                const isCurrent = style === activeStyle;
+                return (
+                  <li key={style} className="flex">
+                    <button
+                      type="button"
+                      onClick={() => onPickStyle(style)}
+                      aria-current={isCurrent ? 'true' : undefined}
+                      aria-label={`Build in ${info.label}`}
+                      className={`group flex min-w-0 flex-1 flex-col gap-2 rounded-md border p-4 text-left transition-colors ${
+                        isCurrent
+                          ? 'border-brand bg-brand-soft'
+                          : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`h-[3px] w-10 rounded-full ${THEME_SWATCH[info.theme]}`}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] tracking-[0.14em] text-fg-4 group-hover:text-brand">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {info.flagship ? <Pill tone="accent">Flagship</Pill> : null}
+                          <Pill>{THEME_LABELS[info.theme]}</Pill>
+                        </span>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-semibold leading-snug tracking-[-0.01em] text-fg">
+                          {info.label}
+                        </span>
+                        <ArrowRight
+                          aria-hidden
+                          className="mt-0.5 h-4 w-4 shrink-0 text-fg-4 transition-colors group-hover:text-brand"
+                        />
+                      </div>
+                      <span className="text-sm leading-snug text-fg-2">{info.blurb}</span>
+                      <span className="mt-auto pt-1 text-xs leading-snug text-fg-3">
+                        {info.bestFor}
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        {info.flagship ? <Pill tone="accent">Flagship</Pill> : null}
-                        <Pill>{THEME_LABELS[info.theme]}</Pill>
-                      </span>
-                    </div>
-
-                    <span className="text-sm font-semibold leading-snug tracking-[-0.01em] text-fg">
-                      {info.label}
-                    </span>
-                    <span className="text-sm leading-snug text-fg-2">{info.blurb}</span>
-                    <span className="mt-auto pt-1 eyebrow text-fg-3">
-                      {info.bestFor}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </section>
 
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">

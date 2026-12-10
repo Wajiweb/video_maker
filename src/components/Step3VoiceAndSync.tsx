@@ -765,7 +765,7 @@ export function Step3VoiceAndSync({
                     key={sfx}
                     type="button"
                     onClick={() => void handlePreviewSfx(sfx)}
-                    className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-1 text-[11px] text-fg-2 hover:bg-surface-5"
+                    className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-1 text-[11px] text-fg-2 hover:bg-surface-5 max-sm:min-h-8"
                   >
                     <Play className="h-3 w-3 text-ok" />
                     {sfx}

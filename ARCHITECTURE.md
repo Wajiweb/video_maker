@@ -338,7 +338,8 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 
 | File | Responsibility |
 |------|----------------|
-| `HomeStudioPicker.tsx` (119) | The entry screen (§3.0): one card per `VisualStyle` from `styleCatalog.ts`, grouped into core styles and AI-image/legacy presets, each showing the label, what it suits, its implied theme, and a Flagship pill. Picking a card fills Step 1's style/theme and enters the wizard; when a draft already has work it shows a Resume card and confirms before clearing. Puzzle / Quiz and Lyrical Tower are buttons on the same screen. |
+| `HomeHero.tsx` (~175) | The landing band above the style grid: value headline, one-line pipeline description, flagship/resume CTAs, a `#opengen-looks` jump link, and a purely decorative studio monitor (9:16 frame, scene list, waveform, scrub bar) built from fixed literals so it renders identically on every load. Two columns only from `xl` — at `lg` the mock column is too narrow for the scene rows, so the hero stacks. |
+| `HomeStudioPicker.tsx` (~128) | The entry screen (§3.0): `HomeHero` on top, then one card per `VisualStyle` from `styleCatalog.ts`, grouped into core styles and AI-image/legacy presets, each showing the label, what it suits, its implied theme, and a Flagship pill. Picking a card fills Step 1's style/theme and enters the wizard; an unfinished draft is resumed from the hero strip. Puzzle / Quiz and Lyrical Tower are buttons on the same screen. |
 | `Step1PromptBrief.tsx` (445) | Step 1 — Understand the prompt. Plain-language explainer of what makes the script work, plus the inputs that shape it: topic, language (English / Hindi / Roman Urdu), aspect ratio, style, theme, BGM mood (`BGM_LABELS`), target length, workflow style. Style/theme labels come from `prompts/styleCatalog.ts`. Compiles nothing on its own; the CTA is "Continue". |
 | `Step2PromptCopy.tsx` (145) | Step 2 — Copy the prompt. Renders the compiled Master Prompt with `Copy prompt` / `View prompt`, deep links to ChatGPT / Gemini / Claude, and the sample-script loaders. Clipboard state is intentionally never a gate — it is not observable after a reload. |
 | `Step2ScriptWorkspace.tsx` (554) | Step 3 — Script. Paste/parse workspace: tolerant JSON parsing with a Zod error list, voice script extraction with word count and duration estimate, `Append Next Part` multi-part merge, parsed scene cards (narration, visual prompt, voice direction), back/forward navigation. |
@@ -370,9 +371,10 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 
 ## 3. The Three Studio Modes & Pipelines
 
-`App.tsx` first switches on `view: 'home' | 'studio'`. Home (`HomeStudioPicker.tsx`) is the pre-wizard
-entry: every visual style is a card that sets Step 1's style and theme and drops you into the wizard, and
-it also holds the Resume-draft card plus the Puzzle / Lyrical buttons. Inside the studio, `studioMode:
+`App.tsx` first switches on `view: 'home' | 'studio'`. Home (`HomeStudioPicker.tsx`, led by `HomeHero.tsx`)
+is the pre-wizard entry: a value band with the flagship / resume CTAs, then every visual style as a card that
+sets Step 1's style and theme and drops you into the wizard. Puzzle and Lyrical Tower are buttons on the same
+screen. Inside the studio, `studioMode:
 'story' | 'puzzle' | 'lyric'` decides the panel. Only story mode uses the six-step
 shell; puzzle and lyric are self-contained single-panel pipelines that bypass the wizard entirely.
 
@@ -741,7 +743,7 @@ If you add code that draws or schedules, keep these true:
 
 ### 5.2 Test suite
 
-29 Vitest files / **270 tests**, all DOM-free (no jsdom, no browser bridge):
+29 Vitest files / **271 tests**, all DOM-free (no jsdom, no browser bridge):
 
 | Suite | Covers |
 |---|---|
@@ -773,7 +775,7 @@ If you add code that draws or schedules, keep these true:
 | `src/audio/ambience.test.ts` (9) | setting/weather coverage, mode behaviour, segment merge and gapless coverage |
 | `src/audio/voiceEnvelope.test.ts` (6) | silence → zeros, full-scale sine → ~1, determinism, interpolation, order-independent smoothing |
 | `src/visuals/imageFetcher.test.ts` (5) | cache-key determinism, styled prompt, response parsing |
-| `src/theme/tokens.test.ts` (10) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, and the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`) |
+| `src/theme/tokens.test.ts` (11) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`), and the `aria-hidden` home-hero mock |
 
 ### 5.3 $0 Cloudflare Pages deployment
 
@@ -843,6 +845,8 @@ Before you finish any change:
    forcing a wide parent, and phone-only sizing goes through `max-sm:` utilities or the
    `@media (width < 640px)` floor in `src/index.css` (40px text/select controls, 24px slider strip).
    The rail is `lg:block`; below `lg` the same steps render as the scrollable bar in the chrome header.
+   `main` reserves the rail through `lg:pl-[256px]` and lets `mx-auto` + `max-w-[1380px]` centre the 1100px
+   content column on wide screens, so nothing is measured against `calc(100% - 232px)`.
    Icon-only controls must keep an `aria-label`.
 9. **Run** `npm run typecheck`, `npm test`, `npm run build`.
 10. **Update this document** if you changed a path, constant, storage key or invariant.

@@ -408,7 +408,7 @@ export function Step2ScriptWorkspace({
                           prev === scene.id ? null : scene.id,
                         )
                       }
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 transition-colors max-sm:min-h-8 ${
                         editingSceneId === scene.id
                           ? 'border-brand/60 bg-brand-soft text-brand'
                           : 'border-line bg-surface-2 text-fg-2 hover:bg-surface-5'

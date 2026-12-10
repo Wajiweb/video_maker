@@ -1015,7 +1015,7 @@ export function LyricStudioPanel() {
               <button
                 type="button"
                 onClick={handleParseLyrics}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-info px-3 py-1.5 text-xs font-semibold text-surface hover:bg-info"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-info px-3 py-1.5 text-xs max-sm:min-h-9 font-semibold text-surface hover:bg-info"
               >
                 Parse & Apply Lyrics
               </button>
@@ -1023,7 +1023,7 @@ export function LyricStudioPanel() {
                 type="button"
                 disabled={!packedBands || !lyricsText.trim()}
                 onClick={handleReAlignToVocals}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-info/40 bg-info/10 px-3 py-1.5 text-xs font-semibold text-info hover:bg-info/20 disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-info/40 bg-info/10 px-3 py-1.5 text-xs max-sm:min-h-9 font-semibold text-info hover:bg-info/20 disabled:opacity-45"
               >
                 <Mic className="h-3.5 w-3.5" />
                 Re-Align to Vocals
@@ -1031,7 +1031,7 @@ export function LyricStudioPanel() {
               <button
                 type="button"
                 onClick={() => void handleCopyPrompt()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs max-sm:min-h-9 font-medium text-fg-2 hover:bg-surface-5"
               >
                 Copy AI Lyric Formatter Prompt
               </button>
@@ -1039,7 +1039,7 @@ export function LyricStudioPanel() {
                 type="button"
                 disabled={lines.length === 0}
                 onClick={() => void handleCopyLrc()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-surface-5 disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs max-sm:min-h-9 font-medium text-fg-2 hover:bg-surface-5 disabled:opacity-45"
               >
                 <Copy className="h-3.5 w-3.5" />
                 Copy LRC
@@ -1067,7 +1067,7 @@ export function LyricStudioPanel() {
                 type="button"
                 disabled={!songUrl}
                 onClick={() => void handleTogglePlay()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-5 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-5 disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-5 px-3 py-1.5 text-xs max-sm:min-h-9 font-medium text-fg hover:bg-surface-5 disabled:opacity-45"
               >
                 {isPlaying ? (
                   <Pause className="h-3.5 w-3.5" />
@@ -1080,7 +1080,7 @@ export function LyricStudioPanel() {
                 type="button"
                 disabled={!songBuffer || lines.length === 0}
                 onClick={stampNextLine}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-info px-3 py-1.5 text-xs font-semibold text-surface hover:bg-info disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-info px-3 py-1.5 text-xs max-sm:min-h-9 font-semibold text-surface hover:bg-info disabled:opacity-45"
               >
                 <Clock className="h-3.5 w-3.5" />
                 Tap Line
@@ -1122,7 +1122,7 @@ export function LyricStudioPanel() {
                       clampSyncOffset(value - SYNC_OFFSET_NUDGE_SEC),
                     )
                   }
-                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] text-fg-2 hover:bg-surface-5 disabled:opacity-45"
+                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] max-sm:min-h-8 text-fg-2 hover:bg-surface-5 disabled:opacity-45"
                 >
                   -0.1s
                 </button>
@@ -1134,7 +1134,7 @@ export function LyricStudioPanel() {
                       clampSyncOffset(value + SYNC_OFFSET_NUDGE_SEC),
                     )
                   }
-                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] text-fg-2 hover:bg-surface-5 disabled:opacity-45"
+                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] max-sm:min-h-8 text-fg-2 hover:bg-surface-5 disabled:opacity-45"
                 >
                   +0.1s
                 </button>
@@ -1142,7 +1142,7 @@ export function LyricStudioPanel() {
                   type="button"
                   disabled={lines.length === 0 || syncOffsetSec === 0}
                   onClick={() => setSyncOffsetSec(0)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2 py-1 text-[11px] text-fg-2 hover:bg-surface-5 disabled:opacity-45"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2 py-1 text-[11px] text-fg-2 hover:bg-surface-5 disabled:opacity-45 max-sm:min-h-8"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset

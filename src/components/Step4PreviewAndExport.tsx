@@ -994,7 +994,7 @@ export function Step4PreviewAndExport({
               type="button"
               disabled={isExporting || actingMode === 'off'}
               onClick={onRerollCharacters}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-45 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-45 transition-colors max-sm:min-h-9"
             >
               <Dices className="h-3.5 w-3.5" />
               New Characters (Cast #{characterSeed})
@@ -1208,7 +1208,7 @@ export function Step4PreviewAndExport({
                 type="button"
                 disabled={isMixingAudio}
                 onClick={() => void handleRebuildMix(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-5 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-5 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-surface-5 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-5 disabled:opacity-50 max-sm:min-h-9"
               >
                 {isMixingAudio ? (
                   <>

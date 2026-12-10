@@ -686,8 +686,9 @@ export default function App() {
         </aside>
       ) : null}
 
-      {/* The rail is fixed at lg, so main must give up its 232px or the document scrolls sideways. */}
-      <main className="w-full max-w-[1100px] flex-1 px-4 py-5 sm:px-6 lg:ml-[232px] lg:w-[calc(100%-232px)]">
+      {/* The rail is fixed at lg, so its 232px lives in main's left padding and the
+          max-width (1100px column + that padding) lets mx-auto centre the content on wide screens. */}
+      <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 sm:px-6 lg:pl-[256px] lg:pr-6">
         {view === 'home' ? (
           <HomeStudioPicker
             activeStyle={promptState.config.style}

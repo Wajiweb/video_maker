@@ -188,4 +188,11 @@ describe('dark theme tokens', () => {
       expect(read(file), file).toContain('max-sm:min-h-');
     }
   });
+
+  // The hero's studio panel is scenery, not data, so assistive tech must skip it.
+  it('keeps the home hero mock decorative', () => {
+    const hero = read('src/components/HomeHero.tsx');
+    expect(hero).toContain('aria-hidden');
+    expect(hero).not.toMatch(/<canvas|document\.createElement/);
+  });
 });

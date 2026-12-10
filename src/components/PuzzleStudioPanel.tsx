@@ -897,7 +897,7 @@ export function PuzzleStudioPanel({
                     key={q}
                     type="button"
                     onClick={() => setExportQuality(q)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
                       exportQuality === q
                         ? 'bg-brand text-on-brand font-semibold'
                         : 'border border-line bg-surface text-fg-2 hover:bg-surface-5'

@@ -244,7 +244,7 @@ export function PreviewPlayer({
           <button
             type="button"
             onClick={() => onScrub(0)}
-            className="inline-flex items-center gap-1 rounded-sm border border-line bg-surface-3 px-3 py-2 text-xs text-fg-2 transition-colors hover:bg-surface-4 hover:text-fg"
+            className="inline-flex items-center gap-1 rounded-sm border border-line bg-surface-3 px-3 py-2 text-xs text-fg-2 transition-colors hover:bg-surface-4 hover:text-fg max-sm:min-h-9"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
