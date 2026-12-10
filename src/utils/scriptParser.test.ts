@@ -72,6 +72,28 @@ describe('parseMasterScript', () => {
       expect(res.errors[0]).toContain('JSON syntax error');
     }
   });
+
+  it('accepts an unsupported layout by remapping it instead of rejecting the script', () => {
+    const payload = JSON.stringify({
+      ...SAMPLE_3_SCENE_SCRIPT,
+      scenes: [
+        { ...SAMPLE_3_SCENE_SCRIPT.scenes[0], layout: 'split' },
+        { ...SAMPLE_3_SCENE_SCRIPT.scenes[1], layout: 'Duo' },
+        { ...SAMPLE_3_SCENE_SCRIPT.scenes[2], layout: 'timeline' },
+      ],
+    });
+
+    const res = parseMasterScript(payload);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.script.scenes[0].layout).toBe('duo');
+      expect(res.script.scenes[1].layout).toBe('duo');
+      expect(res.script.scenes[2].layout).toBeUndefined();
+      expect(res.warnings).toHaveLength(2);
+      expect(res.warnings[0]).toContain('scenes[0].layout');
+      expect(res.warnings[1]).toContain('scenes[2].layout');
+    }
+  });
 });
 
 describe('appendScriptPart', () => {

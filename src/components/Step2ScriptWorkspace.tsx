@@ -125,6 +125,12 @@ export function Step2ScriptWorkspace({
       'Master Script loaded',
       `${result.script.scenes.length} scene${result.script.scenes.length > 1 ? 's' : ''} validated.`,
     );
+    if (result.warnings.length > 0) {
+      toast.info(
+        'Some layouts were adjusted',
+        `${result.warnings.length} scene layout${result.warnings.length > 1 ? 's' : ''} used an unsupported name. ${result.warnings[0]}`,
+      );
+    }
   };
 
   const handleAppendPart = () => {
@@ -149,6 +155,12 @@ export function Step2ScriptWorkspace({
       `Appended ${result.addedCount} scene${result.addedCount > 1 ? 's' : ''}`,
       `Total scenes: ${result.script.scenes.length} (renumbered 1–${result.script.scenes.length}).`,
     );
+    if (result.warnings.length > 0) {
+      toast.info(
+        'Some layouts were adjusted',
+        `${result.warnings.length} scene layout${result.warnings.length > 1 ? 's' : ''} used an unsupported name. ${result.warnings[0]}`,
+      );
+    }
   };
 
   const handleCopyVoiceScript = async () => {

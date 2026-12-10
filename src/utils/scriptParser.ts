@@ -2,16 +2,18 @@ import { z } from 'zod';
 import {
   MasterScriptSchema,
   SceneSchema,
+  SCENE_LAYOUTS,
   type MasterScript,
   type Scene,
+  type SceneLayout,
 } from '../types/script';
 
 export type ParseScriptResult =
-  | { ok: true; script: MasterScript }
+  | { ok: true; script: MasterScript; warnings: string[] }
   | { ok: false; errors: string[] };
 
 export type AppendPartResult =
-  | { ok: true; script: MasterScript; addedCount: number }
+  | { ok: true; script: MasterScript; addedCount: number; warnings: string[] }
   | { ok: false; errors: string[] };
 
 export interface VoiceScriptExtraction {
@@ -125,6 +127,54 @@ export function formatZodErrors(error: z.ZodError): string[] {
   });
 }
 
+// Models invent layout names that are not in SCENE_LAYOUTS. `layout` only drives
+// the explainer blocks, so an unknown value must not reject the whole script.
+const LAYOUT_ALIASES: Record<string, SceneLayout> = {
+  split: 'duo',
+};
+
+function normalizeSceneLayouts(data: unknown): string[] {
+  const warnings: string[] = [];
+  const scenes = Array.isArray(data)
+    ? data
+    : typeof data === 'object' && data !== null && 'scenes' in data
+      ? (data as { scenes: unknown }).scenes
+      : null;
+
+  if (!Array.isArray(scenes)) {
+    return warnings;
+  }
+
+  scenes.forEach((scene, index) => {
+    if (typeof scene !== 'object' || scene === null) {
+      return;
+    }
+    const record = scene as Record<string, unknown>;
+    const raw = record.layout;
+    if (typeof raw !== 'string') {
+      return;
+    }
+
+    const value = raw.trim().toLowerCase();
+    if ((SCENE_LAYOUTS as readonly string[]).includes(value)) {
+      record.layout = value;
+      return;
+    }
+
+    const alias = LAYOUT_ALIASES[value];
+    if (alias) {
+      record.layout = alias;
+      warnings.push(`scenes[${index}].layout: "${raw}" is not supported — used "${alias}" instead.`);
+      return;
+    }
+
+    delete record.layout;
+    warnings.push(`scenes[${index}].layout: "${raw}" is not supported — the layout was dropped.`);
+  });
+
+  return warnings;
+}
+
 function parseCleanedJson(
   raw: string,
 ): { ok: true; data: unknown } | { ok: false; errors: string[] } {
@@ -157,6 +207,7 @@ export function parseMasterScript(raw: string): ParseScriptResult {
     return jsonResult;
   }
 
+  const warnings = normalizeSceneLayouts(jsonResult.data);
   const validated = MasterScriptSchema.safeParse(jsonResult.data);
   if (!validated.success) {
     return { ok: false, errors: formatZodErrors(validated.error) };
@@ -164,6 +215,7 @@ export function parseMasterScript(raw: string): ParseScriptResult {
 
   return {
     ok: true,
+    warnings,
     script: {
       ...validated.data,
       scenes: renumberScenes(validated.data.scenes),
@@ -196,6 +248,7 @@ export function appendScriptPart(
 
   let incomingScenes: Scene[] | null = null;
   let validationError: z.ZodError | null = null;
+  const warnings = normalizeSceneLayouts(jsonResult.data);
 
   if (Array.isArray(jsonResult.data)) {
     const res = ScenesArraySchema.safeParse(jsonResult.data);
@@ -235,6 +288,7 @@ export function appendScriptPart(
   return {
     ok: true,
     addedCount: incomingScenes.length,
+    warnings,
     script: {
       ...existing,
       scenes: mergedScenes,

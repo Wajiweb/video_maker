@@ -109,7 +109,7 @@ export const STYLE_DIRECTIVES: Record<VisualStyle, StyleDirective> = {
       'Use "camera": "shake" and "transition": "flash_cut" on shock twists and comedic reveals.',
     ],
     schemaExtras: `,
-      "layout": "duo" | "hero" | "split" | "scene",
+      "layout": "duo" | "hero" | "scene",
       "bubble2": "BOOM! | OH NO! | <=5-word reply"`,
   },
   paper_cutout: {
