@@ -5,6 +5,13 @@ import {
   saveByokSettings,
   type ByokSettings,
 } from '../store/settings';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from './shadcn/dialog';
+import { Button } from './ui';
 import { useToast } from './ToastProvider';
 
 interface SettingsModalProps {
@@ -105,32 +112,35 @@ export function SettingsModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-scrim/70 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="byok-settings-title"
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-y-auto rounded-sm border border-line bg-surface-2">
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[90vh] w-full max-w-xl flex-col gap-0 overflow-y-auto border-line bg-surface-2 p-0 shadow-raised sm:max-w-xl"
+      >
         <div className="flex items-center justify-between border-b border-line px-4 sm:px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-soft text-brand">
               <KeyRound className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="byok-settings-title" className="text-base font-semibold text-fg">
+              <DialogTitle className="text-base font-semibold text-fg">
                 BYOK API Keys & Credentials
-              </h2>
-              <p className="text-xs text-fg-3">
+              </DialogTitle>
+              <DialogDescription className="text-xs text-fg-3">
                 Stored exclusively in browser localStorage
-              </p>
+              </DialogDescription>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-5 hover:text-fg-2 transition-colors"
+            className="press rounded-lg p-1.5 text-fg-3 hover:bg-surface-5 hover:text-fg-2"
           >
             <X className="h-5 w-5" />
           </button>
@@ -193,33 +203,22 @@ export function SettingsModal({
           </div>
 
           <div className="flex items-center justify-between border-t border-line pt-4">
-            <button
-              type="button"
-              onClick={handleClear}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-err/30 bg-err/10 px-3 py-2 text-xs font-medium text-err hover:bg-err/20 transition-colors"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
+            <Button variant="tertiary" size="sm" onClick={handleClear}>
+              <Trash2 className="h-3.5 w-3.5 text-err" />
               Clear All Keys
-            </button>
+            </Button>
 
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
-              >
+              <Button variant="tertiary" size="sm" onClick={onClose}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hi transition-colors"
-              >
+              </Button>
+              <Button variant="primary" size="sm" type="submit">
                 Save Keys
-              </button>
+              </Button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

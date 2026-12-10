@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
 
 interface FieldProps {
   label: string;
@@ -10,8 +11,8 @@ interface FieldProps {
 
 export function Field({ label, hint, htmlFor, children, className = '' }: FieldProps) {
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
-      <label htmlFor={htmlFor} className="eyebrow">
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={htmlFor} className="eyebrow text-fg-3">
         {label}
       </label>
       {children}

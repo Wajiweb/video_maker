@@ -23,6 +23,12 @@ const chromeSources = uiSources.filter(
   (file) => !file.startsWith(join(repoRoot, 'src', 'render') + sep),
 );
 
+// src/components/shadcn is registry-managed: it speaks shadcn's own vocabulary
+// (bg-accent, text-white, outline-none + focus ring) and is never hand-edited.
+const authoredSources = chromeSources.filter(
+  (file) => !file.startsWith(join(repoRoot, 'src', 'components', 'shadcn') + sep),
+);
+
 const read = (relative: string) => readFileSync(resolve(repoRoot, relative), 'utf8');
 const css = read('src/index.css');
 
@@ -87,28 +93,51 @@ describe('dark theme tokens', () => {
     ]) {
       expect(TOKENS[name], `--color-${name}`).toMatch(/^#[0-9a-f]{6}$/);
     }
-    expect(css).not.toMatch(/--color-(paper|ink|rule|accent|zinc|amber)\b/);
-    expect(css.match(/@theme/g)).toHaveLength(1);
+    // The retired paper-and-ink palette must not come back as a hex token;
+    // shadcn's own --color-accent alias is fine because it points at surface-4.
+    for (const name of ['paper', 'ink', 'rule', 'accent', 'zinc', 'amber']) {
+      expect(TOKENS[name], `--color-${name}`).toBeUndefined();
+    }
+    expect(css).toMatch(/--color-accent:\s*var\(--color-surface-4\)/);
+    expect(css.match(/@theme\s*\{/g)).toHaveLength(1);
+    expect(css.match(/@theme inline\s*\{/g)).toHaveLength(1);
     expect(css).toContain('color-scheme: dark');
   });
 
-  it('keeps corners machined rather than pillowy', () => {
-    const radii = [...css.matchAll(/--radius-[a-z0-9]+:\s*(\d+)px/g)].map(([, px]) => Number(px));
+  // Depth is glass + shadow, so the translucent surfaces must stay translucent.
+  it('ships the glass surfaces as alpha colours', () => {
+    expect(css).toMatch(/--color-glass:\s*rgba\(/);
+    expect(css).toMatch(/--color-glass-strong:\s*rgba\(/);
+    expect(css).toContain('@utility panel');
+    expect(css).toContain('@utility panel-solid');
+  });
+
+  it('keeps a coherent radius ramp', () => {
+    const radii = [...css.matchAll(/--radius-([a-z0-9]+):\s*(\d+)px/g)].map(([, name, px]) => ({
+      name,
+      px: Number(px),
+    }));
     expect(radii.length).toBeGreaterThanOrEqual(8);
-    expect(Math.max(...radii)).toBeLessThanOrEqual(8);
-    expect(Math.max(...radii.slice(0, 6))).toBeLessThanOrEqual(6);
+    expect(Math.max(...radii.map((r) => r.px))).toBeLessThanOrEqual(24);
+    for (const name of ['xs', 'sm', 'md']) {
+      const token = radii.find((r) => r.name === name);
+      expect(token, `--radius-${name}`).toBeDefined();
+      expect(token!.px).toBeLessThanOrEqual(8);
+    }
   });
 
   it('retires every paper-and-ink utility class', () => {
     const legacy = /(?:bg|text|border|accent|placeholder|ring|divide)-(?:paper|ink|rule|accent)(?:-[a-z0-9]+)?(?:\/\d+)?/;
-    expect(report(legacy)).toBe('');
+    expect(report(legacy, authoredSources)).toBe('');
   });
 
   it('retires every Tailwind palette family and pure white or black fill', () => {
     const family =
       /(?:bg|text|border|ring|accent|divide|fill|stroke|outline|placeholder|from|via|to)-(?:emerald|sky|rose|cyan|violet|fuchsia|orange|yellow|lime|green|teal|indigo|blue|amber|zinc|slate|gray|neutral|stone)-[0-9]/;
-    expect(report(family)).toBe('');
-    expect(report(/(?:text|bg|border)-white|bg-black|backdrop-blur|bg-gradient-to/)).toBe('');
+    expect(report(family, authoredSources)).toBe('');
+    expect(report(/(?:text|bg|border)-white|bg-black/, authoredSources)).toBe('');
+    // Tailwind v3 gradient syntax is dead in v4; the ramp is bg-linear-to-*.
+    expect(report(/bg-gradient-to/, authoredSources)).toBe('');
   });
 
   it('is a single fixed theme with no light leftovers or switch machinery', () => {
@@ -120,9 +149,23 @@ describe('dark theme tokens', () => {
   });
 
   it('suppresses focus outlines nowhere', () => {
-    expect(uiSources.map((file) => readFileSync(file, 'utf8')).join('\n')).not.toContain(
-      'focus:outline-none',
-    );
+    expect(report(/outline-none|outline-hidden/, authoredSources)).toBe('');
+  });
+
+  // Motion is click feedback only, so it must exist and must collapse on request.
+  it('keeps press feedback and honours reduced motion', () => {
+    expect(css).toContain('@utility press');
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(css).toContain('@import "tw-animate-css"');
+    for (const file of [
+      'src/App.tsx',
+      'src/components/ui/Button.tsx',
+      'src/components/ui/Segmented.tsx',
+      'src/components/StepWizardNav.tsx',
+      'src/components/HomeStudioPicker.tsx',
+    ]) {
+      expect(read(file), file).toContain('press');
+    }
   });
 
   it('meets the contrast contract on the approved surfaces', () => {

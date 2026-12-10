@@ -91,9 +91,9 @@ export function StepWizardNav({
                   aria-disabled={state.locked}
                   aria-current={state.active ? 'step' : undefined}
                   title={tipFor(title, state, lockReason(id))}
-                  className={`flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs transition-colors max-sm:min-h-10 ${
+                  className={`press flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs max-sm:min-h-10 ${
                     state.active
-                      ? 'bg-surface-4 font-semibold text-fg'
+                      ? 'bg-brand-soft/70 font-semibold text-fg ring-1 ring-brand/30'
                       : state.locked
                         ? 'cursor-not-allowed text-fg-4'
                         : 'text-fg-2 hover:bg-surface-3 hover:text-fg'
@@ -132,9 +132,9 @@ export function StepWizardNav({
                 aria-disabled={state.locked}
                 aria-current={state.active ? 'step' : undefined}
                 title={tipFor(title, state, lockReason(id))}
-                className={`relative flex h-9 w-full items-center gap-2.5 rounded-sm pl-3.5 pr-3 text-left text-sm transition-colors ${
+                className={`press relative flex h-9 w-full items-center gap-2.5 rounded-md pl-3.5 pr-3 text-left text-sm ${
                   state.active
-                    ? 'bg-surface-3 font-medium text-fg'
+                    ? 'bg-brand-soft/70 font-medium text-fg ring-1 ring-brand/30'
                     : state.locked
                       ? 'cursor-not-allowed text-fg-4'
                       : 'text-fg-2 hover:bg-surface-3 hover:text-fg'
@@ -143,7 +143,7 @@ export function StepWizardNav({
                 {state.active ? (
                   <span
                     aria-hidden
-                    className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-brand"
+                    className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand"
                   />
                 ) : null}
                 <span

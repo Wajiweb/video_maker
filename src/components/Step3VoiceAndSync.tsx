@@ -475,7 +475,7 @@ export function Step3VoiceAndSync({
     <div className="space-y-4">
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left column: Voiceover ingestion & optional Gemini TTS */}
-      <section className="lg:col-span-5 rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+      <section className="lg:col-span-5 rounded-2xl panel p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-fg">
@@ -566,7 +566,7 @@ export function Step3VoiceAndSync({
             )}
           </div>
         ) : (
-          <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-4">
+          <div className="space-y-3 rounded-xl panel p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
@@ -651,7 +651,7 @@ export function Step3VoiceAndSync({
         )}
 
         {audioBuffer && audioUrl ? (
-          <div className="rounded-xl border border-line bg-surface-2 p-4 space-y-3">
+          <div className="rounded-xl panel p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-fg">
@@ -690,7 +690,7 @@ export function Step3VoiceAndSync({
         ) : null}
 
         {/* 3C. BGM mood & balance + Sound Pack cue preview */}
-        <div className="rounded-xl border border-line bg-surface-2 p-4 space-y-3">
+        <div className="rounded-xl panel p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-fg">
               3C. BGM &amp; Sound Pack Cues
@@ -778,7 +778,7 @@ export function Step3VoiceAndSync({
       </section>
 
       {/* Right column: 3-Mode Scene & Word Alignment */}
-      <section className="lg:col-span-7 rounded-2xl border border-line bg-surface-2 p-5 flex flex-col space-y-4">
+      <section className="lg:col-span-7 rounded-2xl panel p-5 flex flex-col space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-fg">
@@ -899,7 +899,7 @@ export function Step3VoiceAndSync({
                 </p>
               </div>
 
-              <div className="rounded-lg border border-line bg-surface-2 p-3">
+              <div className="rounded-lg panel p-3">
                 <p className="text-[10px] uppercase tracking-wider text-fg-3 font-semibold">
                   {nextTapSceneIdx !== null
                     ? `Press SPACE when Scene #${script.scenes[nextTapSceneIdx].id} starts`
@@ -968,7 +968,7 @@ export function Step3VoiceAndSync({
                 return (
                   <div
                     key={scene.id}
-                    className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 space-y-1.5"
+                    className="rounded-xl panel px-3.5 py-2.5 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">

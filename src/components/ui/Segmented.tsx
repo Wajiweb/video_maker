@@ -1,3 +1,6 @@
+import { cn } from 'cn';
+import { Tabs, TabsList, TabsTrigger } from '../shadcn/tabs';
+
 interface SegmentedOption<T extends string> {
   value: T;
   label: string;
@@ -19,30 +22,25 @@ export function Segmented<T extends string>({
   className = '',
 }: SegmentedProps<T>) {
   return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className={`inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface-3 p-1 ${className}`.trim()}
+    <Tabs
+      value={value}
+      onValueChange={(next) => onChange(next as T)}
+      className={cn('w-auto', className)}
     >
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
+      <TabsList
+        aria-label={ariaLabel}
+        className="h-auto w-full flex-wrap gap-1 rounded-lg border border-line bg-surface-3 p-1"
+      >
+        {options.map((option) => (
+          <TabsTrigger
             key={option.value}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onChange(option.value)}
-            className={`rounded-sm px-3 py-1.5 text-xs transition-colors max-sm:min-h-9 ${
-              selected
-                ? 'bg-fg font-semibold text-surface'
-                : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
-            }`}
+            value={option.value}
+            className="press h-auto rounded-md px-3 py-1.5 text-xs text-fg-2 hover:text-fg data-[state=active]:bg-fg data-[state=active]:font-semibold data-[state=active]:text-surface max-sm:min-h-9"
           >
             {option.label}
-          </button>
-        );
-      })}
-    </div>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }

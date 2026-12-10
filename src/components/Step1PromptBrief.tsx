@@ -89,7 +89,7 @@ export function Step1PromptBrief({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
-          <section className="border border-line bg-surface-2 p-5">
+          <section className="panel p-5">
             <h3 className="text-sm font-semibold text-fg">How this works</h3>
             <ol className="mt-3 space-y-2 text-sm text-fg-2">
               <li>
@@ -107,7 +107,7 @@ export function Step1PromptBrief({
             </ol>
           </section>
 
-          <section className="space-y-4 border border-line bg-surface-2 p-5">
+          <section className="space-y-4 panel p-5">
             <div>
               <label htmlFor="prompt-topic" className={LABEL_CLASS}>
                 Topic / video idea
@@ -389,7 +389,7 @@ export function Step1PromptBrief({
             </div>
           </section>
 
-          <section className="border border-line bg-surface-2 p-5">
+          <section className="panel p-5">
             <h3 className="text-sm font-semibold text-fg">
               Skip the prompt entirely
             </h3>

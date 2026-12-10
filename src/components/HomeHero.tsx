@@ -27,14 +27,19 @@ const STEPS = [
 ];
 
 const ANCHOR_CLASS =
-  'inline-flex items-center justify-center gap-2 rounded-sm border border-line-strong bg-surface-3 px-3.5 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-4 max-sm:min-h-11';
+  'press inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-3 px-3.5 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-4 max-sm:min-h-11';
 
 export function HomeHero({ draftSummary, onStartFlagship, onResumeDraft }: HomeHeroProps) {
   return (
-    <section className="rounded-md border border-line bg-surface-2">
+    <section className="relative overflow-hidden rounded-3xl border border-line bg-glass shadow-raised backdrop-blur-xl">
+      {/* Ambient brand glow behind the copy; purely decorative. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-brand/20 blur-3xl"
+      />
       {/* Two columns only from xl: at lg the mock column would shrink to ~260px and
           squeeze the scene rows, so the hero stacks and the panel runs full width. */}
-      <div className="grid grid-cols-1 gap-6 p-5 sm:p-6 lg:gap-8 lg:p-8 xl:grid-cols-12">
+      <div className="relative grid grid-cols-1 gap-6 p-5 sm:p-6 lg:gap-8 lg:p-8 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-7">
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone="accent">Browser-native video studio</Pill>
@@ -44,7 +49,10 @@ export function HomeHero({ draftSummary, onStartFlagship, onResumeDraft }: HomeH
 
           <h2 className="mt-5 text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-fg sm:text-4xl lg:text-[46px]">
             Faceless Shorts,
-            <br className="hidden sm:block" /> cut in the browser.
+            <br className="hidden sm:block" />{' '}
+            <span className="bg-linear-to-r from-fg via-fg to-brand bg-clip-text text-transparent">
+              cut in the browser.
+            </span>
           </h2>
 
           <p className="mt-4 max-w-[54ch] text-sm leading-relaxed text-fg-2 sm:text-base">
@@ -57,7 +65,7 @@ export function HomeHero({ draftSummary, onStartFlagship, onResumeDraft }: HomeH
             <button
               type="button"
               onClick={onResumeDraft}
-              className="mt-5 flex w-full max-w-md items-center gap-3 rounded-sm border border-brand/50 bg-brand-soft px-3 py-2.5 text-left transition-colors hover:bg-brand/20 max-sm:min-h-11"
+              className="press mt-5 flex w-full max-w-md items-center gap-3 rounded-xl border border-brand/50 bg-brand-soft/70 px-3 py-2.5 text-left transition-colors hover:bg-brand/20 max-sm:min-h-11"
             >
               <span className="min-w-0 flex-1">
                 <span className="eyebrow block text-brand">Unfinished project</span>
@@ -85,7 +93,7 @@ export function HomeHero({ draftSummary, onStartFlagship, onResumeDraft }: HomeH
         <div className="min-w-0 xl:col-span-5">
           <div
             aria-hidden
-            className="rounded-md border border-line bg-surface p-3 sm:p-4 xl:sticky xl:top-20"
+            className="panel-solid p-3 sm:p-4 xl:sticky xl:top-24"
           >
             <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
               <span className="flex items-center gap-1.5">
@@ -119,7 +127,7 @@ export function HomeHero({ draftSummary, onStartFlagship, onResumeDraft }: HomeH
                 {SCENES.map((scene) => (
                   <li
                     key={scene.type}
-                    className="flex items-center gap-2 rounded-sm border border-line bg-surface-2 px-2 py-1.5"
+                    className="flex items-center gap-2 rounded-md border border-line bg-surface-3/60 px-2 py-1.5"
                   >
                     <span className={`h-7 w-[3px] shrink-0 rounded-full ${scene.bar}`} />
                     <span className="min-w-0 flex-1">
@@ -159,7 +167,7 @@ export function HomeHero({ draftSummary, onStartFlagship, onResumeDraft }: HomeH
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line px-5 py-4 sm:grid-cols-3 sm:px-6 xl:grid-cols-6 lg:px-8">
+      <div className="relative grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line bg-surface-2/40 px-5 py-4 sm:grid-cols-3 sm:px-6 xl:grid-cols-6 lg:px-8">
         {STEPS.map((step) => (
           <div key={step.n} className="flex min-w-0 items-center gap-2">
             <span className="font-mono text-[11px] text-brand">{step.n}</span>

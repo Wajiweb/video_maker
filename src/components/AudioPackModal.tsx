@@ -25,6 +25,13 @@ import {
   type AudioSlotSource,
 } from '../audio/audioPack';
 import { useToast } from './ToastProvider';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from './shadcn/dialog';
+import { Button } from './ui';
 
 interface AudioPackModalProps {
   open: boolean;
@@ -281,29 +288,32 @@ export function AudioPackModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-scrim/70 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="audio-pack-modal-title"
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          stopActivePreview();
+          onClose();
+        }
+      }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-sm border border-line bg-surface-2">
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden border-line bg-surface-2 p-0 shadow-raised sm:max-w-2xl"
+      >
         <div className="flex items-center justify-between border-b border-line px-4 sm:px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ok/15 text-ok">
               <Volume2 className="h-4 w-4" />
             </div>
             <div>
-              <h2
-                id="audio-pack-modal-title"
-                className="text-sm font-semibold text-fg"
-              >
+              <DialogTitle className="text-sm font-semibold text-fg">
                 Sound Pack Manager (BGM &amp; SFX)
-              </h2>
-              <p className="text-[11px] text-fg-3">
+              </DialogTitle>
+              <DialogDescription className="text-[11px] text-fg-3">
                 Priority: Browser Upload (IndexedDB) →{' '}
                 <code className="text-fg-2">public/audio/*.mp3</code> → Built-in Synth
-              </p>
+              </DialogDescription>
             </div>
           </div>
 
@@ -314,7 +324,7 @@ export function AudioPackModal({
               onClose();
             }}
             aria-label="Close Sound Pack Manager"
-            className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-5 hover:text-fg-2"
+            className="press rounded-lg p-1.5 text-fg-3 hover:bg-surface-5 hover:text-fg-2"
           >
             <X className="h-4 w-4" />
           </button>
@@ -348,18 +358,18 @@ export function AudioPackModal({
           <span>
             Stored locally in this browser (IndexedDB). Works offline on Cloudflare Pages.
           </span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               stopActivePreview();
               onClose();
             }}
-            className="rounded-lg border border-line bg-surface-5 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-5"
           >
             Done
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

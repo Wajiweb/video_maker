@@ -22,6 +22,7 @@ import { Step3VoiceAndSync } from './components/Step3VoiceAndSync';
 import { Step4PreviewAndExport } from './components/Step4PreviewAndExport';
 import { StepWizardNav } from './components/StepWizardNav';
 import { Button } from './components/ui';
+import { Tabs, TabsList, TabsTrigger } from './components/shadcn/tabs';
 import { useToast } from './components/ToastProvider';
 import {
   SAMPLE_3_SCENE_JSON,
@@ -537,78 +538,67 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-fg">
-      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface-2 pt-[env(safe-area-inset-top)]">
-        <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+      <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-glass backdrop-blur-xl pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-2 px-3 sm:gap-3 sm:px-5">
           <h1 className="shrink-0">
             <button
               type="button"
               onClick={() => setView('home')}
               aria-label="OpenGen home"
               title="OpenGen — Browser AI Video Maker · BYOK + WebCodecs"
-              className="flex items-center gap-2 text-left hover:opacity-90"
+              className="press flex items-center gap-2.5 rounded-md px-1 py-1 text-left"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-fg text-surface">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-b from-brand-hi to-brand text-on-brand shadow-glow">
                 <Film className="h-4 w-4" />
               </span>
-              <span className="hidden text-[13px] font-semibold tracking-[-0.01em] text-fg sm:inline">
-                OpenGen
+              <span className="hidden sm:block">
+                <span className="block text-sm font-semibold leading-none tracking-[-0.01em] text-fg">
+                  OpenGen
+                </span>
+                <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.16em] text-fg-4">
+                  Studio
+                </span>
               </span>
             </button>
           </h1>
 
-          <div
-            role="tablist"
-            aria-label="Studio mode"
-            className="inline-flex min-w-0 items-center gap-1 rounded-md border border-line bg-surface-3 p-1"
+          <Tabs
+            value={activeTab ?? ''}
+            onValueChange={(next) => openStudioMode(next as StudioMode)}
+            className="min-w-0"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'story'}
-              aria-label="Story / Explainer Studio"
-              onClick={() => openStudioMode('story')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
-                activeTab === 'story'
-                  ? 'bg-fg font-semibold text-surface'
-                  : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
-              }`}
+            <TabsList
+              aria-label="Studio mode"
+              className="h-auto gap-1 rounded-lg border border-line bg-surface-3 p-1"
             >
-              <Clapperboard className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Story / Explainer Studio</span>
-              <span className="hidden sm:inline lg:hidden">Story Studio</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'puzzle'}
-              aria-label="Viral Puzzle / Quiz Studio"
-              onClick={() => openStudioMode('puzzle')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
-                activeTab === 'puzzle'
-                  ? 'bg-fg font-semibold text-surface'
-                  : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
-              }`}
-            >
-              <BrainCircuit className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Viral Puzzle / Quiz Studio</span>
-              <span className="hidden sm:inline lg:hidden">Puzzle Studio</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'lyric'}
-              aria-label="Lyrical Tower Studio"
-              onClick={() => openStudioMode('lyric')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors max-sm:min-h-8 ${
-                activeTab === 'lyric'
-                  ? 'bg-fg font-semibold text-surface'
-                  : 'text-fg-2 hover:bg-surface-4 hover:text-fg'
-              }`}
-            >
-              <Music className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Lyrical Tower</span>
-            </button>
-          </div>
+              <TabsTrigger
+                value="story"
+                aria-label="Story / Explainer Studio"
+                className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+              >
+                <Clapperboard className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Story / Explainer Studio</span>
+                <span className="hidden sm:inline lg:hidden">Story Studio</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="puzzle"
+                aria-label="Viral Puzzle / Quiz Studio"
+                className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+              >
+                <BrainCircuit className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Viral Puzzle / Quiz Studio</span>
+                <span className="hidden sm:inline lg:hidden">Puzzle Studio</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="lyric"
+                aria-label="Lyrical Tower Studio"
+                className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+              >
+                <Music className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Lyrical Tower</span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {activeTab === 'story' && script ? (
@@ -662,7 +652,7 @@ export default function App() {
         </div>
 
         {railShown ? (
-          <div className="border-t border-line bg-surface-2 px-2 py-1 lg:hidden">
+          <div className="border-t border-line bg-glass px-2 py-1 lg:hidden">
             <StepWizardNav
               layout="bar"
               activeStep={activeStep}
@@ -677,7 +667,7 @@ export default function App() {
       </header>
 
       {railShown ? (
-        <aside className="fixed bottom-0 left-0 top-12 z-20 hidden w-[232px] overflow-y-auto border-r border-line bg-surface-2 px-2 py-2 lg:block">
+        <aside className="fixed bottom-0 left-0 top-14 z-20 hidden w-[232px] overflow-y-auto border-r border-line bg-surface-2/95 px-2 py-2 backdrop-blur-md lg:block">
           <StepWizardNav
             activeStep={activeStep}
             hasScript={Boolean(script)}

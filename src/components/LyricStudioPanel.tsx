@@ -936,7 +936,7 @@ export function LyricStudioPanel() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
+          <section className="space-y-3 rounded-2xl panel p-5">
             <div className="flex items-center gap-2">
               <Music className="h-4 w-4 text-info" />
               <h3 className="text-sm font-semibold text-fg">
@@ -993,7 +993,7 @@ export function LyricStudioPanel() {
             ) : null}
           </section>
 
-          <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
+          <section className="space-y-3 rounded-2xl panel p-5">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-semibold text-fg">
                 2. Lyrics & LRC
@@ -1054,7 +1054,7 @@ export function LyricStudioPanel() {
             </p>
           </section>
 
-          <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
+          <section className="space-y-3 rounded-2xl panel p-5">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-info" />
               <h3 className="text-sm font-semibold text-fg">
@@ -1090,7 +1090,7 @@ export function LyricStudioPanel() {
               </span>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-line bg-surface-2 p-3">
+            <div className="space-y-2 rounded-xl panel p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-fg-2">
                   <MoveHorizontal className="h-3.5 w-3.5 text-info" />
@@ -1169,7 +1169,7 @@ export function LyricStudioPanel() {
                 {lines.map((line, index) => (
                   <div
                     key={`${line.id}-${index}`}
-                    className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2 py-1.5"
+                    className="flex items-center gap-2 rounded-lg panel px-2 py-1.5"
                   >
                     <span className="w-6 shrink-0 text-right text-[10px] text-fg-3">
                       {index + 1}
@@ -1200,7 +1200,7 @@ export function LyricStudioPanel() {
             ) : null}
           </section>
 
-          <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
+          <section className="space-y-3 rounded-2xl panel p-5">
             <div className="flex items-center gap-2">
               <AudioLines className="h-4 w-4 text-info" />
               <h3 className="text-sm font-semibold text-fg">
@@ -1290,7 +1290,7 @@ export function LyricStudioPanel() {
         </div>
 
         <div className="space-y-6 lg:col-span-5">
-          <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5 lg:sticky lg:top-24">
+          <section className="space-y-3 rounded-2xl panel p-5 lg:sticky lg:top-24">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-fg">
@@ -1371,7 +1371,7 @@ export function LyricStudioPanel() {
             </button>
 
             {isExporting && exportProgress ? (
-              <div className="space-y-2 rounded-xl border border-line bg-surface-2 p-3">
+              <div className="space-y-2 rounded-xl panel p-3">
                 <div className="flex items-center justify-between text-[11px] text-fg-2">
                   <span>{EXPORT_STAGE_LABELS[exportProgress.stage]}</span>
                   <span>{exportProgress.percent}%</span>

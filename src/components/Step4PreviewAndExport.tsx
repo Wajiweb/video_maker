@@ -881,7 +881,7 @@ export function Step4PreviewAndExport({
       {mode === 'look_and_sound' ? (
       <div className="lg:col-span-7 space-y-6">
         {/* Scene Visuals Panel */}
-        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+        <section className="rounded-2xl panel p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-fg">
@@ -951,7 +951,7 @@ export function Step4PreviewAndExport({
           </div>
 
           {/* Procedural Acting & Character Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl panel px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <Users className="h-4 w-4 text-brand" />
               <label
@@ -1002,7 +1002,7 @@ export function Step4PreviewAndExport({
           </div>
 
           {/* Animated End Screen CTA */}
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl panel px-3.5 py-2.5">
             <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-2 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -1189,7 +1189,7 @@ export function Step4PreviewAndExport({
         </section>
 
         {/* Audio Mix Controls */}
-        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+        <section className="rounded-2xl panel p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sliders className="h-4 w-4 text-brand" />
@@ -1404,7 +1404,7 @@ export function Step4PreviewAndExport({
 
         {/* Caption Style & Layout */}
         {mode === 'look_and_sound' ? (
-        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+        <section className="rounded-2xl panel p-5 space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-fg">
               5C. Caption Style &amp; Layout
@@ -1424,7 +1424,7 @@ export function Step4PreviewAndExport({
 
         {/* Export MP4 (Web Worker + Mediabunny WebCodecs) */}
         {mode === 'download' ? (
-        <section className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+        <section className="rounded-2xl panel p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-fg">

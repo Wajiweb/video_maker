@@ -155,7 +155,7 @@ export function Step2ScriptWorkspace({
   return (
     <div className="space-y-4">
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <section className="lg:col-span-5 rounded-2xl border border-line bg-surface-2 p-5 flex flex-col space-y-4">
+      <section className="lg:col-span-5 rounded-2xl panel p-5 flex flex-col space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-fg">
@@ -276,7 +276,7 @@ export function Step2ScriptWorkspace({
         ) : null}
       </section>
 
-      <section className="lg:col-span-7 rounded-2xl border border-line bg-surface-2 p-5 flex flex-col">
+      <section className="lg:col-span-7 rounded-2xl panel p-5 flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 mb-4">
           <div className="flex items-center gap-1.5 rounded-xl bg-surface p-1 border border-line">
             <button
@@ -348,7 +348,7 @@ export function Step2ScriptWorkspace({
           </div>
         ) : activeTab === 'scenes' ? (
           <div className="space-y-3 overflow-y-auto max-h-[600px] pr-1">
-            <div className="rounded-xl border border-line bg-surface-2 px-4 py-3">
+            <div className="rounded-xl panel px-4 py-3">
               <h3 className="text-sm font-semibold text-fg">{script.title}</h3>
               {script.voiceDirection ? (
                 <p className="mt-1 text-xs text-fg-3">
@@ -361,7 +361,7 @@ export function Step2ScriptWorkspace({
             {script.scenes.map((scene) => (
               <article
                 key={scene.id}
-                className="rounded-xl border border-line bg-surface-2 p-4 space-y-2.5"
+                className="rounded-xl panel p-4 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export function Step2ScriptWorkspace({
                 </div>
 
                 {editingSceneId === scene.id ? (
-                  <div className="space-y-2 rounded-lg border border-line bg-surface-2 p-2.5">
+                  <div className="space-y-2 rounded-lg panel p-2.5">
                     <label className="block text-[11px] font-medium text-fg-3">
                       Narration
                       <textarea
@@ -485,7 +485,7 @@ export function Step2ScriptWorkspace({
           </div>
         ) : (
           <div className="flex-1 flex flex-col space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl panel px-4 py-3">
               <div className="flex flex-wrap items-center gap-4 text-xs text-fg-2">
                 <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                   <input

@@ -1,20 +1,29 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { cn } from 'cn';
+import { Button as ShadcnButton } from '../shadcn/button';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'border-brand bg-brand text-on-brand hover:bg-brand-hi',
+  primary:
+    'border-brand-hi/50 bg-linear-to-b from-brand-hi to-brand text-on-brand shadow-glow hover:brightness-110',
   secondary: 'border-line-strong bg-surface-3 text-fg hover:bg-surface-4',
-  tertiary: 'border-line bg-surface-2 text-fg-2 hover:bg-surface-4 hover:text-fg',
+  tertiary: 'border-line bg-surface-2 text-fg-2 hover:bg-surface-3 hover:text-fg',
   ghost: 'border-transparent bg-transparent text-fg-2 hover:bg-surface-3 hover:text-fg',
-  danger: 'border-err/45 bg-err text-on-brand hover:bg-err/85',
+  danger: 'border-err/50 bg-err text-on-brand hover:bg-err/90',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'px-2.5 py-1.5 text-xs max-sm:min-h-10',
-  md: 'px-3.5 py-2 text-sm max-sm:min-h-11',
-  lg: 'px-5 py-2.5 text-sm max-sm:min-h-11',
+  sm: 'max-sm:min-h-10',
+  md: 'max-sm:min-h-11',
+  lg: 'max-sm:min-h-11',
+};
+
+const SHADCN_SIZE: Record<ButtonSize, 'sm' | 'default' | 'lg'> = {
+  sm: 'sm',
+  md: 'default',
+  lg: 'lg',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -32,12 +41,14 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    <button
+    <ShadcnButton
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-sm border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      variant="ghost"
+      size={SHADCN_SIZE[size]}
+      className={cn('press border', VARIANT_CLASSES[variant], SIZE_CLASSES[size], className)}
       {...rest}
     >
       {children}
-    </button>
+    </ShadcnButton>
   );
 }

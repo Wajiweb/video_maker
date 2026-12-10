@@ -502,7 +502,7 @@ export function PuzzleStudioPanel({
   return (
     <div className="space-y-6">
       {/* Banner + Quick Actions */}
-      <section className="rounded-2xl border border-line bg-surface-2 p-5">
+      <section className="rounded-2xl panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 rounded-sm border border-ok/30 bg-ok/10 px-3 py-1 text-[11px] font-semibold text-ok">
@@ -537,7 +537,7 @@ export function PuzzleStudioPanel({
         </div>
 
         {showCustomJsonDrawer ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-line bg-surface-2 p-4">
+          <div className="mt-4 space-y-3 rounded-xl panel p-4">
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex-1 min-w-[220px] space-y-1">
                 <span className="text-[11px] font-medium text-fg-3">
@@ -595,7 +595,7 @@ export function PuzzleStudioPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left column: Controls + Round list */}
         <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+          <div className="rounded-2xl panel p-5 space-y-4">
             <h3 className="text-sm font-semibold text-fg">
               Format, Timer &amp; Reveal Controls
             </h3>
@@ -675,7 +675,7 @@ export function PuzzleStudioPanel({
             </div>
 
             {/* Thinking Timer */}
-            <div className="space-y-1.5 rounded-xl border border-line bg-surface-2 p-3.5">
+            <div className="space-y-1.5 rounded-xl panel p-3.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-fg-2">
                   <Timer className="h-3.5 w-3.5 text-brand" />
@@ -764,7 +764,7 @@ export function PuzzleStudioPanel({
             </label>
 
             {/* Optional Voiceover Attachment */}
-            <div className="rounded-xl border border-line bg-surface-2 p-3.5 space-y-2">
+            <div className="rounded-xl panel p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
                   <Mic className="h-3.5 w-3.5 text-info" />
@@ -808,7 +808,7 @@ export function PuzzleStudioPanel({
           </div>
 
           {/* Rounds inspector */}
-          <div className="rounded-2xl border border-line bg-surface-2 p-5 space-y-3">
+          <div className="rounded-2xl panel p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-fg">
                 Puzzle Rounds ({pack.rounds.length})
@@ -880,7 +880,7 @@ export function PuzzleStudioPanel({
 
         {/* Right column: Preview Canvas + Audio Mix + WebCodecs Export */}
         <div className="space-y-5 lg:col-span-7">
-          <div className="rounded-2xl border border-line bg-surface-2 p-5 space-y-4">
+          <div className="rounded-2xl panel p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-fg">
@@ -984,7 +984,7 @@ export function PuzzleStudioPanel({
             </div>
 
             {/* Audio Mix + WebCodecs Export Bar */}
-            <div className="rounded-xl border border-line bg-surface-2 p-4 space-y-3">
+            <div className="rounded-xl panel p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs">
                   <Volume2 className="h-4 w-4 text-ok" />

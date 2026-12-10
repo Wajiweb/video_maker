@@ -2,35 +2,39 @@
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/ibm-plex-mono/600.css";
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /*
- * One fixed dark theme, no light/dark toggle. Surfaces are separated by 1px
- * lines rather than shadows, so the steps between them stay tiny by design
- * (1.07:1 to 1.39:1). Hue carries meaning: brand orange for action, ok/warn/
- * err/info for status, cat-* only where hue encodes data. Mono is reserved for
- * numbers (timecode, fps, counts); sans does the rest.
+ * One fixed dark theme, no light/dark toggle. Depth now comes from three
+ * layers instead of 1px lines alone: translucent glass panels, a soft shadow
+ * ramp, and a restrained warm glow on brand-coloured actions. Hue still
+ * carries meaning: brand orange for action, ok/warn/err/info for status,
+ * cat-* only where hue encodes data. Mono is reserved for numbers
+ * (timecode, fps, counts); sans does the rest.
  */
 @theme {
-  --color-surface: #161513;
-  --color-surface-2: #1d1c19;
-  --color-surface-3: #242320;
-  --color-surface-4: #2c2b27;
-  --color-surface-5: #37352f;
+  --color-surface: #121110;
+  --color-surface-2: #1a1917;
+  --color-surface-3: #22211e;
+  --color-surface-4: #2b2925;
+  --color-surface-5: #36332e;
   --color-matte: #0a0a09;
   --color-scrim: #0b0b0a;
+  --color-glass: rgba(26, 25, 23, 0.72);
+  --color-glass-strong: rgba(34, 33, 30, 0.86);
 
-  --color-line: #33322d;
+  --color-line: #302e29;
   --color-line-strong: #6b6860;
-  --color-line-subtle: #242320;
+  --color-line-subtle: #24221e;
 
-  --color-fg: #ecebe6;
-  --color-fg-2: #b3b0a8;
-  --color-fg-3: #8e8a81;
-  --color-fg-4: #605d56;
+  --color-fg: #f1efea;
+  --color-fg-2: #b9b5ac;
+  --color-fg-3: #938f86;
+  --color-fg-4: #67635b;
 
   --color-brand: #e0824a;
-  --color-brand-hi: #ee9a63;
-  --color-brand-soft: #33231a;
+  --color-brand-hi: #f0a06a;
+  --color-brand-soft: #3a2619;
   --color-on-brand: #17120e;
 
   --color-ok: #6cb48c;
@@ -42,21 +46,53 @@
   --color-cat-hook: #e46f5f;
   --color-cat-story: #8ca8c4;
   --color-cat-stat: #d9b23f;
-  --color-cat-quote: #8e8a81;
+  --color-cat-quote: #938f86;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
 
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 5px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
-  --radius-3xl: 8px;
-  --radius-4xl: 8px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
+
+  --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
+    0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --shadow-raised: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
+    0 20px 44px -20px rgba(0, 0, 0, 0.85);
+  --shadow-glow: 0 1px 0 0 rgba(255, 255, 255, 0.28) inset,
+    0 10px 28px -10px rgba(224, 130, 74, 0.55);
+
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* shadcn/ui component vocabulary mapped onto the OpenGen palette. */
+@theme inline {
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-fg);
+  --color-card: var(--color-surface-2);
+  --color-card-foreground: var(--color-fg);
+  --color-popover: var(--color-surface-3);
+  --color-popover-foreground: var(--color-fg);
+  --color-primary: var(--color-brand);
+  --color-primary-foreground: var(--color-on-brand);
+  --color-secondary: var(--color-surface-3);
+  --color-secondary-foreground: var(--color-fg);
+  --color-muted: var(--color-surface-3);
+  --color-muted-foreground: var(--color-fg-3);
+  --color-accent: var(--color-surface-4);
+  --color-accent-foreground: var(--color-fg);
+  --color-destructive: var(--color-err);
+  --color-destructive-foreground: var(--color-on-brand);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line-strong);
+  --color-ring: var(--color-focus);
 }
 
 /* Typographic recipe only — color stays at the call site. */
@@ -68,16 +104,52 @@
   text-transform: uppercase;
 }
 
+/* Glass card: the default container for every page surface. */
 @utility panel {
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-glass);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.035) 0%,
+    rgba(255, 255, 255, 0) 38%
+  );
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(14px) saturate(120%);
+}
+
+/* Same surface, opaque — for dense tool panels where blur costs legibility. */
+@utility panel-solid {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
   background-color: var(--color-surface-2);
+  box-shadow: var(--shadow-card);
+}
+
+/* A glass card inside a glass card would pay for two backdrop roots and read
+   as one flat smear, so nested panels drop the blur and stay opaque. */
+.panel .panel {
+  background-color: var(--color-surface-2);
+  background-image: none;
+  backdrop-filter: none;
 }
 
 @utility field {
   border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background-color: var(--color-surface-3);
+}
+
+/* Tactile press feedback for anything clickable. */
+@utility press {
+  transition-property: transform, box-shadow, background-color, border-color, color,
+    opacity, filter;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-snappy);
+
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.97);
+  }
 }
 
 @layer base {
@@ -93,8 +165,16 @@
 
   body {
     background-color: var(--color-surface);
+    background-image: radial-gradient(
+        1100px 520px at 50% -12%,
+        color-mix(in oklab, var(--color-brand) 12%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(180deg, #181614 0%, var(--color-surface) 42%);
+    background-attachment: fixed;
     color: var(--color-fg);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
@@ -112,6 +192,18 @@
   ::selection {
     background-color: var(--color-brand);
     color: var(--color-on-brand);
+  }
+
+  /* Motion is feedback, never decoration: collapse it for anyone who asked. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   /* Phone touch targets: text and select controls get a 40px floor,

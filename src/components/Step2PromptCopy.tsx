@@ -58,7 +58,7 @@ export function Step2PromptCopy({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
-          <section className="space-y-4 border border-line bg-surface-2 p-5">
+          <section className="space-y-4 panel p-5">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -117,7 +117,7 @@ export function Step2PromptCopy({
             )}
           </section>
 
-          <section className="border border-line bg-surface-2 p-5">
+          <section className="panel p-5">
             <h3 className="text-sm font-semibold text-fg">What to expect</h3>
             <p className="mt-1 text-sm text-fg-2">
               Your AI replies with a JSON block. Copy the whole block — including the

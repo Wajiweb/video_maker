@@ -1,4 +1,5 @@
 import { ArrowRight, BrainCircuit, Music } from 'lucide-react';
+import { cn } from 'cn';
 import type { Theme, VisualStyle } from '../types/script';
 import { STYLE_CATALOG, STYLE_GROUPS, THEME_LABELS } from '../prompts/styleCatalog';
 import { HomeHero } from './HomeHero';
@@ -35,7 +36,7 @@ export function HomeStudioPicker({
         onResumeDraft={onResumeDraft}
       />
 
-      <section id="opengen-looks" className="scroll-mt-20 space-y-6">
+      <section id="opengen-looks" className="scroll-mt-24 space-y-6">
         <SectionHeader
           eyebrow="Step 1"
           title="Pick an art direction"
@@ -44,7 +45,7 @@ export function HomeStudioPicker({
 
         {STYLE_GROUPS.map((group) => (
           <div key={group.id} className="space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-sm font-semibold tracking-[-0.01em] text-fg">
                 {group.title}
               </h3>
@@ -62,11 +63,12 @@ export function HomeStudioPicker({
                       onClick={() => onPickStyle(style)}
                       aria-current={isCurrent ? 'true' : undefined}
                       aria-label={`Build in ${info.label}`}
-                      className={`group flex min-w-0 flex-1 flex-col gap-2 rounded-md border p-4 text-left transition-colors ${
+                      className={cn(
+                        'group press flex min-w-0 flex-1 flex-col gap-2 rounded-xl border p-4 text-left transition-all duration-150',
                         isCurrent
-                          ? 'border-brand bg-brand-soft'
-                          : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
-                      }`}
+                          ? 'border-brand/60 bg-brand-soft/60 shadow-glow'
+                          : 'border-line bg-glass shadow-card backdrop-blur-md hover:-translate-y-0.5 hover:border-line-strong hover:shadow-raised',
+                      )}
                     >
                       <span
                         aria-hidden

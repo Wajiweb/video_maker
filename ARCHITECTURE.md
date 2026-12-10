@@ -231,11 +231,14 @@ is DOM-free. Keep new drawing code on that side of the line.
     ├── types/                    # Zod schemas + inferred types
     ├── prompts/                  # prompt builders + built-in puzzle banks
     ├── utils/                    # tolerant parsers (script JSON, LRC)
+    ├── lib/                      # utils.ts — the `cn` alias components.json points at
     ├── audio/                    # decode, align, mix, synth, TTS, spectrum, audio pack
     ├── render/                   # pure renderers, physics, worker, export orchestration
     ├── visuals/                  # Cloudflare Workers AI image fetch + IndexedDB cache
     ├── store/                    # localStorage BYOK settings
     └── components/               # React UI (steps, panels, modals, toasts)
+        ├── shadcn/               # registry-vendored Radix primitives (button, badge, dialog, tabs)
+        └── ui/                   # OpenGen wrappers over those primitives
 ```
 
 ### 2.2 `functions/api/` — the only server code
@@ -349,7 +352,8 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 | `StickyPreviewStage.tsx` (15) | Thin wrapper that keeps the 9:16 `PreviewPlayer` pinned beside the step-5 controls (`lg:sticky lg:top-24`); steps 1–4 render a placeholder frame so the layout never jumps. |
 | `CaptionStylePicker.tsx` (348) | Caption style grid, on/off segmented control, and the 7 colour-preset chips (each previewing `resolveCaptionColors` against the active theme). |
 | `bgmLabels.ts` (25) | `BGM_LABELS: Record<BgmMood, string>` and `BGM_USAGE_NOTES: Record<BgmMood, string>` — one display-name and "where this belongs" source for every BGM select in the app (story, prompt brief, voice, puzzle). |
-| `ui/` (Button, Card, Field, Input, Segmented, Pill, SectionHeader + `index.ts`) | The grading-suite primitives the wizard is built from: thin variant/size/`className` passthroughs, 1px `border-line` separation (no shadows), `Input` exports `inputClass`/`inputClassSm`/`inputClassMono` so the hand-written field strings share one recipe, and one signal-orange accent on warm charcoal. Keeps the single-primary-CTA rule honest in `StepActionBar`. |
+| `ui/` (Button, Card, Field, Input, Segmented, Pill, SectionHeader + `index.ts`) | The OpenGen primitives the wizard is built from. Each one wraps the vendored shadcn primitive of the same job (`Button` → `shadcn/button`, `Pill` → `shadcn/badge`, `Segmented` → `shadcn/tabs`) and re-skins it with the OpenGen tokens, so call sites keep the same variant/size/`className` API they always had. `Card` is the `panel` glass utility; `Input` still exports `inputClass`/`inputClassSm`/`inputClassMono` so the hand-written field strings share one recipe. Keeps the single-primary-CTA rule honest in `StepActionBar`. |
+| `shadcn/` (button, badge, dialog, tabs) | Registry-vendored Radix primitives from `components.json` (`radix-ui` unified package + `class-variance-authority` + `cn`), with `dark:` variants stripped because OpenGen is one fixed dark theme. Never hand-edited — re-run `npx shadcn@latest add <name> --overwrite` and strip `dark:` instead. Only the four components with a live call site are kept. |
 | `StepWizardNav.tsx` (128) | Six-step stepper; `isLocked` reflects real prerequisites (including a re-upload reason once the decoded audio is gone) and renders a disabled button with `aria-disabled`, replacing the old "Finish Step 2 first" toasts. |
 | `StepActionBar.tsx` (149) | Back / Continue bar with `nextDisabledReason` support. |
 | `PuzzleStudioPanel.tsx` (1086) | Viral Puzzle / Quiz studio (§3.2). |
@@ -364,7 +368,7 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 |------|----------------|
 | `vite.config.ts` | Mounts `react()`, `tailwindcss()` (Tailwind v4 has no PostCSS config), sets `worker.format = 'es'`, and installs `localByokProxyPlugin` which converts Node `IncomingMessage` → Web `Request`, calls `handleProxyRequest`, and streams the `Response` back. Importing the *real* handler is what keeps dev and production behaviour identical. |
 | `tsconfig.json` / `.node.json` / `.functions.json` | Three separate programs so DOM types cannot leak into `functions/` and Node types cannot leak into `src/`. `npm run typecheck` runs all three. |
-| `src/index.css` + `src/theme/tokens.test.ts` | **Design tokens.** One fixed dark theme lives in a single `@theme` block — warm-charcoal surfaces (`surface` → `surface-5`) separated by 1px `line`/`line-strong`, `matte` for the preview well, `fg` → `fg-4` text ramp, signal-orange `brand` (`#e0824a`) with `on-brand` for labels, `ok/warn/err/info` for state, and `cat-hook/story/stat/quote` for scene-type hue-as-data. Radius ramp caps at 8px, no gradients/glass/glow, `dark:` variants or Tailwind palette families; `@utility` recipes `eyebrow`, `panel` and `field` are deliberately colour-free so call-site colours win over them. `tokens.test.ts` walks `src/**` + `index.html` and enforces the token set, the contrast contract (computed inline), and the bans. Video colours are separate — `src/render/themePalettes.ts` keeps its own hexes and none of the UI hexes may appear there. |
+| `src/index.css` + `src/theme/tokens.test.ts` | **Design tokens.** One fixed dark theme lives in a single `@theme` block — warm-charcoal surfaces (`surface` → `surface-5`) separated by 1px `line`/`line-strong`, `matte` for the preview well, `fg` → `fg-4` text ramp, signal-orange `brand` (`#e0824a`) with `on-brand` for labels, `ok/warn/err/info` for state, and `cat-hook/story/stat/quote` for scene-type hue-as-data. Depth comes from three layers rather than lines alone: translucent `glass`/`glass-strong` surfaces, a `--shadow-card`/`--shadow-raised`/`--shadow-glow` ramp, and a restrained brand glow on primary actions. Radius ramp runs to 24px. A second `@theme inline` block maps shadcn's vocabulary (`background`, `primary`, `muted`, `accent`, `border`, `ring`, …) onto those same tokens, and `tw-animate-css` supplies the Dialog enter/exit keyframes. `@utility` recipes: `eyebrow` and `field` (colour-free, so call-site colours win), `panel` / `panel-solid` (the glass and opaque card surfaces), and `press` (150ms tactile scale on `:active`, collapsed under `prefers-reduced-motion`). A glass card nested inside another glass card drops its own `backdrop-filter` and goes opaque — two backdrop roots read as one flat smear and cost twice. `tokens.test.ts` walks `src/**` + `index.html` and enforces the token set, the glass/shadow/press foundation, the contrast contract (computed inline), and the bans (paper/ink classes, Tailwind palette families, pure white/black fills, v3 `bg-gradient-to`, `dark:`, suppressed focus outlines). `src/components/shadcn/**` is exempt from the class bans because it is registry-managed and speaks shadcn's own vocabulary. Video colours are separate — `src/render/themePalettes.ts` keeps its own hexes and none of the UI hexes may appear there. |
 | `wrangler.jsonc` | `name`, `compatibility_date: 2025-04-01`, `pages_build_output_dir: "./dist"`. No bindings, no KV, no D1 — proof of statelessness. |
 
 ---
@@ -743,7 +747,7 @@ If you add code that draws or schedules, keep these true:
 
 ### 5.2 Test suite
 
-29 Vitest files / **272 tests**, all DOM-free (no jsdom, no browser bridge):
+29 Vitest files / **274 tests**, all DOM-free (no jsdom, no browser bridge):
 
 | Suite | Covers |
 |---|---|
@@ -775,7 +779,7 @@ If you add code that draws or schedules, keep these true:
 | `src/audio/ambience.test.ts` (9) | setting/weather coverage, mode behaviour, segment merge and gapless coverage |
 | `src/audio/voiceEnvelope.test.ts` (6) | silence → zeros, full-scale sine → ~1, determinism, interpolation, order-independent smoothing |
 | `src/visuals/imageFetcher.test.ts` (5) | cache-key determinism, styled prompt, response parsing |
-| `src/theme/tokens.test.ts` (12) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`), and the `aria-hidden` home-hero mock, plus the rail gutter staying conditional on `railShown` |
+| `src/theme/tokens.test.ts` (14) | semantic token set (hex-only) with exactly one `@theme` + one `@theme inline` block, glass surfaces still alpha, the radius ramp (≥8 steps, ≤24px, small end ≤8px), no paper/ink classes, no Tailwind palette families / pure white-black fills / v3 `bg-gradient-to`, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the `press` + `prefers-reduced-motion` + `tw-animate-css` motion foundation, the computed contrast contract, UI hexes kept out of `src/render/**`, every `grid` carrying an explicit base `grid-cols-*`, the phone touch-target floors (`@media (width < 640px)` + `max-sm:min-h-*`), the `aria-hidden` home-hero mock, and the rail gutter staying conditional on `railShown`. Class bans skip `src/components/shadcn/**` |
 
 ### 5.3 $0 Cloudflare Pages deployment
 
@@ -836,9 +840,12 @@ Before you finish any change:
 6. **Did you touch the worker payload?** Update `ExportWorkerStartPayload` *and* the `Transferable[]`
    list, and make sure nothing you still need on the main thread was transferred.
 7. **Did you touch UI styling?** Use the semantic tokens only (`surface*`, `line*`, `fg*`, `brand`,
-   `ok/warn/err/info`, `cat-*`) — no Tailwind palette families, no `dark:` variants, no gradients,
-   glass or glow, and no `text-white`/`bg-black` fills. Labels on brand/err fills use `text-on-brand`,
-   `rounded-full` is reserved for real circles, and colours for the *video* stay in
+   `ok/warn/err/info`, `cat-*`) — no Tailwind palette families, no `dark:` variants, no
+   `text-white`/`bg-black` fills. Depth comes from the shared recipes, not from one-off classes:
+   `panel` for a page surface, `panel-solid` for a dense tool surface, `press` on anything clickable,
+   `bg-linear-to-*` (never the v3 `bg-gradient-to`) for the few gradient fills, and the
+   `--shadow-card/raised/glow` ramp through `shadow-card|raised|glow`. Labels on brand/err fills use
+   `text-on-brand`, `rounded-full` is reserved for real circles, and colours for the *video* stay in
    `src/render/themePalettes.ts`. `src/theme/tokens.test.ts` fails the build if you drift.
 8. **Did you add layout?** Mobile-first: every `grid` gets an explicit `grid-cols-1` base (an implicit
    track sizes to `min-width: auto` and pushes the document sideways), header rows wrap instead of
@@ -849,8 +856,13 @@ Before you finish any change:
    `lg:ml-[232px]` behind the fixed `aside`, and an inner `mx-auto max-w-[1100px]` column centres itself in
    whatever width is left. Home, puzzle and lyric skip the margin entirely, so no phantom gutter appears.
    Icon-only controls must keep an `aria-label`.
-9. **Run** `npm run typecheck`, `npm test`, `npm run build`.
-10. **Update this document** if you changed a path, constant, storage key or invariant.
+9. **Did you touch the chrome header?** It is a sticky `h-14` glass bar (`bg-glass backdrop-blur-xl`)
+   holding the logo, a Radix `Tabs` studio switcher, and the New Project / Sound Pack / API Keys
+   actions; the fixed rail hangs off it at `top-14`, so changing the header height means changing the
+   rail offset with it. On the home view the switcher carries `value=""`, which is why no tab reads as
+   active there.
+10. **Run** `npm run typecheck`, `npm test`, `npm run build`.
+11. **Update this document** if you changed a path, constant, storage key or invariant.
 
 ### Key constants quick reference
 
