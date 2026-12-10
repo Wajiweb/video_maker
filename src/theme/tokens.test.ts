@@ -167,6 +167,7 @@ describe('dark theme tokens', () => {
     expect(offenders.join('\n')).toBe('');
   });
 
+  // A grid with no base track sizes to min-width:auto, so dense step content pushes the document sideways.
   it('keeps every grid track shrinkable on narrow viewports', () => {
     const offenders: string[] = [];
     for (const file of uiSources.filter((name) => name.endsWith('.tsx'))) {

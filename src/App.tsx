@@ -686,6 +686,7 @@ export default function App() {
         </aside>
       ) : null}
 
+      {/* The rail is fixed at lg, so main must give up its 232px or the document scrolls sideways. */}
       <main className="w-full max-w-[1100px] flex-1 px-4 py-5 sm:px-6 lg:ml-[232px] lg:w-[calc(100%-232px)]">
         {view === 'home' ? (
           <HomeStudioPicker
