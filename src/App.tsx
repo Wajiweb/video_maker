@@ -668,9 +668,6 @@ export default function App() {
               <a href="#how-it-works" className="text-sm text-fg-2 hover:text-brand">
                 How it works
               </a>
-              <a href="#video-ideas" className="text-sm text-fg-2 hover:text-brand">
-                Video ideas
-              </a>
               <a href="#styles" className="text-sm text-fg-2 hover:text-brand">
                 Styles
               </a>

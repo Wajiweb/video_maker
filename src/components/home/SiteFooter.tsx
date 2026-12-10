@@ -39,11 +39,6 @@ export function SiteFooter({
                 </a>
               </li>
               <li>
-                <a href="#video-ideas" className="hover:text-brand">
-                  Video ideas
-                </a>
-              </li>
-              <li>
                 <a href="#styles" className="hover:text-brand">
                   Styles
                 </a>

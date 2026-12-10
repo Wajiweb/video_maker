@@ -1,10 +1,9 @@
-import { HomeCtaBanner } from './HomeCtaBanner';
 import { HomeComposer, type HomeComposerValue } from './HomeComposer';
+import { HomeCtaBanner } from './HomeCtaBanner';
 import { HomeFaq } from './HomeFaq';
 import { HomeFreePlan } from './HomeFreePlan';
 import { HomeHero } from './HomeHero';
 import { HomeHowItWorks } from './HomeHowItWorks';
-import { HomeIdeas, type VideoIdea } from './HomeIdeas';
 import { HomeStyles } from './HomeStyles';
 import { SiteFooter } from './SiteFooter';
 import type { VisualStyle } from '../../types/script';
@@ -38,13 +37,6 @@ export function HomeLanding({
   configuredKeys,
   onLoadDemo,
 }: HomeLandingProps) {
-  const handleUseIdea = (idea: VideoIdea) => {
-    onComposerChange({ topic: idea.title, style: idea.style });
-    document
-      .getElementById('create')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   return (
     <div className="flex flex-col">
       <HomeHero
@@ -56,8 +48,6 @@ export function HomeLanding({
       <HomeComposer value={composer} onChange={onComposerChange} onStart={onStart} />
 
       <HomeHowItWorks />
-
-      <HomeIdeas onUseIdea={handleUseIdea} />
 
       <HomeStyles
         activeStyle={activeStyle}

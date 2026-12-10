@@ -173,7 +173,7 @@ describe('light theme tokens', () => {
       'src/components/ui/Segmented.tsx',
       'src/components/StepWizardNav.tsx',
       'src/components/home/HomeHero.tsx',
-      'src/components/home/HomeIdeas.tsx',
+      'src/components/home/HomeStyles.tsx',
     ]) {
       expect(read(file), file).toContain('press');
     }

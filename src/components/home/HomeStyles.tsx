@@ -1,48 +1,7 @@
-import {
-  ArrowRight,
-  BrainCircuit,
-  Gamepad2,
-  GraduationCap,
-  Image as ImageIcon,
-  Landmark,
-  Layers,
-  MessageSquare,
-  Music,
-  PenLine,
-  PersonStanding,
-  Shapes,
-  Skull,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
-import type { ComponentType } from 'react';
+import { ArrowRight, BrainCircuit, Music } from 'lucide-react';
 import type { VisualStyle } from '../../types/script';
 import { STYLE_CATALOG, THEME_LABELS } from '../../prompts/styleCatalog';
 import { Button, Pill } from '../ui';
-
-const STYLE_ICONS: Record<VisualStyle, ComponentType<{ className?: string }>> = {
-  flat_vector: Shapes,
-  comic: MessageSquare,
-  paper_cutout: Layers,
-  horror: Skull,
-  chalkboard: GraduationCap,
-  glow_sketch: Sparkles,
-  pixel_art: Gamepad2,
-  mythology: Landmark,
-  story_ai: ImageIcon,
-  whiteboard_sketch: PenLine,
-  stick_figure: PersonStanding,
-  neon_cyber: Zap,
-};
-
-const TILE_GRADIENTS = [
-  'from-brand-soft to-surface-4',
-  'from-cta-soft to-brand-soft',
-  'from-cat-story/15 to-brand-soft',
-  'from-cat-stat/20 to-cta-soft',
-  'from-cat-hook/15 to-brand-soft',
-  'from-cat-quote/20 to-surface-4',
-];
 
 const STYLE_ORDER: VisualStyle[] = [
   'stick_figure',
@@ -58,6 +17,21 @@ const STYLE_ORDER: VisualStyle[] = [
   'whiteboard_sketch',
   'neon_cyber',
 ];
+
+const STYLE_IMAGES: Record<VisualStyle, string> = {
+  stick_figure: '/images/style-stick-figure.webp',
+  flat_vector: '/images/style-flat-vector.webp',
+  comic: '/images/style-comic.webp',
+  paper_cutout: '/images/style-paper-cutout.webp',
+  horror: '/images/style-horror.webp',
+  chalkboard: '/images/style-chalkboard.webp',
+  glow_sketch: '/images/style-glow-sketch.webp',
+  pixel_art: '/images/style-pixel-art.webp',
+  mythology: '/images/style-mythology.webp',
+  story_ai: '/images/style-story-ai.webp',
+  whiteboard_sketch: '/images/style-whiteboard-sketch.webp',
+  neon_cyber: '/images/style-neon-cyber.webp',
+};
 
 interface HomeStylesProps {
   activeStyle: VisualStyle;
@@ -87,10 +61,9 @@ export function HomeStyles({
         </p>
       </div>
 
-      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {STYLE_ORDER.map((style, index) => {
+      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {STYLE_ORDER.map((style) => {
           const info = STYLE_CATALOG[style];
-          const Icon = STYLE_ICONS[style];
           const isCurrent = style === activeStyle;
           return (
             <li key={style} className="flex">
@@ -103,13 +76,14 @@ export function HomeStyles({
                   isCurrent ? 'border-brand ring-1 ring-brand/40' : 'border-line'
                 }`}
               >
-                <span
-                  className={`flex h-20 w-full items-center justify-center bg-linear-to-br ${
-                    TILE_GRADIENTS[index % TILE_GRADIENTS.length]
-                  }`}
-                >
-                  <Icon className="h-7 w-7 text-brand" />
-                </span>
+                <img
+                  src={STYLE_IMAGES[style]}
+                  alt=""
+                  loading="lazy"
+                  width={640}
+                  height={427}
+                  className="aspect-[3/2] w-full object-cover"
+                />
                 <span className="flex min-w-0 flex-1 flex-col gap-1 p-3">
                   <span className="text-xs font-semibold leading-snug text-fg">
                     {info.label}
