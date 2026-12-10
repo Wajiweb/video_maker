@@ -24,6 +24,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { decodeAudioFile, mixAudioBufferToMono } from '../audio/audioUtils';
+import { TIMELINE_COLORS } from './timelineColors';
 import {
   computeVocalProbabilityCurve,
   detectVocalActivity,
@@ -154,7 +155,7 @@ function Waveform({ buffer }: { buffer: AudioBuffer | null }) {
     const data = buffer.getChannelData(0);
     const step = Math.max(1, Math.floor(data.length / width));
     const stride = Math.max(1, Math.floor(step / 24));
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.fillStyle = TIMELINE_COLORS.lyricMarker;
     for (let x = 0; x < width; x += 1) {
       let peak = 0;
       const start = x * step;
@@ -226,11 +227,11 @@ function VocalTimeline({
     const clampX = (sec: number) => Math.max(0, Math.min(width, toX(sec)));
 
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#09090b';
+    ctx.fillStyle = TIMELINE_COLORS.background;
     ctx.fillRect(0, 0, width, height);
 
     // Music-only breaks stay grey while detected vocals get a blue wash.
-    ctx.fillStyle = 'rgba(63, 63, 70, 0.5)';
+    ctx.fillStyle = TIMELINE_COLORS.breakBand;
     let breakCursor = 0;
     for (const segment of vocalSegments) {
       const startX = clampX(segment.startSec);
@@ -248,8 +249,8 @@ function VocalTimeline({
       const endX = clampX(segment.endSec);
       if (endX <= startX) continue;
       const gradient = ctx.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
-      gradient.addColorStop(1, 'rgba(56, 189, 248, 0.06)');
+      gradient.addColorStop(0, TIMELINE_COLORS.vocalWashTop);
+      gradient.addColorStop(1, TIMELINE_COLORS.vocalWashBottom);
       ctx.fillStyle = gradient;
       ctx.fillRect(startX, 0, endX - startX, height);
     }
@@ -258,7 +259,7 @@ function VocalTimeline({
     const step = Math.max(1, Math.floor(data.length / width));
     const stride = Math.max(1, Math.floor(step / 24));
     const centerY = height * 0.6;
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.6)';
+    ctx.fillStyle = TIMELINE_COLORS.vocalBars;
     for (let x = 0; x < width; x += 1) {
       let peak = 0;
       const start = x * step;
@@ -272,7 +273,7 @@ function VocalTimeline({
 
     if (presence && presence.length > 0) {
       const stripHeight = height * 0.16;
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.8)';
+      ctx.fillStyle = TIMELINE_COLORS.beatMarker;
       for (let x = 0; x < width; x += 1) {
         const frame = Math.min(
           presence.length - 1,
@@ -283,7 +284,7 @@ function VocalTimeline({
       }
     }
 
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.4)';
+    ctx.strokeStyle = TIMELINE_COLORS.grid;
     ctx.lineWidth = 1;
     for (const line of lines) {
       const markerSec = line.startSec + syncOffsetSec;
@@ -296,7 +297,7 @@ function VocalTimeline({
     }
 
     const playheadX = Math.max(0.5, Math.min(width - 0.5, toX(currentTimeSec)));
-    ctx.strokeStyle = '#f8fafc';
+    ctx.strokeStyle = TIMELINE_COLORS.playhead;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(playheadX, 0);
@@ -914,7 +915,7 @@ export function LyricStudioPanel() {
       <section className="border border-line bg-surface-2 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-info/30 bg-info/10 px-3 py-1 text-[11px] font-semibold text-info">
               100% Zero-API Kinetic Lyric Studio
             </div>
             <h2 className="text-lg font-semibold text-fg">
@@ -927,7 +928,7 @@ export function LyricStudioPanel() {
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs text-fg-2">
-            <AudioLines className="h-4 w-4 text-sky-400" />
+            <AudioLines className="h-4 w-4 text-info" />
             30 FPS · 1080p · WebCodecs
           </div>
         </div>
@@ -937,7 +938,7 @@ export function LyricStudioPanel() {
         <div className="space-y-6 lg:col-span-7">
           <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
             <div className="flex items-center gap-2">
-              <Music className="h-4 w-4 text-sky-400" />
+              <Music className="h-4 w-4 text-info" />
               <h3 className="text-sm font-semibold text-fg">
                 1. Song Upload
               </h3>
@@ -952,14 +953,14 @@ export function LyricStudioPanel() {
               onDrop={handleDrop}
               className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
                 isDragging
-                  ? 'border-sky-400 bg-sky-500/10'
+                  ? 'border-info bg-info/10'
                   : 'border-line bg-surface-2 hover:border-line-strong'
               }`}
             >
               {isAnalyzing ? (
-                <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
+                <Loader2 className="h-6 w-6 animate-spin text-info" />
               ) : (
-                <Upload className="h-6 w-6 text-sky-400" />
+                <Upload className="h-6 w-6 text-info" />
               )}
               <span className="text-sm font-medium text-fg">
                 {isAnalyzing ? 'Decoding & analyzing spectrum…' : 'Drop your song here'}
@@ -980,7 +981,7 @@ export function LyricStudioPanel() {
                 <Waveform buffer={songBuffer} />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-3">
                   <span className="inline-flex items-center gap-1.5">
-                    <FileAudio className="h-3.5 w-3.5 text-sky-400" />
+                    <FileAudio className="h-3.5 w-3.5 text-info" />
                     {songFileName}
                   </span>
                   <span>
@@ -1007,14 +1008,14 @@ export function LyricStudioPanel() {
               placeholder={
                 '[00:12.50] First line\n[00:16.00] दूसरी पंक्ति\n[00:20.00] دل کی بات'
               }
-              className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-xs text-fg placeholder:text-fg-3 focus:border-sky-500"
+              className="w-full field px-3 py-2 font-mono text-xs text-fg placeholder:text-fg-3 focus:border-info"
             />
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleParseLyrics}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-surface hover:bg-sky-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-info px-3 py-1.5 text-xs font-semibold text-surface hover:bg-info"
               >
                 Parse & Apply Lyrics
               </button>
@@ -1022,7 +1023,7 @@ export function LyricStudioPanel() {
                 type="button"
                 disabled={!packedBands || !lyricsText.trim()}
                 onClick={handleReAlignToVocals}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-info/40 bg-info/10 px-3 py-1.5 text-xs font-semibold text-info hover:bg-info/20 disabled:opacity-45"
               >
                 <Mic className="h-3.5 w-3.5" />
                 Re-Align to Vocals
@@ -1055,7 +1056,7 @@ export function LyricStudioPanel() {
 
           <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-sky-400" />
+              <Clock className="h-4 w-4 text-info" />
               <h3 className="text-sm font-semibold text-fg">
                 3. Space-Bar Tap-to-Sync
               </h3>
@@ -1079,12 +1080,12 @@ export function LyricStudioPanel() {
                 type="button"
                 disabled={!songBuffer || lines.length === 0}
                 onClick={stampNextLine}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-surface hover:bg-sky-400 disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-info px-3 py-1.5 text-xs font-semibold text-surface hover:bg-info disabled:opacity-45"
               >
                 <Clock className="h-3.5 w-3.5" />
                 Tap Line
               </button>
-              <span className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-[11px] text-sky-300">
+              <span className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-[11px] text-info">
                 {formatTimecode(currentTimeSec)} / {formatTimecode(songDurationSec)}
               </span>
             </div>
@@ -1092,10 +1093,10 @@ export function LyricStudioPanel() {
             <div className="space-y-2 rounded-xl border border-line bg-surface-2 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-fg-2">
-                  <MoveHorizontal className="h-3.5 w-3.5 text-sky-400" />
+                  <MoveHorizontal className="h-3.5 w-3.5 text-info" />
                   Global Timing Offset
                 </span>
-                <span className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                <span className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-info">
                   {formatSignedSec(syncOffsetSec)}
                 </span>
               </div>
@@ -1110,7 +1111,7 @@ export function LyricStudioPanel() {
                 }
                 disabled={lines.length === 0}
                 aria-label="Global lyric timing offset in seconds"
-                className="w-full accent-sky-500 disabled:opacity-40"
+                className="w-full accent-info disabled:opacity-40"
               />
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -1185,7 +1186,7 @@ export function LyricStudioPanel() {
                         )
                       }
                       aria-label={`Start time for lyric line ${index + 1}`}
-                      className="w-20 shrink-0 rounded border border-line bg-surface-2 px-1.5 py-1 font-mono text-[11px] text-sky-200 focus:border-sky-500"
+                      className="w-20 shrink-0 field px-1.5 py-1 font-mono text-[11px] text-info focus:border-info"
                     />
                     <span
                       dir="auto"
@@ -1201,7 +1202,7 @@ export function LyricStudioPanel() {
 
           <section className="space-y-3 rounded-2xl border border-line bg-surface-2 p-5">
             <div className="flex items-center gap-2">
-              <AudioLines className="h-4 w-4 text-sky-400" />
+              <AudioLines className="h-4 w-4 text-info" />
               <h3 className="text-sm font-semibold text-fg">
                 4. Style & Frame
               </h3>
@@ -1219,7 +1220,7 @@ export function LyricStudioPanel() {
                   id="lyric-title"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-sky-500"
+                  className="w-full field px-3 py-2 text-xs text-fg focus:border-info"
                 />
               </div>
 
@@ -1235,7 +1236,7 @@ export function LyricStudioPanel() {
                   value={artist}
                   onChange={(event) => setArtist(event.target.value)}
                   placeholder="Artist name"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-3 focus:border-sky-500"
+                  className="w-full field px-3 py-2 text-xs text-fg placeholder:text-fg-3 focus:border-info"
                 />
               </div>
 
@@ -1252,7 +1253,7 @@ export function LyricStudioPanel() {
                   onChange={(event) =>
                     setAspectRatio(event.target.value as AspectRatio)
                   }
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-sky-500"
+                  className="w-full field px-3 py-2 text-xs text-fg focus:border-info"
                 >
                   {ASPECT_RATIOS.map((ratio) => (
                     <option key={ratio} value={ratio}>
@@ -1275,7 +1276,7 @@ export function LyricStudioPanel() {
                   onChange={(event) =>
                     setTheme(event.target.value as LyricTheme)
                   }
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-sky-500"
+                  className="w-full field px-3 py-2 text-xs text-fg focus:border-info"
                 >
                   {LYRIC_THEMES.map((value) => (
                     <option key={value} value={value}>
@@ -1300,7 +1301,7 @@ export function LyricStudioPanel() {
                   {THEME_LABELS[theme]}
                 </p>
               </div>
-              <span className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-[11px] text-sky-300">
+              <span className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-[11px] text-info">
                 {formatTimecode(currentTimeSec)}
               </span>
             </div>
@@ -1347,7 +1348,7 @@ export function LyricStudioPanel() {
                 onChange={handleScrub}
                 disabled={!songBuffer}
                 aria-label="Preview time"
-                className="w-full accent-sky-500 disabled:opacity-40"
+                className="w-full accent-info disabled:opacity-40"
               />
               <div className="flex justify-between text-[11px] text-fg-3">
                 <span>{formatTimecode(currentTimeSec)}</span>
@@ -1359,7 +1360,7 @@ export function LyricStudioPanel() {
               type="button"
               disabled={!project || !packedBands || isExporting}
               onClick={() => void handleExport()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-surface hover:bg-sky-400 disabled:opacity-45"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-info px-4 py-2.5 text-sm font-semibold text-surface hover:bg-info disabled:opacity-45"
             >
               {isExporting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1377,7 +1378,7 @@ export function LyricStudioPanel() {
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-surface-5">
                   <div
-                    className="h-2 rounded-full bg-sky-500 transition-[width]"
+                    className="h-2 rounded-full bg-info transition-[width]"
                     style={{ width: `${exportProgress.percent}%` }}
                   />
                 </div>
@@ -1396,7 +1397,7 @@ export function LyricStudioPanel() {
                 <button
                   type="button"
                   onClick={() => exportControllerRef.current?.cancel()}
-                  className="w-full rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20"
+                  className="w-full rounded-md border border-err/30 bg-err/10 px-2 py-1 text-[11px] font-medium text-err hover:bg-err/20"
                 >
                   Cancel Export
                 </button>
@@ -1404,7 +1405,7 @@ export function LyricStudioPanel() {
             ) : null}
 
             {exportDone?.status === 'complete' ? (
-              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
+              <p className="rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-[11px] text-ok">
                 Saved {exportDone.fileName} in{' '}
                 {((exportDone.elapsedMs ?? 0) / 1000).toFixed(1)}s
               </p>

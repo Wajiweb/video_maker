@@ -68,7 +68,7 @@ export function BgmModeControl({
             bgmMode: event.target.value as BgmMode,
           });
         }}
-        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
+        className="w-full field px-3 py-2 text-xs text-fg focus:border-brand"
       >
         {BGM_MODES.map((mode) => (
           <option key={mode} value={mode}>
@@ -92,7 +92,7 @@ export function BgmModeControl({
             bgmMood: event.target.value as BgmMood,
           });
         }}
-        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
+        className="w-full field px-3 py-2 text-xs text-fg focus:border-brand"
       >
         {BGM_MOODS.map((mood) => (
           <option key={mood} value={mood}>

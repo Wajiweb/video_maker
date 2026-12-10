@@ -69,7 +69,7 @@ export function StepActionBar({
           ) : null}
 
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-[11px] text-fg-3">
-            <Clock className="h-3 w-3 text-emerald-400" />
+            <Clock className="h-3 w-3 text-ok" />
             {formatSavedAt(autoSavedAt)}
           </span>
 
@@ -132,9 +132,9 @@ export function StatusPill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] font-medium ${
         state === 'ready'
-          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+          ? 'border-ok/40 bg-ok/10 text-ok'
           : 'border-brand/40 bg-brand-soft text-brand'
       }`}
     >

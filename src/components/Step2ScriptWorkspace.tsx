@@ -38,10 +38,10 @@ interface Step2ScriptWorkspaceProps {
 type WorkspaceTab = 'scenes' | 'voice';
 
 const SCENE_TYPE_BADGE: Record<SceneType, string> = {
-  hook: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  story: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-  stat: 'border-brand/40 bg-brand-soft text-brand',
-  quote: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
+  hook: 'border-cat-hook/40 bg-cat-hook/15 text-cat-hook',
+  story: 'border-cat-story/40 bg-cat-story/15 text-cat-story',
+  stat: 'border-cat-stat/40 bg-cat-stat/15 text-cat-stat',
+  quote: 'border-cat-quote/40 bg-cat-quote/15 text-cat-quote',
 };
 
 export function Step2ScriptWorkspace({
@@ -174,16 +174,16 @@ export function Step2ScriptWorkspace({
           onChange={(e) => onRawJsonChange(e.target.value)}
           placeholder='Paste Master Script JSON here (e.g. ```json { "title": "...", "scenes": [...] } ```)...'
           spellCheck={false}
-          className="w-full flex-1 rounded-xl border border-line bg-surface p-3.5 font-mono text-xs leading-relaxed text-fg-2 placeholder:text-fg-3 focus:border-brand"
+          className="w-full flex-1 field p-3.5 font-mono text-xs leading-relaxed text-fg-2 placeholder:text-fg-3 focus:border-brand"
         />
 
         {errors.length > 0 ? (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-rose-300">
+          <div className="rounded-xl border border-err/40 bg-err/10 p-3.5 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-err">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               Validation Errors ({errors.length})
             </div>
-            <ul className="list-disc pl-5 space-y-1 text-xs text-rose-200/90">
+            <ul className="list-disc pl-5 space-y-1 text-xs text-err/90">
               {errors.map((err, idx) => (
                 <li key={`${idx}-${err}`}>{err}</li>
               ))}
@@ -212,7 +212,7 @@ export function Step2ScriptWorkspace({
           <button
             type="button"
             onClick={onLoadActingSample}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ok/35 bg-ok/10 px-3 py-2 text-xs font-medium text-ok hover:bg-ok/20 transition-colors"
           >
             4-Scene Acting Sample
           </button>
@@ -247,10 +247,10 @@ export function Step2ScriptWorkspace({
               onChange={(e) => setAppendInput(e.target.value)}
               placeholder='Paste Part 2 JSON ({ "scenes": [...] }, full script JSON, or [...] scenes array)...'
               spellCheck={false}
-              className="w-full rounded-lg border border-line bg-surface-2 p-2.5 font-mono text-xs text-fg-2 placeholder:text-fg-3 focus:border-brand"
+              className="w-full field p-2.5 font-mono text-xs text-fg-2 placeholder:text-fg-3 focus:border-brand"
             />
             {appendErrors.length > 0 ? (
-              <ul className="list-disc pl-5 space-y-1 text-xs text-rose-300">
+              <ul className="list-disc pl-5 space-y-1 text-xs text-err">
                 {appendErrors.map((err, idx) => (
                   <li key={`${idx}-${err}`}>{err}</li>
                 ))}
@@ -327,7 +327,7 @@ export function Step2ScriptWorkspace({
                 bgm: {script.bgmMood}
               </span>
               {script.style === 'stick_figure' ? (
-                <span className="rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-medium text-orange-200">
+                <span className="rounded-md border border-warn/40 bg-warn/15 px-2 py-0.5 font-medium text-warn">
                   Stickman rig: 12fps ink boil + expressive acting
                 </span>
               ) : null}
@@ -379,7 +379,7 @@ export function Step2ScriptWorkspace({
                       </span>
                     ) : null}
                     {scene.setting ? (
-                      <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                      <span className="rounded-md border border-info/30 bg-info/10 px-2 py-0.5 text-[11px] font-medium text-info">
                         {scene.setting.replace(/_/g, ' ')}
                       </span>
                     ) : null}
@@ -432,7 +432,7 @@ export function Step2ScriptWorkspace({
                             narration: event.target.value,
                           })
                         }
-                        className="mt-1 w-full rounded-md border border-line bg-surface p-2 text-xs text-fg focus:border-brand"
+                        className="mt-1 w-full field p-2 text-xs text-fg focus:border-brand"
                       />
                     </label>
                     <label className="block text-[11px] font-medium text-fg-3">
@@ -446,7 +446,7 @@ export function Step2ScriptWorkspace({
                           })
                         }
                         placeholder="Optional on-screen text"
-                        className="mt-1 w-full rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg focus:border-brand"
+                        className="mt-1 w-full field px-2 py-1.5 text-xs text-fg focus:border-brand"
                       />
                     </label>
                   </div>

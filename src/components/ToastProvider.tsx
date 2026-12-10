@@ -32,13 +32,13 @@ const VARIANT_STYLES: Record<
   { container: string; iconColor: string; Icon: typeof CheckCircle2 }
 > = {
   success: {
-    container: 'border-emerald-500/40 bg-surface-2 text-fg',
-    iconColor: 'text-emerald-400',
+    container: 'border-ok/40 bg-surface-2 text-fg',
+    iconColor: 'text-ok',
     Icon: CheckCircle2,
   },
   error: {
-    container: 'border-rose-500/50 bg-surface-2 text-fg',
-    iconColor: 'text-rose-400',
+    container: 'border-err/50 bg-surface-2 text-fg',
+    iconColor: 'text-err',
     Icon: AlertCircle,
   },
   info: {

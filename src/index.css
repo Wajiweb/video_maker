@@ -122,7 +122,6 @@
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-sm);
   background-color: var(--color-surface-3);
-  color: var(--color-fg);
 }
 
 @layer base {

@@ -965,7 +965,7 @@ export function Step4PreviewAndExport({
                 disabled={isExporting}
                 value={actingMode}
                 onChange={(e) => onActingModeChange(e.target.value as ActingMode)}
-                className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg focus:border-brand"
+                className="field px-2.5 py-1.5 text-xs text-fg focus:border-brand"
               >
                 <option value="auto">Auto from words</option>
                 <option value="script_only">Script only</option>
@@ -983,7 +983,7 @@ export function Step4PreviewAndExport({
                 disabled={isExporting}
                 value={cameraMode}
                 onChange={(e) => onCameraModeChange(e.target.value as CameraMode)}
-                className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg focus:border-brand"
+                className="field px-2.5 py-1.5 text-xs text-fg focus:border-brand"
               >
                 <option value="director_cuts">Director Cuts</option>
                 <option value="slow_zoom">Slow Zoom</option>
@@ -1026,7 +1026,7 @@ export function Step4PreviewAndExport({
                 }
                 placeholder="Follow for Part 2!"
                 aria-label="End screen CTA text"
-                className="flex-1 min-w-[180px] rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg placeholder:text-fg-3 focus:border-brand"
+                className="flex-1 min-w-[180px] field px-2.5 py-1.5 text-xs text-fg placeholder:text-fg-3 focus:border-brand"
               />
             ) : (
               <span className="text-[11px] text-fg-3">
@@ -1036,7 +1036,7 @@ export function Step4PreviewAndExport({
           </div>
 
           {visualMode === 'procedural' ? (
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 text-xs text-emerald-200/90 leading-relaxed">
+            <div className="rounded-xl border border-ok/25 bg-ok/5 p-3.5 text-xs text-ok/90 leading-relaxed">
               <strong>Zero-API Engine Active:</strong> Style <code>{script.style}</code>{' '}
               renders deterministic multi-layer parallax backgrounds, weather particles, blinking
               characters, and speech-synced lip movements directly on Canvas—ready to preview and
@@ -1051,7 +1051,7 @@ export function Step4PreviewAndExport({
                   onChange={(e) =>
                     setImageModel(e.target.value as CloudflareImageModel)
                   }
-                  className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
+                  className="field px-3 py-2 text-xs text-fg focus:border-brand"
                 >
                   {CLOUDFLARE_IMAGE_MODELS.map((model) => (
                     <option key={model} value={model}>
@@ -1137,21 +1137,21 @@ export function Step4PreviewAndExport({
                           </div>
                         )}
 
-                        <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-fg">
+                        <span className="absolute left-1.5 top-1.5 rounded-sm bg-scrim/80 px-1.5 py-0.5 text-[10px] font-semibold text-fg">
                           #{scene.id} · {scene.type}
                         </span>
 
                         {status === 'ready' ? (
-                          <CheckCircle2 className="absolute top-1.5 right-1.5 h-4 w-4 text-emerald-400 drop-shadow" />
+                          <CheckCircle2 className="absolute top-1.5 right-1.5 h-4 w-4 text-ok drop-shadow" />
                         ) : status === 'error' ? (
-                          <AlertCircle className="absolute top-1.5 right-1.5 h-4 w-4 text-rose-400 drop-shadow" />
+                          <AlertCircle className="absolute top-1.5 right-1.5 h-4 w-4 text-err drop-shadow" />
                         ) : null}
                       </div>
 
                       <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
                         <p className="text-[11px] text-fg-3 line-clamp-2">
                           {asset?.error ? (
-                            <span className="text-rose-300">{asset.error}</span>
+                            <span className="text-err">{asset.error}</span>
                           ) : (
                             scene.visualPrompt
                           )}
@@ -1337,7 +1337,7 @@ export function Step4PreviewAndExport({
                     });
                     setIsMixStale(true);
                   }}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg focus:border-brand"
+                  className="w-full field px-3 py-2 text-xs text-fg focus:border-brand"
                 >
                   <option value="auto">Auto — from each scene setting</option>
                   <option value="on">On — bed under every scene</option>
@@ -1488,13 +1488,13 @@ export function Step4PreviewAndExport({
           ) : null}
 
           {exportDone && exportDone.status === 'complete' ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-ok/35 bg-ok/10 p-3 text-xs text-ok">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
               <div className="min-w-0">
                 <p className="font-semibold">
                   Exported {exportDone.fileName}
                 </p>
-                <p className="text-[11px] text-emerald-300/80">
+                <p className="text-[11px] text-ok/80">
                   Finished in {((exportDone.elapsedMs ?? 0) / 1000).toFixed(1)}s via{' '}
                   {exportDone.mode === 'stream'
                     ? 'disk StreamTarget'
@@ -1529,7 +1529,7 @@ export function Step4PreviewAndExport({
               <button
                 type="button"
                 onClick={handleCancelExport}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/25 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-err/40 bg-err/15 px-3.5 py-2.5 text-xs font-semibold text-err hover:bg-err/25 transition-colors"
               >
                 <XCircle className="h-4 w-4" />
                 Cancel Export

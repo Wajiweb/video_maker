@@ -79,10 +79,10 @@ interface Step3VoiceAndSyncProps {
 type VoiceTab = 'upload' | 'gemini_tts';
 
 const SCENE_BAR_COLORS: Record<SceneType, string> = {
-  hook: 'bg-rose-500/80 hover:bg-rose-400',
-  story: 'bg-sky-500/80 hover:bg-sky-400',
-  stat: 'bg-brand hover:bg-brand-hi',
-  quote: 'bg-violet-500/80 hover:bg-violet-400',
+  hook: 'bg-cat-hook/80 hover:bg-cat-hook',
+  story: 'bg-cat-story/80 hover:bg-cat-story',
+  stat: 'bg-cat-stat/80 hover:bg-cat-stat',
+  quote: 'bg-cat-quote/80 hover:bg-cat-quote',
 };
 
 const SYNC_MODE_LABEL: Record<SyncMode, string> = {
@@ -579,7 +579,7 @@ export function Step3VoiceAndSync({
                   id="tts-model"
                   value={ttsModel}
                   onChange={(e) => setTtsModel(e.target.value as GeminiTtsModel)}
-                  className="w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg focus:border-brand"
+                  className="w-full field px-2.5 py-2 text-xs text-fg focus:border-brand"
                 >
                   {GEMINI_TTS_MODELS.map((model) => (
                     <option key={model} value={model}>
@@ -600,7 +600,7 @@ export function Step3VoiceAndSync({
                   id="tts-voice"
                   value={ttsVoice}
                   onChange={(e) => setTtsVoice(e.target.value as GeminiPrebuiltVoice)}
-                  className="w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg focus:border-brand"
+                  className="w-full field px-2.5 py-2 text-xs text-fg focus:border-brand"
                 >
                   {GEMINI_PREBUILT_VOICES.map((voice) => (
                     <option key={voice} value={voice}>
@@ -662,7 +662,7 @@ export function Step3VoiceAndSync({
                   {audioBuffer.numberOfChannels}ch
                 </p>
               </div>
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-ok shrink-0" />
             </div>
 
             <audio ref={audioRef} controls src={audioUrl} className="w-full h-9" />
@@ -767,7 +767,7 @@ export function Step3VoiceAndSync({
                     onClick={() => void handlePreviewSfx(sfx)}
                     className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-1 text-[11px] text-fg-2 hover:bg-surface-5"
                   >
-                    <Play className="h-3 w-3 text-emerald-400" />
+                    <Play className="h-3 w-3 text-ok" />
                     {sfx}
                   </button>
                 ))
@@ -823,10 +823,10 @@ export function Step3VoiceAndSync({
             type="button"
             disabled={!audioBuffer}
             onClick={() => audioBuffer && applyOfflineSync(audioBuffer, script, true)}
-            className="flex flex-col items-start gap-1 rounded-xl border border-line bg-surface-2 p-3 text-left hover:border-sky-500/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="flex flex-col items-start gap-1 rounded-xl border border-line bg-surface-2 p-3 text-left hover:border-info/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
-              <Clock className="h-3.5 w-3.5 text-sky-400" />
+              <Clock className="h-3.5 w-3.5 text-info" />
               Offline Word-Ratio
             </span>
             <span className="text-[11px] text-fg-3">
@@ -840,15 +840,15 @@ export function Step3VoiceAndSync({
             onClick={tapActive ? () => finishTapSync(tapStarts) : startTapSync}
             className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left disabled:opacity-45 disabled:cursor-not-allowed transition-colors ${
               tapActive
-                ? 'border-rose-500 bg-rose-500/15'
-                : 'border-line bg-surface-2 hover:border-emerald-500/60'
+                ? 'border-err bg-err/15'
+                : 'border-line bg-surface-2 hover:border-ok/60'
             }`}
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
               {tapActive ? (
-                <Square className="h-3.5 w-3.5 text-rose-400" />
+                <Square className="h-3.5 w-3.5 text-err" />
               ) : (
-                <Keyboard className="h-3.5 w-3.5 text-emerald-400" />
+                <Keyboard className="h-3.5 w-3.5 text-ok" />
               )}
               {tapActive ? 'Finish Tap-to-Sync' : 'Tap-to-Sync (Space)'}
             </span>

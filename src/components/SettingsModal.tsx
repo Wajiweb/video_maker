@@ -137,46 +137,46 @@ export function SettingsModal({
         </div>
 
         <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-ok/25 bg-ok/10 px-3.5 py-2.5 text-xs text-ok">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
             <span>
               Zero-server persistence: keys stay in your browser and are forwarded per-request
-              through <code className="text-emerald-100">/api/proxy</code> only when you trigger
+              through <code className="text-ok">/api/proxy</code> only when you trigger
               an AI call.
             </span>
           </div>
 
           <div className="space-y-3.5">
-            {SECRET_FIELDS.map((field) => {
-              const isVisible = Boolean(visibleFields[field.key]);
+            {SECRET_FIELDS.map((field ) => {
+              const isVisible = Boolean(visibleFields[field .key]);
               return (
-                <div key={field.key} className="space-y-1">
+                <div key={field .key} className="space-y-1">
                   <label
-                    htmlFor={`byok-${field.key}`}
+                    htmlFor={`byok-${field .key}`}
                     className="block text-xs font-medium text-fg-2"
                   >
-                    {field.label}
+                    {field .label}
                   </label>
                   <div className="relative">
                     <input
-                      id={`byok-${field.key}`}
+                      id={`byok-${field .key}`}
                       type={isVisible ? 'text' : 'password'}
-                      value={draft[field.key]}
+                      value={draft[field .key]}
                       onChange={(e) =>
                         setDraft((prev) => ({
                           ...prev,
-                          [field.key]: e.target.value,
+                          [field .key]: e.target.value,
                         }))
                       }
-                      placeholder={field.placeholder}
+                      placeholder={field .placeholder}
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full rounded-lg border border-line bg-surface px-3 py-2 pr-10 text-sm text-fg placeholder:text-fg-3 focus:border-brand"
+                      className="w-full field px-3 py-2 pr-10 text-sm text-fg placeholder:text-fg-3 focus:border-brand"
                     />
                     <button
                       type="button"
-                      onClick={() => toggleVisibility(field.key)}
-                      aria-label={isVisible ? `Hide ${field.label}` : `Show ${field.label}`}
+                      onClick={() => toggleVisibility(field .key)}
+                      aria-label={isVisible ? `Hide ${field .label}` : `Show ${field .label}`}
                       className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-fg-3 hover:bg-surface-5 hover:text-fg-2"
                     >
                       {isVisible ? (
@@ -186,7 +186,7 @@ export function SettingsModal({
                       )}
                     </button>
                   </div>
-                  <p className="text-[11px] text-fg-3">{field.hint}</p>
+                  <p className="text-[11px] text-fg-3">{field .hint}</p>
                 </div>
               );
             })}
@@ -196,7 +196,7 @@ export function SettingsModal({
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-err/30 bg-err/10 px-3 py-2 text-xs font-medium text-err hover:bg-err/20 transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear All Keys

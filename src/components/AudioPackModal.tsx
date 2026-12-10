@@ -38,11 +38,11 @@ const SOURCE_BADGE: Record<
 > = {
   custom_upload: {
     label: 'Custom MP3',
-    className: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+    className: 'border-ok/40 bg-ok/15 text-ok',
   },
   public_mp3: {
     label: 'Public MP3',
-    className: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300',
+    className: 'border-info/40 bg-info/15 text-info',
   },
   synth: {
     label: 'Built-in Synth',
@@ -254,7 +254,7 @@ export function AudioPackModal({
               isBusy ? 'opacity-50 pointer-events-none' : ''
             }`}
           >
-            <Upload className="h-3 w-3 text-emerald-400" />
+            <Upload className="h-3 w-3 text-ok" />
             <span>{isBusy ? 'Saving...' : 'Upload MP3'}</span>
             <input
               type="file"
@@ -290,7 +290,7 @@ export function AudioPackModal({
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-sm border border-line bg-surface-2">
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ok/15 text-ok">
               <Volume2 className="h-4 w-4" />
             </div>
             <div>
@@ -335,7 +335,7 @@ export function AudioPackModal({
 
               <div className="space-y-2">
                 <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
-                  <Volume2 className="h-3.5 w-3.5 text-cyan-400" />
+                  <Volume2 className="h-3.5 w-3.5 text-info" />
                   Sound Effects
                 </h3>
                 <div className="space-y-2">{sfxSlots.map(renderSlotRow)}</div>

@@ -68,19 +68,19 @@ const FORMAT_BADGE_MAP: Record<PuzzleFormat, { label: string; badge: string }> =
   },
   odd_one_out: {
     label: 'Odd One Out',
-    badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+    badge: 'bg-warn/15 text-warn border-warn/30',
   },
   number_sequence: {
     label: 'Number Logic',
-    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    badge: 'bg-info/15 text-info border-info/30',
   },
   trivia_mcq: {
     label: 'Trivia MCQ',
-    badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    badge: 'bg-ok/15 text-ok border-ok/30',
   },
   riddle: {
     label: 'Riddle',
-    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    badge: 'bg-err/15 text-err border-err/30',
   },
 };
 
@@ -505,7 +505,7 @@ export function PuzzleStudioPanel({
       <section className="rounded-2xl border border-line bg-surface-2 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-ok/30 bg-ok/10 px-3 py-1 text-[11px] font-semibold text-ok">
               100% Zero-API Viral Puzzle & Quiz Engine
             </div>
             <h2 className="text-lg font-semibold text-fg">
@@ -530,7 +530,7 @@ export function PuzzleStudioPanel({
               onClick={() => setShowCustomJsonDrawer((v) => !v)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-xs font-medium text-fg-2 hover:bg-surface-5 transition-colors"
             >
-              <FileCode2 className="h-3.5 w-3.5 text-cyan-400" />
+              <FileCode2 className="h-3.5 w-3.5 text-info" />
               Custom Topic Prompt / JSON
             </button>
           </div>
@@ -554,7 +554,7 @@ export function PuzzleStudioPanel({
               <button
                 type="button"
                 onClick={handleCopyCustomPrompt}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-info/40 bg-info/15 px-3.5 py-2 text-xs font-semibold text-info hover:bg-info/25"
               >
                 <ClipboardCopy className="h-3.5 w-3.5" />
                 Copy Puzzle JSON Prompt
@@ -576,7 +576,7 @@ export function PuzzleStudioPanel({
               <button
                 type="button"
                 onClick={handleApplyCustomJson}
-                className="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-surface hover:bg-cyan-400"
+                className="rounded-lg bg-info px-3.5 py-1.5 text-xs font-semibold text-surface hover:bg-info"
               >
                 Load Custom JSON
               </button>
@@ -767,7 +767,7 @@ export function PuzzleStudioPanel({
             <div className="rounded-xl border border-line bg-surface-2 p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
-                  <Mic className="h-3.5 w-3.5 text-cyan-400" />
+                  <Mic className="h-3.5 w-3.5 text-info" />
                   Optional Voiceover Track
                 </span>
                 <span className="text-[10px] text-fg-3">
@@ -776,8 +776,8 @@ export function PuzzleStudioPanel({
               </div>
 
               {voiceBuffer && voiceFileName ? (
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs">
-                  <span className="truncate text-emerald-200">
+                <div className="flex items-center justify-between rounded-lg border border-ok/30 bg-ok/10 px-2.5 py-1.5 text-xs">
+                  <span className="truncate text-ok">
                     {voiceFileName} ({voiceBuffer.duration.toFixed(1)}s)
                   </span>
                   <button
@@ -787,7 +787,7 @@ export function PuzzleStudioPanel({
                       setVoiceBuffer(null);
                       setVoiceFileName(null);
                     }}
-                    className="ml-2 text-fg-3 hover:text-rose-300"
+                    className="ml-2 text-fg-3 hover:text-err"
                     title="Remove optional voiceover"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -862,7 +862,7 @@ export function PuzzleStudioPanel({
                             stopPlayback();
                             setCurrentTimeSec(item.revealStartSec + 0.25);
                           }}
-                          className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300 hover:bg-emerald-500/20"
+                          className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] text-ok hover:bg-ok/20"
                         >
                           Reveal
                         </button>
@@ -987,7 +987,7 @@ export function PuzzleStudioPanel({
             <div className="rounded-xl border border-line bg-surface-2 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs">
-                  <Volume2 className="h-4 w-4 text-emerald-400" />
+                  <Volume2 className="h-4 w-4 text-ok" />
                   <span className="text-fg-2">
                     {mixedAudioBuffer
                       ? `Audio Mix Ready (${mixedAudioBuffer.duration.toFixed(1)}s · Tick + Ding + BGM)`
@@ -1023,7 +1023,7 @@ export function PuzzleStudioPanel({
                     <button
                       type="button"
                       onClick={handleExportMp4}
-                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-surface hover:bg-emerald-400 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-xl bg-ok px-4 py-2 text-xs font-semibold text-surface hover:bg-ok transition-colors"
                     >
                       <Download className="h-4 w-4" />
                       Export MP4 ({exportQuality})
@@ -1032,7 +1032,7 @@ export function PuzzleStudioPanel({
                     <button
                       type="button"
                       onClick={() => exportControllerRef.current?.cancel()}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-on-brand hover:bg-rose-400"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-err px-4 py-2 text-xs font-semibold text-on-brand hover:bg-err"
                     >
                       <XCircle className="h-4 w-4" />
                       Cancel Export
@@ -1056,7 +1056,7 @@ export function PuzzleStudioPanel({
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-surface-5">
                     <div
-                      className="h-full bg-emerald-500 transition-all"
+                      className="h-full bg-ok transition-all"
                       style={{ width: `${Math.min(100, exportProgress.percent)}%` }}
                     />
                   </div>
@@ -1064,8 +1064,8 @@ export function PuzzleStudioPanel({
               ) : null}
 
               {exportDone && exportDone.status === 'complete' ? (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <div className="flex items-center gap-2 rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-xs text-ok">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" />
                   <span>
                     Saved <strong>{exportDone.fileName}</strong> in{' '}
                     {((exportDone.elapsedMs ?? 0) / 1000).toFixed(1)}s via{' '}
