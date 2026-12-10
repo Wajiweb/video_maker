@@ -1,6 +1,8 @@
 const DB_NAME = 'zedking_visual_cache_v1';
 const STORE_NAME = 'images';
 const DB_VERSION = 1;
+const OPEN_TIMEOUT_MS = 3000;
+const OPEN_TIMEOUT_MESSAGE = 'Opening the IndexedDB visual cache timed out.';
 
 /**
  * Deterministic 64-bit FNV-1a hex key for caching generated scene visuals across sessions.
@@ -25,13 +27,60 @@ export function computeImageCacheKey(
   return `${part1}${part2}`;
 }
 
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  message: string,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err: unknown) => {
+        clearTimeout(timer);
+        reject(err instanceof Error ? err : new Error(errorMessage(err)));
+      },
+    );
+  });
+}
+
+// A blocked open must not stall generation forever; a late connection is closed, not leaked.
+function openCacheDbWithTimeout(): Promise<IDBDatabase> {
+  const opening = openCacheDb();
+  return withTimeout(opening, OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MESSAGE).catch(
+    (err: unknown) => {
+      void opening
+        .then((db) => closeQuietly(db))
+        .catch(() => undefined);
+      throw err instanceof Error ? err : new Error(errorMessage(err));
+    },
+  );
+}
+
 function openCacheDb(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
     return Promise.reject(new Error('IndexedDB is not available in this environment.'));
   }
 
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    let request: IDBOpenDBRequest;
+    try {
+      request = indexedDB.open(DB_NAME, DB_VERSION);
+    } catch (err) {
+      reject(
+        err instanceof Error
+          ? err
+          : new Error('Failed to open IndexedDB visual cache.'),
+      );
+      return;
+    }
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -44,44 +93,74 @@ function openCacheDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function getCachedImage(key: string): Promise<Blob | null> {
-  if (typeof indexedDB === 'undefined') {
-    return null;
-  }
-  const db = await openCacheDb();
+function closeQuietly(db: IDBDatabase): void {
   try {
-    return await new Promise<Blob | null>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(key);
-      req.onsuccess = () => {
-        const val: unknown = req.result;
-        resolve(val instanceof Blob ? val : null);
-      };
-      req.onerror = () =>
-        reject(req.error ?? new Error('Failed to read image from IndexedDB cache.'));
-    });
-  } finally {
     db.close();
+  } catch {
+    // Closing an already-closed connection is harmless.
   }
 }
 
-export async function putCachedImage(key: string, blob: Blob): Promise<void> {
+// Best-effort read: never rejects, so a blocked IndexedDB falls through to a fresh generation.
+export async function getCachedImage(
+  key: string,
+  onError?: (message: string) => void,
+): Promise<Blob | null> {
+  if (typeof indexedDB === 'undefined') {
+    return null;
+  }
+  try {
+    const db = await openCacheDbWithTimeout();
+    try {
+      return await new Promise<Blob | null>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        tx.onabort = () =>
+          reject(tx.error ?? new Error('IndexedDB cache read transaction aborted.'));
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.get(key);
+        req.onsuccess = () => {
+          const val: unknown = req.result;
+          resolve(val instanceof Blob ? val : null);
+        };
+        req.onerror = () =>
+          reject(req.error ?? new Error('Failed to read image from IndexedDB cache.'));
+      });
+    } finally {
+      closeQuietly(db);
+    }
+  } catch (err) {
+    onError?.(errorMessage(err));
+    return null;
+  }
+}
+
+// Best-effort write: never rejects, so an already generated (paid) image is never discarded.
+export async function putCachedImage(
+  key: string,
+  blob: Blob,
+  onError?: (message: string) => void,
+): Promise<void> {
   if (typeof indexedDB === 'undefined') {
     return;
   }
-  const db = await openCacheDb();
   try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(blob, key);
-      req.onsuccess = () => resolve();
-      req.onerror = () =>
-        reject(req.error ?? new Error('Failed to store image in IndexedDB cache.'));
-    });
-  } finally {
-    db.close();
+    const db = await openCacheDbWithTimeout();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.onabort = () =>
+          reject(tx.error ?? new Error('IndexedDB cache write transaction aborted.'));
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(blob, key);
+        req.onsuccess = () => resolve();
+        req.onerror = () =>
+          reject(req.error ?? new Error('Failed to store image in IndexedDB cache.'));
+      });
+    } finally {
+      closeQuietly(db);
+    }
+  } catch (err) {
+    onError?.(errorMessage(err));
   }
 }
 
@@ -97,6 +176,6 @@ export async function clearImageCache(): Promise<void> {
         reject(req.error ?? new Error('Failed to clear IndexedDB visual cache.'));
     });
   } finally {
-    db.close();
+    closeQuietly(db);
   }
 }

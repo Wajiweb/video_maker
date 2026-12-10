@@ -42,7 +42,7 @@ import {
 import { ensureStudioFontsLoaded } from '../render/fonts';
 import {
   acquireExportFileHandle,
-  isWebCodecsSupported,
+  assertExportCapabilities,
   sanitizeSuggestedFilename,
   startMp4Export,
   type ExportController,
@@ -565,6 +565,7 @@ export function Step4PreviewAndExport({
     });
 
     try {
+      const sceneFailures: string[] = [];
       const summary = await generateSceneVisualsBatch({
         scenes: script.scenes,
         style: script.style,
@@ -586,6 +587,12 @@ export function Step4PreviewAndExport({
             setBatchProgress(prog);
           }
         },
+        onSceneError: ({ sceneId, message }) => {
+          sceneFailures.push(`#${sceneId}: ${message}`);
+        },
+        onWarning: (message) => {
+          toast.info('Image cache', message);
+        },
       });
 
       if (visualSessionRef.current !== sessionId) return;
@@ -593,7 +600,9 @@ export function Step4PreviewAndExport({
       if (summary.failed > 0) {
         toast.error(
           'Some visuals failed',
-          `${summary.succeeded} succeeded, ${summary.failed} failed. Retry individual scenes below.`,
+          `${summary.succeeded} succeeded, ${summary.failed} failed.${
+            sceneFailures.length > 0 ? ` First failure — ${sceneFailures[0]}.` : ''
+          } Retry individual scenes below.`,
         );
       } else {
         toast.success(
@@ -649,6 +658,9 @@ export function Step4PreviewAndExport({
         accountId: settings.cloudflareAccountId,
         apiToken: settings.cloudflareApiToken,
         forceRegenerate: true,
+        onWarning: (message) => {
+          toast.info('Image cache', message);
+        },
       });
       const asset = await blobToSceneVisualAsset(scene.id, blob, 'cloudflare');
       if (visualSessionRef.current !== sessionId) {
@@ -739,10 +751,12 @@ export function Step4PreviewAndExport({
   const handleExportMp4 = async () => {
     if (!script || !syncedScenes || !voiceBuffer || isExporting) return;
 
-    if (!isWebCodecsSupported()) {
+    try {
+      assertExportCapabilities();
+    } catch (err) {
       toast.error(
-        'WebCodecs not supported',
-        'VideoEncoder / AudioEncoder is required for MP4 export. Please use a modern Chromium-based browser.',
+        'Export unavailable',
+        err instanceof Error ? err.message : 'This browser cannot export video.',
       );
       return;
     }
@@ -1505,12 +1519,12 @@ export function Step4PreviewAndExport({
             </div>
           ) : null}
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               disabled={isExporting || isMixingAudio}
               onClick={() => void handleExportMp4()}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-xs font-semibold text-on-brand hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-xs font-semibold text-on-brand hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isExporting ? (
                 <>
@@ -1529,7 +1543,7 @@ export function Step4PreviewAndExport({
               <button
                 type="button"
                 onClick={handleCancelExport}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-err/40 bg-err/15 px-3.5 py-2.5 text-xs font-semibold text-err hover:bg-err/25 transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-err/40 bg-err/15 px-3.5 py-2.5 text-xs font-semibold text-err hover:bg-err/25 transition-colors"
               >
                 <XCircle className="h-4 w-4" />
                 Cancel Export
@@ -1551,6 +1565,7 @@ export function Step4PreviewAndExport({
           onExport={() => void handleExportMp4()}
           exportLabel={`Export ${exportQuality === '1080p' ? '1080p' : '720p'} MP4`}
           exportDisabled={isMixingAudio}
+          exportDisabledReason="Mixing the audio track — export unlocks in a moment."
           isExporting={isExporting}
         />
       ) : (

@@ -34,7 +34,7 @@ import {
 import { getCanvasDimensions, type RenderQuality } from '../render/director';
 import {
   acquireExportFileHandle,
-  isWebCodecsSupported,
+  assertExportCapabilities,
   sanitizeSuggestedFilename,
   startPuzzleMp4Export,
   type ExportController,
@@ -423,10 +423,12 @@ export function PuzzleStudioPanel({
   };
 
   const handleExportMp4 = async () => {
-    if (!isWebCodecsSupported()) {
+    try {
+      assertExportCapabilities();
+    } catch (err) {
       toast.error(
-        'WebCodecs Unavailable',
-        'Use a modern Chrome/Edge browser with WebCodecs VideoEncoder & AudioEncoder support.',
+        'Export unavailable',
+        err instanceof Error ? err.message : 'This browser cannot export video.',
       );
       return;
     }
@@ -852,7 +854,7 @@ export function PuzzleStudioPanel({
                             stopPlayback();
                             setCurrentTimeSec(item.thinkingStartSec + 0.15);
                           }}
-                          className="rounded border border-line bg-surface-2 px-2 py-0.5 text-[10px] text-fg-2 transition-colors max-sm:min-h-8 hover:bg-surface-5"
+                          className="rounded border border-line bg-surface-2 px-2 py-0.5 text-[10px] text-fg-2 transition-colors max-sm:min-h-11 hover:bg-surface-5"
                         >
                           Question
                         </button>
@@ -862,7 +864,7 @@ export function PuzzleStudioPanel({
                             stopPlayback();
                             setCurrentTimeSec(item.revealStartSec + 0.25);
                           }}
-                          className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] text-ok transition-colors max-sm:min-h-8 hover:bg-ok/20"
+                          className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10px] text-ok transition-colors max-sm:min-h-11 hover:bg-ok/20"
                         >
                           Reveal
                         </button>

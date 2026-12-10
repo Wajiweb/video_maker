@@ -38,7 +38,7 @@ import { getCanvasDimensions } from '../render/director';
 import {
   acquireExportFileHandle,
   exportLyricMp4,
-  isWebCodecsSupported,
+  assertExportCapabilities,
   sanitizeSuggestedFilename,
   type ExportController,
   type ExportProgressUpdate,
@@ -833,10 +833,12 @@ export function LyricStudioPanel() {
       );
       return;
     }
-    if (!isWebCodecsSupported()) {
+    try {
+      assertExportCapabilities();
+    } catch (err) {
       toast.error(
-        'WebCodecs Unavailable',
-        'Use a modern Chrome/Edge browser with VideoEncoder & AudioEncoder support.',
+        'Export unavailable',
+        err instanceof Error ? err.message : 'This browser cannot export video.',
       );
       return;
     }
@@ -1122,7 +1124,7 @@ export function LyricStudioPanel() {
                       clampSyncOffset(value - SYNC_OFFSET_NUDGE_SEC),
                     )
                   }
-                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] max-sm:min-h-8 text-fg-2 hover:bg-surface-5 disabled:opacity-45"
+                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] max-sm:min-h-11 text-fg-2 hover:bg-surface-5 disabled:opacity-45"
                 >
                   -0.1s
                 </button>
@@ -1134,7 +1136,7 @@ export function LyricStudioPanel() {
                       clampSyncOffset(value + SYNC_OFFSET_NUDGE_SEC),
                     )
                   }
-                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] max-sm:min-h-8 text-fg-2 hover:bg-surface-5 disabled:opacity-45"
+                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 font-mono text-[11px] max-sm:min-h-11 text-fg-2 hover:bg-surface-5 disabled:opacity-45"
                 >
                   +0.1s
                 </button>

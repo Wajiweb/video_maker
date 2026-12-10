@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -11,21 +12,37 @@ import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 export type ToastVariant = 'success' | 'error' | 'info';
 
+export interface ToastOptions {
+  /** Overrides the auto-dismiss delay; `0` keeps the toast until dismissed. */
+  durationMs?: number;
+  /** Sticky toasts never auto-dismiss and are never evicted by newer toasts. */
+  sticky?: boolean;
+}
+
 export interface ToastItem {
   id: number;
   variant: ToastVariant;
   title: string;
   description?: string;
+  sticky: boolean;
 }
 
 interface ToastContextValue {
-  pushToast: (variant: ToastVariant, title: string, description?: string) => void;
-  success: (title: string, description?: string) => void;
-  error: (title: string, description?: string) => void;
-  info: (title: string, description?: string) => void;
+  pushToast: (
+    variant: ToastVariant,
+    title: string,
+    description?: string,
+    options?: ToastOptions,
+  ) => void;
+  success: (title: string, description?: string, options?: ToastOptions) => void;
+  error: (title: string, description?: string, options?: ToastOptions) => void;
+  info: (title: string, description?: string, options?: ToastOptions) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+
+const MAX_TRANSIENT_TOASTS = 5;
+const TRANSIENT_DURATION_MS = 3500;
 
 const VARIANT_STYLES: Record<
   ToastVariant,
@@ -51,29 +68,75 @@ const VARIANT_STYLES: Record<
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextIdRef = useRef(1);
+  const timersRef = useRef(new Map<number, number>());
 
-  const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
+  const clearTimer = useCallback((id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
+  }, []);
+
+  const dismiss = useCallback(
+    (id: number) => {
+      clearTimer(id);
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    },
+    [clearTimer],
+  );
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
   }, []);
 
   const pushToast = useCallback(
-    (variant: ToastVariant, title: string, description?: string) => {
+    (
+      variant: ToastVariant,
+      title: string,
+      description?: string,
+      options?: ToastOptions,
+    ) => {
       const id = nextIdRef.current++;
-      setToasts((prev) => [...prev.slice(-4), { id, variant, title, description }]);
-      const durationMs = variant === 'error' ? 7000 : 3500;
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, durationMs);
+      // Errors stay until dismissed so a persistent failure never goes quiet.
+      const sticky = options?.sticky ?? variant === 'error';
+      const durationMs =
+        options?.durationMs ?? (sticky ? 0 : TRANSIENT_DURATION_MS);
+
+      setToasts((prev) => {
+        const next: ToastItem[] = [...prev, { id, variant, title, description, sticky }];
+        const keep = new Set(
+          next
+            .filter((item) => !item.sticky)
+            .slice(-MAX_TRANSIENT_TOASTS)
+            .map((item) => item.id),
+        );
+        return next.filter((item) => item.sticky || keep.has(item.id));
+      });
+
+      if (durationMs > 0) {
+        timersRef.current.set(
+          id,
+          window.setTimeout(() => dismiss(id), durationMs),
+        );
+      }
     },
-    [],
+    [dismiss],
   );
 
   const value = useMemo<ToastContextValue>(
     () => ({
       pushToast,
-      success: (title, description) => pushToast('success', title, description),
-      error: (title, description) => pushToast('error', title, description),
-      info: (title, description) => pushToast('info', title, description),
+      success: (title, description, options) =>
+        pushToast('success', title, description, options),
+      error: (title, description, options) =>
+        pushToast('error', title, description, options),
+      info: (title, description, options) =>
+        pushToast('info', title, description, options),
     }),
     [pushToast],
   );
@@ -106,7 +169,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="rounded-md p-1 text-fg-3 hover:bg-surface-5 hover:text-fg-2 transition-colors"
+                className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-3 hover:bg-surface-5 hover:text-fg-2 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>

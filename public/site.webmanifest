@@ -4,8 +4,8 @@
   "description": "Browser AI video maker with your own API keys.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#161513",
-  "theme_color": "#161513",
+  "background_color": "#f6f2ff",
+  "theme_color": "#f6f2ff",
   "icons": [
     {
       "src": "/favicon.svg",

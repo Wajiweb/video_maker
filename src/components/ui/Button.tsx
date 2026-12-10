@@ -2,13 +2,20 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button as ShadcnButton } from '../shadcn/button';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger';
+export type ButtonVariant =
+  | 'primary'
+  | 'cta'
+  | 'secondary'
+  | 'tertiary'
+  | 'ghost'
+  | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'border-brand-hi/50 bg-linear-to-b from-brand-hi to-brand text-on-brand shadow-glow hover:brightness-110',
-  secondary: 'border-line-strong bg-surface-3 text-fg hover:bg-surface-4',
+    'border-brand-hi/50 bg-linear-to-b from-brand-hi to-brand text-on-brand shadow-card hover:brightness-110',
+  cta: 'cta hover:brightness-105',
+  secondary: 'border-line-strong bg-surface-2 text-fg hover:bg-surface-4',
   tertiary: 'border-line bg-surface-2 text-fg-2 hover:bg-surface-3 hover:text-fg',
   ghost: 'border-transparent bg-transparent text-fg-2 hover:bg-surface-3 hover:text-fg',
   danger: 'border-err/50 bg-err text-on-brand hover:bg-err/90',

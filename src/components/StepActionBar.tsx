@@ -17,6 +17,8 @@ interface StepActionBarProps {
   onExport?: () => void;
   exportLabel?: string;
   exportDisabled?: boolean;
+  /** Shown next to a disabled export button so the user knows what is blocking it. */
+  exportDisabledReason?: string;
   isExporting?: boolean;
   hidePrimary?: boolean;
 }
@@ -50,6 +52,7 @@ export function StepActionBar({
   onExport,
   exportLabel = 'Export 1080p MP4',
   exportDisabled = false,
+  exportDisabledReason,
   isExporting = false,
   hidePrimary = false,
 }: StepActionBarProps) {
@@ -81,24 +84,29 @@ export function StepActionBar({
         </div>
 
         {hidePrimary ? null : exportMode ? (
-          <button
-            type="button"
-            onClick={onExport}
-            disabled={exportDisabled || isExporting}
-            className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors max-sm:min-h-11 hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isExporting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Exporting…
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4" />
-                {exportLabel}
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {exportDisabled && exportDisabledReason ? (
+              <span className="text-[11px] text-fg-3">{exportDisabledReason}</span>
+            ) : null}
+            <button
+              type="button"
+              onClick={onExport}
+              disabled={exportDisabled || isExporting}
+              className="inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors max-sm:min-h-11 hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Exporting…
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" />
+                  {exportLabel}
+                </>
+              )}
+            </button>
+          </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             {nextDisabled && nextDisabledReason ? (

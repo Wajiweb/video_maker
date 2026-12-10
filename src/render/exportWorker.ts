@@ -167,9 +167,29 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
   let output: Output | null = null;
   let canvasSource: CanvasSource | null = null;
   let audioSource: AudioSampleSource | null = null;
+  let terminalPosted = false;
+  const postTerminal = (message: WorkerOutMessage) => {
+    terminalPosted = true;
+    workerScope.postMessage(message);
+  };
 
   try {
     postProgress('initializing', 0, totalFrames, startMs);
+
+    if (typeof OffscreenCanvas === 'undefined') {
+      throw new Error(
+        'OffscreenCanvas is not available inside this Web Worker, so frames cannot be rendered. Use a recent Chromium-based browser or Safari 17+.',
+      );
+    }
+    if (
+      typeof VideoEncoder === 'undefined' ||
+      typeof AudioEncoder === 'undefined'
+    ) {
+      throw new Error(
+        'WebCodecs (VideoEncoder / AudioEncoder) is not available inside this Web Worker. Use a recent Chromium-based or WebCodecs-enabled browser.',
+      );
+    }
+
     await ensureStudioFontsLoaded();
 
     const videoBitrate = payload.quality === '1080p' ? 4_500_000 : 2_500_000;
@@ -206,7 +226,14 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
       );
     }
 
-    const offscreen = new OffscreenCanvas(dims.width, dims.height);
+    let offscreen: OffscreenCanvas;
+    try {
+      offscreen = new OffscreenCanvas(dims.width, dims.height);
+    } catch (err) {
+      throw new Error(
+        `Failed to create a ${dims.width}×${dims.height} OffscreenCanvas in the export worker: ${err instanceof Error ? err.message : 'Unknown error'}. Try a lower export quality.`,
+      );
+    }
     const ctx = offscreen.getContext('2d');
     if (!ctx) {
       throw new Error('Failed to create OffscreenCanvas 2D context in worker.');
@@ -264,7 +291,7 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
     for (let frameIdx = 0; frameIdx < totalFrames; frameIdx += 1) {
       if (cancelRequested) {
         await output.cancel();
-        workerScope.postMessage({ type: 'canceled' });
+        postTerminal({ type: 'canceled' });
         return;
       }
 
@@ -333,7 +360,7 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
       for (const chunk of audioChunks) {
         if (cancelRequested) {
           await output.cancel();
-          workerScope.postMessage({ type: 'canceled' });
+          postTerminal({ type: 'canceled' });
           return;
         }
         const sample = new AudioSample({
@@ -354,7 +381,7 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
 
     if (cancelRequested) {
       await output.cancel();
-      workerScope.postMessage({ type: 'canceled' });
+      postTerminal({ type: 'canceled' });
       return;
     }
 
@@ -367,6 +394,7 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
       if (!arrayBuffer) {
         throw new Error('Mediabunny BufferTarget produced an empty output buffer.');
       }
+      terminalPosted = true;
       workerScope.postMessage(
         {
           type: 'complete',
@@ -377,7 +405,7 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
         [arrayBuffer],
       );
     } else {
-      workerScope.postMessage({
+      postTerminal({
         type: 'complete',
         mode: 'stream',
         elapsedMs,
@@ -390,7 +418,7 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
       } catch {
         // Ignore cancel cleanup errors after abort
       }
-      workerScope.postMessage({ type: 'canceled' });
+      postTerminal({ type: 'canceled' });
       return;
     }
     try {
@@ -400,13 +428,27 @@ async function runExport(payload: ExportWorkerStartPayload): Promise<void> {
     }
     const message =
       err instanceof Error ? err.message : 'MP4 export failed in Web Worker.';
-    workerScope.postMessage({ type: 'error', message });
+    postTerminal({ type: 'error', message });
   } finally {
     activeOutput = null;
+    let cleanupError: unknown = null;
     for (const bmp of bitmapsMap.values()) {
-      bmp.close();
+      try {
+        bmp.close();
+      } catch (err) {
+        cleanupError = cleanupError ?? err;
+      }
     }
     bitmapsMap.clear();
+    // Only reachable while the main thread still listens; after a terminal message it has terminated us.
+    if (cleanupError !== null && !terminalPosted) {
+      const detail =
+        cleanupError instanceof Error ? cleanupError.message : String(cleanupError);
+      workerScope.postMessage({
+        type: 'error',
+        message: `Export cleanup failed: ${detail}`,
+      });
+    }
   }
 }
 
@@ -418,6 +460,12 @@ workerScope.onmessage = (event: MessageEvent<WorkerInMessage>) => {
     return;
   }
   if (msg.type === 'start') {
-    void runExport(msg.payload);
+    void runExport(msg.payload).catch((err: unknown) => {
+      workerScope.postMessage({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'MP4 export failed in Web Worker.',
+      });
+    });
   }
 };

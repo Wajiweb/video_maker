@@ -1,9 +1,12 @@
 import type { AspectRatio, Scene, VisualStyle } from '../types/script';
+import { isOnline } from '../utils/capabilities';
 import {
   computeImageCacheKey,
   getCachedImage,
   putCachedImage,
 } from './imageCache';
+
+const IMAGE_REQUEST_TIMEOUT_MS = 60_000;
 
 export const CLOUDFLARE_IMAGE_MODELS = [
   '@cf/black-forest-labs/flux-1-schnell',
@@ -121,6 +124,33 @@ interface CloudflareAiJsonResponse {
   error?: string;
 }
 
+function describeStatusHint(status: number): string {
+  if (status === 401 || status === 403) {
+    return ' Check the Cloudflare Account ID and API Token in Settings (API Keys).';
+  }
+  if (status === 404) {
+    return ' The /api/proxy endpoint was not found — the app must be served by Cloudflare Pages or the Vite dev server.';
+  }
+  if (status === 429) {
+    return ' Cloudflare rate-limited the request — wait a moment, then retry.';
+  }
+  if (status >= 500) {
+    return ' The upstream Workers AI call or the BYOK proxy failed — retry in a moment.';
+  }
+  return '';
+}
+
+function describeProxyFailure(err: unknown, aborted: boolean): string {
+  if (aborted) {
+    return `Cloudflare AI image request timed out after ${IMAGE_REQUEST_TIMEOUT_MS / 1000}s. Workers AI may be busy — retry, or switch the image model.`;
+  }
+  if (!isOnline()) {
+    return 'You appear to be offline. Reconnect to the internet, then generate the scene image again.';
+  }
+  const detail = err instanceof Error ? err.message : 'Unknown network error';
+  return `Could not reach the OpenGen BYOK proxy at /api/proxy (${detail}). Check your connection, VPN or content blocker, then retry.`;
+}
+
 /**
  * Parses either Cloudflare Workers AI JSON `{ result: { image: "<base64>" } }`
  * or direct binary image payloads (`image/png`, `image/jpeg`, `image/webp`).
@@ -132,11 +162,12 @@ export async function parseCloudflareImageResponse(
 
   if (!response.ok) {
     const errText = await response.text();
+    const hint = describeStatusHint(response.status);
     try {
       const parsed = JSON.parse(errText) as CloudflareAiJsonResponse;
       const cfMsg = parsed.errors?.[0]?.message ?? parsed.error;
       if (cfMsg) {
-        throw new Error(`Cloudflare AI error (HTTP ${response.status}): ${cfMsg}`);
+        throw new Error(`Cloudflare AI error (HTTP ${response.status}): ${cfMsg}${hint}`);
       }
     } catch (inner) {
       if (inner instanceof Error && inner.message.startsWith('Cloudflare AI error')) {
@@ -144,7 +175,7 @@ export async function parseCloudflareImageResponse(
       }
     }
     throw new Error(
-      `Cloudflare AI HTTP ${response.status}: ${errText.slice(0, 220) || 'Request failed.'}`,
+      `Cloudflare AI HTTP ${response.status}: ${errText.slice(0, 220) || 'Request failed.'}${hint}`,
     );
   }
 
@@ -163,7 +194,7 @@ export async function parseCloudflareImageResponse(
     parsed = JSON.parse(text) as CloudflareAiJsonResponse;
   } catch {
     throw new Error(
-      `Cloudflare AI returned unexpected response (${contentType || 'unknown'}): ${text.slice(0, 180)}`,
+      `Cloudflare AI returned unexpected response (${contentType || 'unknown'}): ${text.slice(0, 180)}. The BYOK proxy may have returned an HTML error page.`,
     );
   }
 
@@ -174,11 +205,59 @@ export async function parseCloudflareImageResponse(
 
   const base64Image = parsed.result?.image;
   if (!base64Image || typeof base64Image !== 'string') {
-    throw new Error('Cloudflare AI response did not include result.image.');
+    throw new Error(
+      'Cloudflare AI response did not include result.image. Confirm the selected model returns an image payload.',
+    );
   }
 
-  const { bytes, mimeType } = decodeBase64ToBytes(base64Image);
-  return new Blob([new Uint8Array(bytes)], { type: mimeType });
+  let decoded: { bytes: Uint8Array; mimeType: string };
+  try {
+    decoded = decodeBase64ToBytes(base64Image);
+  } catch {
+    throw new Error(
+      'Cloudflare AI returned a malformed base64 image payload. Retry the scene, or switch the image model.',
+    );
+  }
+  return new Blob([new Uint8Array(decoded.bytes)], { type: decoded.mimeType });
+}
+
+// One timed request against the BYOK proxy; every failure mode maps to an actionable message.
+async function requestSceneImageBlob(
+  headers: Record<string, string>,
+  requestBody: BodyInit,
+): Promise<Blob> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), IMAGE_REQUEST_TIMEOUT_MS);
+
+  try {
+    let response: Response;
+    try {
+      response = await fetch('/api/proxy', {
+        method: 'POST',
+        headers,
+        body: requestBody,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      throw new Error(describeProxyFailure(err, controller.signal.aborted));
+    }
+
+    try {
+      return await parseCloudflareImageResponse(response);
+    } catch (err) {
+      if (controller.signal.aborted) {
+        throw new Error(describeProxyFailure(err, true));
+      }
+      if (err instanceof TypeError) {
+        throw new Error(
+          `Lost the connection while downloading the generated image (${err.message}). Check your network, then retry.`,
+        );
+      }
+      throw err;
+    }
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export async function generateSingleSceneImage(params: {
@@ -189,6 +268,7 @@ export async function generateSingleSceneImage(params: {
   accountId: string;
   apiToken: string;
   forceRegenerate?: boolean;
+  onWarning?: (message: string) => void;
 }): Promise<{ blob: Blob; fromCache: boolean }> {
   const {
     scene,
@@ -198,13 +278,16 @@ export async function generateSingleSceneImage(params: {
     accountId,
     apiToken,
     forceRegenerate = false,
+    onWarning,
   } = params;
 
   const styledPrompt = buildStyledPrompt(scene.visualPrompt, style);
   const cacheKey = computeImageCacheKey(model, aspectRatio, styledPrompt);
 
   if (!forceRegenerate) {
-    const cached = await getCachedImage(cacheKey);
+    const cached = await getCachedImage(cacheKey, (message) =>
+      onWarning?.(`Scene image cache unavailable (${message}). Generating a fresh image.`),
+    );
     if (cached) {
       return { blob: cached, fromCache: true };
     }
@@ -242,14 +325,14 @@ export async function generateSingleSceneImage(params: {
     });
   }
 
-  const response = await fetch('/api/proxy', {
-    method: 'POST',
-    headers,
-    body: requestBody,
-  });
+  const blob = await requestSceneImageBlob(headers, requestBody);
 
-  const blob = await parseCloudflareImageResponse(response);
-  await putCachedImage(cacheKey, blob);
+  // A cache write failure must never discard an image that was already generated.
+  await putCachedImage(cacheKey, blob, (message) =>
+    onWarning?.(
+      `Generated image could not be cached (${message}). It is still used; it will be regenerated next time.`,
+    ),
+  );
   return { blob, fromCache: false };
 }
 
@@ -278,6 +361,11 @@ export interface BatchGenerationProgress {
   failed: number;
 }
 
+export interface SceneGenerationFailure {
+  sceneId: number;
+  message: string;
+}
+
 /**
  * Generates visuals for a list of scenes in parallel batches of up to 4 concurrent requests.
  */
@@ -292,6 +380,8 @@ export async function generateSceneVisualsBatch(params: {
   forceRegenerate?: boolean;
   onSceneUpdate: (asset: SceneVisualAsset) => void;
   onProgress?: (progress: BatchGenerationProgress) => void;
+  onSceneError?: (failure: SceneGenerationFailure) => void;
+  onWarning?: (message: string) => void;
 }): Promise<BatchGenerationProgress> {
   const {
     scenes,
@@ -304,6 +394,8 @@ export async function generateSceneVisualsBatch(params: {
     forceRegenerate = false,
     onSceneUpdate,
     onProgress,
+    onSceneError,
+    onWarning,
   } = params;
 
   const total = scenes.length;
@@ -337,6 +429,7 @@ export async function generateSceneVisualsBatch(params: {
           accountId,
           apiToken,
           forceRegenerate,
+          onWarning,
         });
         const asset = await blobToSceneVisualAsset(
           scene.id,
@@ -349,6 +442,7 @@ export async function generateSceneVisualsBatch(params: {
         failed += 1;
         const msg =
           err instanceof Error ? err.message : 'Failed to generate scene visual.';
+        onSceneError?.({ sceneId: scene.id, message: msg });
         onSceneUpdate({
           sceneId: scene.id,
           status: 'error',

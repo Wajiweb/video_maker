@@ -64,7 +64,7 @@ function report(pattern: RegExp, files: string[] = uiSources): string {
     .join('\n');
 }
 
-describe('dark theme tokens', () => {
+describe('light theme tokens', () => {
   it('defines the semantic token set with hex values only', () => {
     for (const name of [
       'surface',
@@ -85,6 +85,10 @@ describe('dark theme tokens', () => {
       'brand-hi',
       'brand-soft',
       'on-brand',
+      'cta',
+      'cta-hi',
+      'on-cta',
+      'cta-soft',
       'ok',
       'warn',
       'err',
@@ -101,7 +105,7 @@ describe('dark theme tokens', () => {
     expect(css).toMatch(/--color-accent:\s*var\(--color-surface-4\)/);
     expect(css.match(/@theme\s*\{/g)).toHaveLength(1);
     expect(css.match(/@theme inline\s*\{/g)).toHaveLength(1);
-    expect(css).toContain('color-scheme: dark');
+    expect(css).toContain('color-scheme: light');
   });
 
   // Depth is glass + shadow, so the translucent surfaces must stay translucent.
@@ -140,12 +144,18 @@ describe('dark theme tokens', () => {
     expect(report(/bg-gradient-to/, authoredSources)).toBe('');
   });
 
-  it('is a single fixed theme with no light leftovers or switch machinery', () => {
+  it('is a single fixed theme with no dark leftovers or switch machinery', () => {
     const joined = chromeSources.map((file) => readFileSync(file, 'utf8')).join('\n');
     expect(joined).not.toMatch(/(?<![\w-])dark:/);
     expect(joined).not.toContain('prefers-color-scheme');
+    // Retired paper-and-ink palette.
     expect(joined).not.toMatch(/#faf8f5|#f3f0ea|#ebe6dd|#d9d2c6|#d9480f|#14110f/i);
-    expect(joined).not.toMatch(/Fraunces|font-display|@fontsource-variable/);
+    // Retired dark studio palette.
+    expect(joined).not.toMatch(
+      /#121110|#1a1917|#22211e|#2b2925|#36332e|#0a0a09|#0b0b0a|#302e29|#6b6860|#24221e|#f1efea|#b9b5ac|#938f86|#67635b|#e0824a|#f0a06a|#3a2619|#17120e|#6cb48c|#d9b23f|#e46f5f|#8ca8c4|#e6e2da|#161513|#181614/i,
+    );
+    expect(joined).not.toMatch(/Fraunces|@fontsource-variable/);
+    expect(css).toContain('--font-display');
   });
 
   it('suppresses focus outlines nowhere', () => {
@@ -162,15 +172,32 @@ describe('dark theme tokens', () => {
       'src/components/ui/Button.tsx',
       'src/components/ui/Segmented.tsx',
       'src/components/StepWizardNav.tsx',
-      'src/components/HomeStudioPicker.tsx',
+      'src/components/home/HomeHero.tsx',
+      'src/components/home/HomeIdeas.tsx',
     ]) {
       expect(read(file), file).toContain('press');
     }
   });
 
   it('meets the contrast contract on the approved surfaces', () => {
-    const { fg, 'fg-2': fg2, 'fg-3': fg3, brand, 'on-brand': onBrand, 'line-strong': lineStrong, focus } = TOKENS;
-    const { surface, 'surface-2': surface2, 'surface-3': surface3, 'brand-soft': brandSoft, err } = TOKENS;
+    const {
+      fg,
+      'fg-2': fg2,
+      'fg-3': fg3,
+      brand,
+      'on-brand': onBrand,
+      'line-strong': lineStrong,
+      focus,
+    } = TOKENS;
+    const {
+      surface,
+      'surface-2': surface2,
+      'surface-3': surface3,
+      'brand-soft': brandSoft,
+      cta,
+      'on-cta': onCta,
+      err,
+    } = TOKENS;
     expect(contrast(fg, surface)).toBeGreaterThanOrEqual(7);
     expect(contrast(fg2, surface2)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(fg3, surface2)).toBeGreaterThanOrEqual(4.5);
@@ -180,6 +207,10 @@ describe('dark theme tokens', () => {
     expect(contrast(brand, brandSoft)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(onBrand, brand)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(onBrand, err)).toBeGreaterThanOrEqual(4.5);
+    // The call-to-action gradient runs cta-hi to cta, so both stops must clear
+    // the bar against the white label.
+    expect(contrast(onCta, cta)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(onCta, TOKENS['cta-hi'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(lineStrong, surface2)).toBeGreaterThanOrEqual(3);
     expect(contrast(focus, surface2)).toBeGreaterThanOrEqual(3);
     for (const semantic of ['ok', 'warn', 'err', 'info']) {
@@ -200,7 +231,11 @@ describe('dark theme tokens', () => {
       TOKENS.brand,
       TOKENS['line-strong'],
       TOKENS.focus,
-    ].map((hex) => hex.toLowerCase());
+    ]
+      .map((hex) => hex.toLowerCase())
+      // Pure white and black are legitimate video colours in any theme, so the
+      // light card surface cannot be policed here.
+      .filter((hex) => hex !== '#ffffff' && hex !== '#000000');
     const offenders = walk(join(repoRoot, 'src', 'render'))
       .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
       .flatMap((file) => {
@@ -232,10 +267,10 @@ describe('dark theme tokens', () => {
     }
   });
 
-  // The hero's studio panel is scenery, not data, so assistive tech must skip it.
-  it('keeps the home hero mock decorative', () => {
-    const hero = read('src/components/HomeHero.tsx');
-    expect(hero).toContain('aria-hidden');
+  // The hero artwork carries meaning, so assistive tech must be able to read it.
+  it('describes the home hero artwork', () => {
+    const hero = read('src/components/home/HomeHero.tsx');
+    expect(hero).toMatch(/<img[\s\S]*?alt="[^"]{10,}"/);
     expect(hero).not.toMatch(/<canvas|document\.createElement/);
   });
 

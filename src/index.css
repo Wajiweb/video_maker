@@ -1,55 +1,69 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/montserrat/600.css";
+@import "@fontsource/montserrat/700.css";
+@import "@fontsource/montserrat/800.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 
 /*
- * One fixed dark theme, no light/dark toggle. Depth now comes from three
- * layers instead of 1px lines alone: translucent glass panels, a soft shadow
- * ramp, and a restrained warm glow on brand-coloured actions. Hue still
- * carries meaning: brand orange for action, ok/warn/err/info for status,
- * cat-* only where hue encodes data. Mono is reserved for numbers
- * (timecode, fps, counts); sans does the rest.
+ * One fixed light theme, no light/dark toggle. The page is a soft lavender to
+ * peach wash; every raised surface is a white card on top of it. Depth comes
+ * from three layers instead of 1px lines alone: translucent white panels, a
+ * soft violet-tinted shadow ramp, and a warm glow on the orange call-to-action.
+ * Hue still carries meaning: violet for selection and structure, orange for
+ * the primary action, ok/warn/err/info for status, cat-* only where hue
+ * encodes data. Mono is reserved for numbers (timecode, fps, counts); sans
+ * does the rest, with the display face on headings only.
  */
 @theme {
-  --color-surface: #121110;
-  --color-surface-2: #1a1917;
-  --color-surface-3: #22211e;
-  --color-surface-4: #2b2925;
-  --color-surface-5: #36332e;
-  --color-matte: #0a0a09;
-  --color-scrim: #0b0b0a;
-  --color-glass: rgba(26, 25, 23, 0.72);
-  --color-glass-strong: rgba(34, 33, 30, 0.86);
+  --color-surface: #f6f2ff;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #f5f1fc;
+  --color-surface-4: #ece6f8;
+  --color-surface-5: #ddd4f0;
+  --color-matte: #f1ecfb;
+  --color-scrim: #1b1730;
+  --color-glass: rgba(255, 255, 255, 0.78);
+  --color-glass-strong: rgba(255, 255, 255, 0.92);
 
-  --color-line: #302e29;
-  --color-line-strong: #6b6860;
-  --color-line-subtle: #24221e;
+  --color-line: #e7e0f5;
+  --color-line-strong: #8a84a8;
+  --color-line-subtle: #f0ebfa;
 
-  --color-fg: #f1efea;
-  --color-fg-2: #b9b5ac;
-  --color-fg-3: #938f86;
-  --color-fg-4: #67635b;
+  --color-fg: #1d1836;
+  --color-fg-2: #4a4368;
+  --color-fg-3: #6b6487;
+  --color-fg-4: #8b83a8;
 
-  --color-brand: #e0824a;
-  --color-brand-hi: #f0a06a;
-  --color-brand-soft: #3a2619;
-  --color-on-brand: #17120e;
+  --color-brand: #6d28d9;
+  --color-brand-hi: #8b5cf6;
+  --color-brand-soft: #efe7ff;
+  --color-on-brand: #ffffff;
 
-  --color-ok: #6cb48c;
-  --color-warn: #d9b23f;
-  --color-err: #e46f5f;
-  --color-info: #8ca8c4;
-  --color-focus: #e6e2da;
+  /* The orange call-to-action is its own pair so the violet brand can stay
+     legible as text. Both stops clear 4.5:1 against the white label. */
+  --color-cta: #9a3412;
+  --color-cta-hi: #c2410c;
+  --color-on-cta: #ffffff;
+  --color-cta-soft: #fff1e6;
 
-  --color-cat-hook: #e46f5f;
-  --color-cat-story: #8ca8c4;
-  --color-cat-stat: #d9b23f;
-  --color-cat-quote: #938f86;
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-err: #dc2626;
+  --color-info: #2563eb;
+  --color-focus: #6d28d9;
+
+  --color-cat-hook: #dc2626;
+  --color-cat-story: #2563eb;
+  --color-cat-stat: #d97706;
+  --color-cat-quote: #7c3aed;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Montserrat", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
 
@@ -62,12 +76,12 @@
   --radius-3xl: 20px;
   --radius-4xl: 24px;
 
-  --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
-    0 12px 32px -16px rgba(0, 0, 0, 0.7);
-  --shadow-raised: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
-    0 20px 44px -20px rgba(0, 0, 0, 0.85);
-  --shadow-glow: 0 1px 0 0 rgba(255, 255, 255, 0.28) inset,
-    0 10px 28px -10px rgba(224, 130, 74, 0.55);
+  --shadow-card: 0 1px 2px rgba(29, 24, 54, 0.05),
+    0 10px 30px -18px rgba(76, 29, 149, 0.28);
+  --shadow-raised: 0 2px 6px rgba(29, 24, 54, 0.06),
+    0 28px 60px -28px rgba(76, 29, 149, 0.38);
+  --shadow-glow: 0 1px 0 0 rgba(255, 255, 255, 0.35) inset,
+    0 12px 28px -12px rgba(154, 52, 18, 0.5);
 
   --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -78,7 +92,7 @@
   --color-foreground: var(--color-fg);
   --color-card: var(--color-surface-2);
   --color-card-foreground: var(--color-fg);
-  --color-popover: var(--color-surface-3);
+  --color-popover: var(--color-surface-2);
   --color-popover-foreground: var(--color-fg);
   --color-primary: var(--color-brand);
   --color-primary-foreground: var(--color-on-brand);
@@ -99,7 +113,7 @@
 @utility eyebrow {
   font-size: 11px;
   line-height: 1.2;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -111,8 +125,8 @@
   background-color: var(--color-glass);
   background-image: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.035) 0%,
-    rgba(255, 255, 255, 0) 38%
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0) 42%
   );
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(14px) saturate(120%);
@@ -137,7 +151,19 @@
 @utility field {
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-md);
-  background-color: var(--color-surface-3);
+  background-color: var(--color-surface-2);
+}
+
+/* The one orange action on a page: gradient fill, white label, warm glow. */
+@utility cta {
+  border: 1px solid color-mix(in oklab, var(--color-cta) 70%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-cta-hi) 0%,
+    var(--color-cta) 100%
+  );
+  color: var(--color-on-cta);
+  box-shadow: var(--shadow-glow);
 }
 
 /* Tactile press feedback for anything clickable. */
@@ -160,17 +186,22 @@
   }
 
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {
     background-color: var(--color-surface);
     background-image: radial-gradient(
-        1100px 520px at 50% -12%,
-        color-mix(in oklab, var(--color-brand) 12%, transparent),
-        transparent 62%
+        900px 520px at 10% -12%,
+        rgba(124, 58, 237, 0.16),
+        transparent 60%
       ),
-      linear-gradient(180deg, #181614 0%, var(--color-surface) 42%);
+      radial-gradient(
+        900px 520px at 90% -6%,
+        rgba(249, 115, 22, 0.14),
+        transparent 60%
+      ),
+      linear-gradient(180deg, #f4eeff 0%, #fdf4ee 46%, #f7f4ff 100%);
     background-attachment: fixed;
     color: var(--color-fg);
     font-family: var(--font-sans);
@@ -180,8 +211,9 @@
   h1,
   h2,
   h3 {
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
@@ -190,8 +222,8 @@
   }
 
   ::selection {
-    background-color: var(--color-brand);
-    color: var(--color-on-brand);
+    background-color: var(--color-brand-soft);
+    color: var(--color-brand);
   }
 
   /* Motion is feedback, never decoration: collapse it for anyone who asked. */

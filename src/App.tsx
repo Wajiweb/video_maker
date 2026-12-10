@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BrainCircuit,
   Clapperboard,
@@ -6,12 +6,15 @@ import {
   Film,
   KeyRound,
   Music,
+  TriangleAlert,
   Volume2,
+  WifiOff,
 } from 'lucide-react';
 import { alignOfflineWordRatio } from './audio/aligner';
 import { getAudioPackStatus } from './audio/audioPack';
 import { AudioPackModal } from './components/AudioPackModal';
-import { HomeStudioPicker } from './components/HomeStudioPicker';
+import { HomeLanding } from './components/home/HomeLanding';
+import type { HomeComposerValue } from './components/home/HomeComposer';
 import { LyricStudioPanel } from './components/LyricStudioPanel';
 import { PuzzleStudioPanel } from './components/PuzzleStudioPanel';
 import { SettingsModal } from './components/SettingsModal';
@@ -22,6 +25,7 @@ import { Step3VoiceAndSync } from './components/Step3VoiceAndSync';
 import { Step4PreviewAndExport } from './components/Step4PreviewAndExport';
 import { StepWizardNav } from './components/StepWizardNav';
 import { Button } from './components/ui';
+import { useConfirmDialog } from './components/ui/ConfirmDialog';
 import { Tabs, TabsList, TabsTrigger } from './components/shadcn/tabs';
 import { useToast } from './components/ToastProvider';
 import {
@@ -60,11 +64,15 @@ import {
 } from './types/script';
 import type { SyncedScene, SyncMode } from './types/timeline';
 import {
+  clearCorruptDraft,
   clearProjectDraft,
   loadProjectDraft,
   resolveStepAdvance,
   saveProjectDraft,
+  type DraftInput,
 } from './utils/projectStorage';
+import { detectCapabilities } from './utils/capabilities';
+import { useOnlineStatus } from './utils/useOnlineStatus';
 import type { SceneVisualAsset } from './visuals/imageFetcher';
 
 type StudioStep = 1 | 2 | 3 | 4 | 5 | 6;
@@ -107,7 +115,9 @@ export default function App() {
   }
   const bootDraft = bootDraftRef.current;
 
-  const [studioMode, setStudioMode] = useState<StudioMode>('story');
+  const [studioMode, setStudioMode] = useState<StudioMode>(
+    () => bootDraft.draft?.studioMode ?? 'story',
+  );
   const [view, setView] = useState<'home' | 'studio'>('home');
   const activeTab: StudioMode | null = view === 'studio' ? studioMode : null;
   const [activeStep, setActiveStep] = useState<StudioStep>(() => {
@@ -171,22 +181,37 @@ export default function App() {
   const [mixedAudioBuffer, setMixedAudioBuffer] = useState<AudioBuffer | null>(
     null,
   );
-  const [exportQuality, setExportQuality] = useState<RenderQuality>('1080p');
+  const [exportQuality, setExportQuality] = useState<RenderQuality>(
+    () => bootDraft.draft?.exportQuality ?? '1080p',
+  );
   const [visualMode, setVisualMode] = useState<VisualMode>(() => {
+    if (bootDraft.draft) return bootDraft.draft.visualMode;
     const initial = loadByokSettings().settings;
     return initial.cloudflareAccountId.trim() &&
       initial.cloudflareApiToken.trim()
       ? 'ai_images'
       : 'procedural';
   });
-  const [actingMode, setActingMode] = useState<ActingMode>('auto');
-  const [characterSeed, setCharacterSeed] = useState(1);
-  const [cameraMode, setCameraMode] = useState<CameraMode>('director_cuts');
-  const [endScreen, setEndScreen] = useState<EndScreenConfig>({
-    enabled: false,
-    ctaText: 'Follow for Part 2!',
-  });
-  const quotaWarnedRef = useRef(false);
+  const [actingMode, setActingMode] = useState<ActingMode>(
+    () => bootDraft.draft?.actingMode ?? 'auto',
+  );
+  const [characterSeed, setCharacterSeed] = useState(
+    () => bootDraft.draft?.characterSeed ?? 1,
+  );
+  const [cameraMode, setCameraMode] = useState<CameraMode>(
+    () => bootDraft.draft?.cameraMode ?? 'director_cuts',
+  );
+  const [endScreen, setEndScreen] = useState<EndScreenConfig>(
+    () =>
+      bootDraft.draft?.endScreen ?? {
+        enabled: false,
+        ctaText: 'Follow for Part 2!',
+      },
+  );
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const capabilities = useMemo(() => detectCapabilities(), []);
+  const online = useOnlineStatus();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   useEffect(() => {
     const initial = loadByokSettings();
@@ -195,12 +220,16 @@ export default function App() {
     }
     if (bootDraft.error) {
       toast.error('Saved draft ignored', bootDraft.error);
+      clearCorruptDraft();
     } else if (bootDraft.draft) {
       toast.info(
         'Draft restored',
         'Continuing from your last autosaved session. Re-upload the voiceover if Step 4 asks for it.',
       );
     }
+    bootDraft.warnings.forEach((warning) => {
+      toast.info('Draft partially restored', warning);
+    });
     void getAudioPackStatus()
       .then((list) => {
         setCustomAudioCount(
@@ -218,29 +247,41 @@ export default function App() {
     };
   }, []);
 
+  const draftInput: DraftInput = {
+    activeStep,
+    rawJson,
+    script,
+    promptState,
+    captionSettings,
+    audioMix,
+    syncedScenes,
+    syncMode,
+    audioFileName,
+    visualMode,
+    actingMode,
+    cameraMode,
+    characterSeed,
+    endScreen,
+    exportQuality,
+    studioMode,
+  };
+  const latestDraftRef = useRef<DraftInput>(draftInput);
+  latestDraftRef.current = draftInput;
+
   // Debounced draft autosave (script JSON + wizard progress only; audio requires re-upload)
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const result = saveProjectDraft({
-        activeStep,
-        rawJson,
-        script,
-        promptState,
-        captionSettings,
-        audioMix,
-        syncedScenes,
-        syncMode,
-        audioFileName,
-      });
+      const result = saveProjectDraft(draftInput);
       if (result.ok) {
-        quotaWarnedRef.current = false;
+        setSaveError(null);
         setLastSavedAt(result.savedAt);
-      } else if (!quotaWarnedRef.current) {
-        quotaWarnedRef.current = true;
+      } else {
+        setSaveError(result.error);
         toast.error('Autosave failed', result.error);
       }
     }, 600);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activeStep,
     audioFileName,
@@ -251,8 +292,33 @@ export default function App() {
     script,
     syncMode,
     syncedScenes,
+    visualMode,
+    actingMode,
+    cameraMode,
+    characterSeed,
+    endScreen,
+    exportQuality,
+    studioMode,
     toast,
   ]);
+
+  // The debounce would otherwise lose the last edits when the tab goes away.
+  useEffect(() => {
+    const flush = () => {
+      saveProjectDraft(latestDraftRef.current);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+    };
+  }, []);
 
   const configuredCount = countConfiguredKeys(settings);
 
@@ -389,6 +455,8 @@ export default function App() {
     setSyncMode('offline_ratio');
     setExportCompleted(false);
     setActiveStep(5);
+    setStudioMode('story');
+    setView('studio');
     scrollWizardTop();
     toast.success(
       'Instant demo project ready',
@@ -488,12 +556,15 @@ export default function App() {
 
   const hasProjectWork = Boolean(script) || Boolean(rawJson.trim());
 
-  const handlePickStyle = (style: VisualStyle) => {
+  const handlePickStyle = async (style: VisualStyle) => {
     const info = STYLE_CATALOG[style];
     if (hasProjectWork) {
-      const confirmed = window.confirm(
-        `Start a new ${STYLE_LABELS[style]} project? The current draft will be cleared.`,
-      );
+      const confirmed = await confirm({
+        title: `Start a new ${STYLE_LABELS[style]} project?`,
+        description: 'The current draft will be cleared.',
+        confirmLabel: 'Start new project',
+        tone: 'danger',
+      });
       if (!confirmed) {
         openStudioMode('story');
         return;
@@ -513,15 +584,42 @@ export default function App() {
     scrollWizardTop();
   };
 
-  const handleResetProject = () => {
-    const confirmed = window.confirm(
-      'Start a new project? The autosaved draft will be cleared.',
-    );
+  const handleResetProject = async () => {
+    const confirmed = await confirm({
+      title: 'Start a new project?',
+      description: 'The autosaved draft will be cleared.',
+      confirmLabel: 'Clear draft',
+      tone: 'danger',
+    });
     if (!confirmed) return;
 
     resetProjectState();
     scrollWizardTop();
     toast.info('New project started', 'Draft cleared — you are back at Step 1.');
+  };
+
+  const handleStartFromComposer = () => {
+    setStudioMode('story');
+    setActiveStep(1);
+    setView('studio');
+    scrollWizardTop();
+  };
+
+  const handleComposerChange = (patch: Partial<HomeComposerValue>) => {
+    setPromptState((prev) => {
+      const config = { ...prev.config, ...patch };
+      if (patch.style) {
+        config.theme = STYLE_CATALOG[patch.style].theme;
+      }
+      return { ...prev, config };
+    });
+  };
+
+  const composerValue: HomeComposerValue = {
+    topic: promptState.config.topic,
+    targetLength: promptState.config.targetLength,
+    language: promptState.config.language,
+    style: promptState.config.style,
   };
 
   const draftTopic = promptState.config.topic.trim().slice(0, 48);
@@ -562,45 +660,71 @@ export default function App() {
             </button>
           </h1>
 
-          <Tabs
-            value={activeTab ?? ''}
-            onValueChange={(next) => openStudioMode(next as StudioMode)}
-            className="min-w-0"
-          >
-            <TabsList
-              aria-label="Studio mode"
-              className="h-auto gap-1 rounded-lg border border-line bg-surface-3 p-1"
+          {view === 'home' ? (
+            <nav
+              aria-label="Landing sections"
+              className="hidden min-w-0 items-center gap-5 lg:flex"
             >
-              <TabsTrigger
-                value="story"
-                aria-label="Story / Explainer Studio"
-                className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+              <a href="#how-it-works" className="text-sm text-fg-2 hover:text-brand">
+                How it works
+              </a>
+              <a href="#video-ideas" className="text-sm text-fg-2 hover:text-brand">
+                Video ideas
+              </a>
+              <a href="#styles" className="text-sm text-fg-2 hover:text-brand">
+                Styles
+              </a>
+              <a href="#faq" className="text-sm text-fg-2 hover:text-brand">
+                Questions
+              </a>
+            </nav>
+          ) : (
+            <Tabs
+              value={activeTab ?? ''}
+              onValueChange={(next) => openStudioMode(next as StudioMode)}
+              className="min-w-0"
+            >
+              <TabsList
+                aria-label="Studio mode"
+                className="h-auto gap-1 rounded-lg border border-line bg-surface-3 p-1"
               >
-                <Clapperboard className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Story / Explainer Studio</span>
-                <span className="hidden sm:inline lg:hidden">Story Studio</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="puzzle"
-                aria-label="Viral Puzzle / Quiz Studio"
-                className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
-              >
-                <BrainCircuit className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Viral Puzzle / Quiz Studio</span>
-                <span className="hidden sm:inline lg:hidden">Puzzle Studio</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="lyric"
-                aria-label="Lyrical Tower Studio"
-                className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
-              >
-                <Music className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Lyrical Tower</span>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+                <TabsTrigger
+                  value="story"
+                  aria-label="Story / Explainer Studio"
+                  className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+                >
+                  <Clapperboard className="h-3.5 w-3.5" />
+                  <span className="hidden lg:inline">Story / Explainer Studio</span>
+                  <span className="hidden sm:inline lg:hidden">Story Studio</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="puzzle"
+                  aria-label="Viral Puzzle / Quiz Studio"
+                  className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+                >
+                  <BrainCircuit className="h-3.5 w-3.5" />
+                  <span className="hidden lg:inline">Viral Puzzle / Quiz Studio</span>
+                  <span className="hidden sm:inline lg:hidden">Puzzle Studio</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="lyric"
+                  aria-label="Lyrical Tower Studio"
+                  className="press h-auto gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg data-[state=active]:bg-brand-soft data-[state=active]:text-brand data-[state=active]:ring-1 data-[state=active]:ring-brand/40 max-sm:min-h-8"
+                >
+                  <Music className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Lyrical Tower</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {saveError ? (
+              <span className="hidden items-center gap-1 rounded-sm border border-err/40 bg-err/10 px-2 py-1 text-[11px] font-medium text-err md:inline-flex">
+                Unsaved changes
+              </span>
+            ) : null}
+
             {activeTab === 'story' && script ? (
               <span className="hidden items-center gap-1 rounded-sm border border-ok/35 bg-ok/10 px-2 py-1 text-[11px] font-medium text-ok md:inline-flex">
                 <span className="font-mono">{script.scenes.length}</span>
@@ -666,6 +790,39 @@ export default function App() {
         ) : null}
       </header>
 
+      {!capabilities.ok || !online ? (
+        <div className="mx-auto w-full max-w-[1440px] px-3 pt-2 sm:px-5">
+          {!capabilities.ok ? (
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2"
+            >
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+              <span>
+                <strong className="font-semibold text-fg">
+                  Video export is unavailable in this browser.
+                </strong>{' '}
+                {capabilities.missingCritical.map((status) => status.reason).join(' ')}{' '}
+                You can still write the script and preview the look.
+              </span>
+            </p>
+          ) : null}
+
+          {!online ? (
+            <p
+              role="status"
+              className="mt-2 flex items-start gap-2 rounded-xl border border-info/40 bg-info/10 px-3 py-2 text-xs leading-relaxed text-fg-2"
+            >
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-info" />
+              <span>
+                You are offline. Drafts still save and the core styles still render — AI
+                images, word sync and the built-in voice need a connection.
+              </span>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {railShown ? (
         <aside className="fixed bottom-0 left-0 top-14 z-20 hidden w-[232px] overflow-y-auto border-r border-line bg-surface-2/95 px-2 py-2 backdrop-blur-md lg:block">
           <StepWizardNav
@@ -681,18 +838,24 @@ export default function App() {
 
       {/* The fixed rail only renders in the story studio, so only that view takes its
           232px as a margin; the column centres itself in whatever width is left. */}
-      <main className={`flex-1 py-5 ${railShown ? 'lg:ml-[232px]' : ''}`}>
-        <div className="mx-auto w-full max-w-[1100px] px-4 sm:px-6">
-          {view === 'home' ? (
-            <HomeStudioPicker
-              activeStyle={promptState.config.style}
-              draftSummary={draftSummary}
-              onPickStyle={handlePickStyle}
-              onResumeDraft={handleResumeDraft}
-              onOpenPuzzle={() => openStudioMode('puzzle')}
-              onOpenLyric={() => openStudioMode('lyric')}
-            />
-          ) : null}
+      <main className={`flex-1 ${railShown ? 'lg:ml-[232px]' : ''}`}>
+        {view === 'home' ? (
+          <HomeLanding
+            composer={composerValue}
+            onComposerChange={handleComposerChange}
+            onStart={handleStartFromComposer}
+            draftSummary={draftSummary}
+            onResumeDraft={handleResumeDraft}
+            activeStyle={promptState.config.style}
+            onPickStyle={handlePickStyle}
+            onOpenPuzzle={() => openStudioMode('puzzle')}
+            onOpenLyric={() => openStudioMode('lyric')}
+            onOpenSettings={() => setSettingsOpen(true)}
+            configuredKeys={configuredCount}
+            onLoadDemo={handleLoadDemoProject}
+          />
+        ) : (
+          <div className="mx-auto w-full max-w-[1100px] px-4 py-5 sm:px-6">
 
           {view === 'studio' && studioMode === 'puzzle' ? (
             <PuzzleStudioPanel soundPackRevision={soundPackRevision} />
@@ -798,7 +961,8 @@ export default function App() {
               onBackToStep3={() => handleSelectStep(4)}
             />
           ) : null}
-        </div>
+          </div>
+        )}
       </main>
 
       <SettingsModal
@@ -817,6 +981,8 @@ export default function App() {
           setMixedAudioBuffer(null);
         }}
       />
+
+      {confirmDialog}
     </div>
   );
 }

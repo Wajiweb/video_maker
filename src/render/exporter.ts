@@ -8,6 +8,13 @@ import type {
   MasterScript,
 } from '../types/script';
 import type { SyncedScene } from '../types/timeline';
+import {
+  describeMissingCapabilities,
+  detectCapabilities,
+  EXPORT_REQUIRED_CAPABILITIES,
+  findMissingCapabilities,
+  type CapabilityReport,
+} from '../utils/capabilities';
 import type { SceneVisualAsset } from '../visuals/imageFetcher';
 import {
   computeTotalExportDurationSec,
@@ -67,6 +74,18 @@ export function isWebCodecsSupported(): boolean {
   );
 }
 
+// Call before the save picker and audio mix so a missing capability fails fast with a reason.
+export function assertExportCapabilities(): CapabilityReport {
+  const report = detectCapabilities();
+  const missing = findMissingCapabilities(report, EXPORT_REQUIRED_CAPABILITIES);
+  if (missing.length > 0) {
+    throw new Error(
+      `MP4 export is unavailable in this browser. ${describeMissingCapabilities(missing)}`,
+    );
+  }
+  return report;
+}
+
 export function sanitizeSuggestedFilename(title: string): string {
   const slug = title
     .toLowerCase()
@@ -108,16 +127,64 @@ export async function acquireExportFileHandle(
   }
 }
 
+// Verifies the automatic download actually dispatched; throws instead of silently claiming success.
 function triggerBlobDownload(buffer: ArrayBuffer, fileName: string): void {
-  const blob = new Blob([buffer], { type: 'video/mp4' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  if (buffer.byteLength === 0) {
+    throw new Error(
+      `The export produced an empty MP4 buffer, so ${fileName} could not be saved. Retry the export.`,
+    );
+  }
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    throw new Error(
+      'This browser cannot create object URLs, so the MP4 cannot be downloaded. Use a Chromium-based browser with the Save File Picker.',
+    );
+  }
+
+  let objectUrl: string | null = null;
+  let anchor: HTMLAnchorElement | null = null;
+  let observedEvent: Event | null = null;
+  const captureClick = (event: Event) => {
+    observedEvent = event;
+  };
+  const readObservedEvent = (): Event | null => observedEvent;
+
+  try {
+    const blob = new Blob([buffer], { type: 'video/mp4' });
+    objectUrl = URL.createObjectURL(blob);
+    anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = fileName;
+    anchor.rel = 'noopener';
+    if (!document.body) {
+      throw new Error('the document has no body to attach the download link to');
+    }
+    document.body.appendChild(anchor);
+    window.addEventListener('click', captureClick, true);
+    anchor.click();
+    window.removeEventListener('click', captureClick, true);
+
+    const dispatched = readObservedEvent();
+    if (!dispatched) {
+      throw new Error('the browser did not dispatch the download click');
+    }
+    if (dispatched.defaultPrevented) {
+      throw new Error('a browser extension or setting blocked the download');
+    }
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `Could not save ${fileName}: ${detail}. Allow downloads for this site, or use a Chromium-based browser so the Save File Picker can stream the MP4 straight to disk.`,
+    );
+  } finally {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('click', captureClick, true);
+    }
+    anchor?.remove();
+    if (objectUrl) {
+      const urlToRevoke = objectUrl;
+      window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 1500);
+    }
+  }
 }
 
 /**
@@ -179,9 +246,23 @@ function executeWorkerMp4Export(params: {
     transferList.push(voiceEnvelopeCopy.buffer as ArrayBuffer);
   }
 
-  const worker = new Worker(new URL('./exportWorker.ts', import.meta.url), {
-    type: 'module',
-  });
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./exportWorker.ts', import.meta.url), {
+      type: 'module',
+    });
+  } catch (err) {
+    payload.sceneImages.forEach((item) => item.bitmap.close());
+    const detail = err instanceof Error ? err.message : 'Unknown error';
+    const promise = Promise.reject<ExportResult>(
+      new Error(
+        `Failed to start the export Web Worker (${detail}). Module workers may be unsupported here or blocked by a Content-Security-Policy worker-src rule.`,
+      ),
+    );
+    // Mark handled so the immediate rejection is not reported before the caller awaits it.
+    promise.catch(() => {});
+    return { promise, cancel: () => {} };
+  }
 
   const targetFileName = fileHandle?.name || suggestedFileName;
 
@@ -191,10 +272,12 @@ function executeWorkerMp4Export(params: {
     const cleanupWorker = () => {
       worker.onmessage = null;
       worker.onerror = null;
+      worker.onmessageerror = null;
       worker.terminate();
     };
 
     worker.onmessage = (event: MessageEvent<WorkerOutMessage>) => {
+      if (settled) return;
       const msg = event.data;
       if (msg.type === 'progress') {
         onProgress({
@@ -211,8 +294,25 @@ function executeWorkerMp4Export(params: {
       if (msg.type === 'complete') {
         settled = true;
         cleanupWorker();
-        if (msg.mode === 'buffer' && msg.buffer) {
-          triggerBlobDownload(msg.buffer, targetFileName);
+        if (msg.mode === 'buffer') {
+          if (!msg.buffer) {
+            reject(
+              new Error(
+                'The export worker reported an in-memory MP4 but produced no data, so nothing could be saved. Retry the export.',
+              ),
+            );
+            return;
+          }
+          try {
+            triggerBlobDownload(msg.buffer, targetFileName);
+          } catch (err) {
+            reject(
+              err instanceof Error
+                ? err
+                : new Error(`Could not save ${targetFileName}.`),
+            );
+            return;
+          }
         }
         resolve({
           status: 'complete',
@@ -245,6 +345,17 @@ function executeWorkerMp4Export(params: {
       settled = true;
       cleanupWorker();
       reject(new Error(err.message || 'Export Web Worker crashed unexpectedly.'));
+    };
+
+    worker.onmessageerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanupWorker();
+      reject(
+        new Error(
+          'The export Web Worker sent a message that could not be deserialized, so the export was aborted. Retry the export; if it repeats, reload the page.',
+        ),
+      );
     };
 
     try {
@@ -306,11 +417,7 @@ export async function startMp4Export(params: {
   suggestedFileName: string;
   onProgress: (update: ExportProgressUpdate) => void;
 }): Promise<ExportController> {
-  if (!isWebCodecsSupported()) {
-    throw new Error(
-      'WebCodecs (VideoEncoder / AudioEncoder) is not supported in this browser. Use a modern Chromium-based or WebCodecs-enabled browser.',
-    );
-  }
+  assertExportCapabilities();
 
   const {
     script,
@@ -413,11 +520,7 @@ export async function exportLyricMp4(params: {
   suggestedFileName: string;
   onProgress: (update: ExportProgressUpdate) => void;
 }): Promise<ExportController> {
-  if (!isWebCodecsSupported()) {
-    throw new Error(
-      'WebCodecs (VideoEncoder / AudioEncoder) is not supported in this browser. Use a modern Chromium-based or WebCodecs-enabled browser.',
-    );
-  }
+  assertExportCapabilities();
 
   const {
     project,
@@ -462,11 +565,7 @@ export async function startPuzzleMp4Export(params: {
   suggestedFileName: string;
   onProgress: (update: ExportProgressUpdate) => void;
 }): Promise<ExportController> {
-  if (!isWebCodecsSupported()) {
-    throw new Error(
-      'WebCodecs (VideoEncoder / AudioEncoder) is not supported in this browser. Use a modern Chromium-based or WebCodecs-enabled browser.',
-    );
-  }
+  assertExportCapabilities();
 
   const {
     pack,
