@@ -46,6 +46,18 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function report(pattern: RegExp, files: string[] = uiSources): string {
+  return files
+    .flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .split(/\r?\n/)
+        .map((line, index) => ({ line, index }))
+        .filter(({ line }) => pattern.test(line))
+        .map(({ line, index }) => `${file.replace(repoRoot, '')}:${index + 1}: ${line.trim()}`),
+    )
+    .join('\n');
+}
+
 describe('dark theme tokens', () => {
   it('defines the semantic token set with hex values only', () => {
     for (const name of [
@@ -89,15 +101,14 @@ describe('dark theme tokens', () => {
 
   it('retires every paper-and-ink utility class', () => {
     const legacy = /(?:bg|text|border|accent|placeholder|ring|divide)-(?:paper|ink|rule|accent)(?:-[a-z0-9]+)?(?:\/\d+)?/;
-    const offenders = uiSources
-      .flatMap((file) =>
-        readFileSync(file, 'utf8')
-          .split(/\r?\n/)
-          .map((line, index) => ({ line, index }))
-          .filter(({ line }) => legacy.test(line))
-          .map(({ line, index }) => `${file.replace(repoRoot, '')}:${index + 1}: ${line.trim()}`),
-      );
-    expect(offenders.join('\n')).toBe('');
+    expect(report(legacy)).toBe('');
+  });
+
+  it('retires every Tailwind palette family and pure white or black fill', () => {
+    const family =
+      /(?:bg|text|border|ring|accent|divide|fill|stroke|outline|placeholder|from|via|to)-(?:emerald|sky|rose|cyan|violet|fuchsia|orange|yellow|lime|green|teal|indigo|blue|amber|zinc|slate|gray|neutral|stone)-[0-9]/;
+    expect(report(family)).toBe('');
+    expect(report(/(?:text|bg|border)-white|bg-black|backdrop-blur|bg-gradient-to/)).toBe('');
   });
 
   it('is a single fixed theme with no light leftovers or switch machinery', () => {

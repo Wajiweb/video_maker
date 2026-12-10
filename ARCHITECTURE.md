@@ -226,7 +226,8 @@ is DOM-free. Keep new drawing code on that side of the line.
 └── src/
     ├── main.tsx                  # createRoot + StrictMode + ToastProvider
     ├── App.tsx                   # shell, studio-mode tabs, story state owner
-    ├── index.css                 # Tailwind v4 entry
+    ├── index.css                 # Tailwind v4 entry + @theme design tokens
+    ├── theme/                    # tokens.test.ts — dark-token and contrast guards
     ├── types/                    # Zod schemas + inferred types
     ├── prompts/                  # prompt builders + built-in puzzle banks
     ├── utils/                    # tolerant parsers (script JSON, LRC)
@@ -347,7 +348,7 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 | `StickyPreviewStage.tsx` (15) | Thin wrapper that keeps the 9:16 `PreviewPlayer` pinned beside the step-5 controls (`lg:sticky lg:top-24`); steps 1–4 render a placeholder frame so the layout never jumps. |
 | `CaptionStylePicker.tsx` (348) | Caption style grid, on/off segmented control, and the 7 colour-preset chips (each previewing `resolveCaptionColors` against the active theme). |
 | `bgmLabels.ts` (25) | `BGM_LABELS: Record<BgmMood, string>` and `BGM_USAGE_NOTES: Record<BgmMood, string>` — one display-name and "where this belongs" source for every BGM select in the app (story, prompt brief, voice, puzzle). |
-| `ui/` (Button, Card, Field, Segmented, Pill, SectionHeader + `index.ts`) | The editorial paper-and-ink primitives the wizard is built from: thin variant/size/`className` passthroughs, hairline rules, mono labels, one vermilion accent. Keeps the single-primary-CTA rule honest in `StepActionBar`. |
+| `ui/` (Button, Card, Field, Input, Segmented, Pill, SectionHeader + `index.ts`) | The grading-suite primitives the wizard is built from: thin variant/size/`className` passthroughs, 1px `border-line` separation (no shadows), `Input` exports `inputClass`/`inputClassSm`/`inputClassMono` so the hand-written field strings share one recipe, and one signal-orange accent on warm charcoal. Keeps the single-primary-CTA rule honest in `StepActionBar`. |
 | `StepWizardNav.tsx` (128) | Six-step stepper; `isLocked` reflects real prerequisites (including a re-upload reason once the decoded audio is gone) and renders a disabled button with `aria-disabled`, replacing the old "Finish Step 2 first" toasts. |
 | `StepActionBar.tsx` (149) | Back / Continue bar with `nextDisabledReason` support. |
 | `PuzzleStudioPanel.tsx` (1086) | Viral Puzzle / Quiz studio (§3.2). |
@@ -362,6 +363,7 @@ reports `0–3` for the header badge (Cloudflare counts as one only when both id
 |------|----------------|
 | `vite.config.ts` | Mounts `react()`, `tailwindcss()` (Tailwind v4 has no PostCSS config), sets `worker.format = 'es'`, and installs `localByokProxyPlugin` which converts Node `IncomingMessage` → Web `Request`, calls `handleProxyRequest`, and streams the `Response` back. Importing the *real* handler is what keeps dev and production behaviour identical. |
 | `tsconfig.json` / `.node.json` / `.functions.json` | Three separate programs so DOM types cannot leak into `functions/` and Node types cannot leak into `src/`. `npm run typecheck` runs all three. |
+| `src/index.css` + `src/theme/tokens.test.ts` | **Design tokens.** One fixed dark theme lives in a single `@theme` block — warm-charcoal surfaces (`surface` → `surface-5`) separated by 1px `line`/`line-strong`, `matte` for the preview well, `fg` → `fg-4` text ramp, signal-orange `brand` (`#e0824a`) with `on-brand` for labels, `ok/warn/err/info` for state, and `cat-hook/story/stat/quote` for scene-type hue-as-data. Radius ramp caps at 8px, no gradients/glass/glow, `dark:` variants or Tailwind palette families; `@utility` recipes `eyebrow`, `panel` and `field` are deliberately colour-free so call-site colours win over them. `tokens.test.ts` walks `src/**` + `index.html` and enforces the token set, the contrast contract (computed inline), and the bans. Video colours are separate — `src/render/themePalettes.ts` keeps its own hexes and none of the UI hexes may appear there. |
 | `wrangler.jsonc` | `name`, `compatibility_date: 2025-04-01`, `pages_build_output_dir: "./dist"`. No bindings, no KV, no D1 — proof of statelessness. |
 
 ---
@@ -739,7 +741,7 @@ If you add code that draws or schedules, keep these true:
 
 ### 5.2 Test suite
 
-28 Vitest files / **260 tests**, all DOM-free (no jsdom, no browser bridge):
+29 Vitest files / **268 tests**, all DOM-free (no jsdom, no browser bridge):
 
 | Suite | Covers |
 |---|---|
@@ -749,6 +751,7 @@ If you add code that draws or schedules, keep these true:
 | `src/store/settings.test.ts` (4) | `opengen_*` read/write, legacy migration, corrupt-entry recovery, clear |
 | `src/prompts/puzzleTemplates.test.ts` (6) | 5-format pack generation, timeline math, SFX events, lenient JSON parsing |
 | `src/prompts/romanUrdu.test.ts` (3) | language canonicalization + Roman Urdu prompt rules |
+| `src/prompts/styleCatalog.test.ts` (4) | every style has card copy + a valid theme, every theme is labelled, groups partition the styles with no repeats or omissions, one flagship |
 | `src/render/goldenFrames.test.ts` (5) | **determinism contract**: identical op logs, seek invariance, export-order invariance |
 | `src/render/director.test.ts` (10) | camera clamps, beat resolution, caption chunking, scene lookup, duration |
 | `src/render/procedural.test.ts` (15) | springs/squash/trauma/visemes, trait determinism, prompt builders, DOM purity of every render module |
@@ -770,6 +773,7 @@ If you add code that draws or schedules, keep these true:
 | `src/audio/ambience.test.ts` (9) | setting/weather coverage, mode behaviour, segment merge and gapless coverage |
 | `src/audio/voiceEnvelope.test.ts` (6) | silence → zeros, full-scale sine → ~1, determinism, interpolation, order-independent smoothing |
 | `src/visuals/imageFetcher.test.ts` (5) | cache-key determinism, styled prompt, response parsing |
+| `src/theme/tokens.test.ts` (8) | semantic token set (hex-only), radius ceiling, no paper/ink classes, no Tailwind palette families or pure white/black fills, one fixed dark theme with no `dark:`/`prefers-color-scheme`, no suppressed focus outlines, the computed contrast contract, and UI hexes kept out of `src/render/**` |
 
 ### 5.3 $0 Cloudflare Pages deployment
 
@@ -829,8 +833,13 @@ Before you finish any change:
    new, add it to `ALLOWED_PROXY_HOSTS` deliberately. Never embed a key in the bundle.
 6. **Did you touch the worker payload?** Update `ExportWorkerStartPayload` *and* the `Transferable[]`
    list, and make sure nothing you still need on the main thread was transferred.
-7. **Run** `npm run typecheck`, `npm test`, `npm run build`.
-8. **Update this document** if you changed a path, constant, storage key or invariant.
+7. **Did you touch UI styling?** Use the semantic tokens only (`surface*`, `line*`, `fg*`, `brand`,
+   `ok/warn/err/info`, `cat-*`) — no Tailwind palette families, no `dark:` variants, no gradients,
+   glass or glow, and no `text-white`/`bg-black` fills. Labels on brand/err fills use `text-on-brand`,
+   `rounded-full` is reserved for real circles, and colours for the *video* stay in
+   `src/render/themePalettes.ts`. `src/theme/tokens.test.ts` fails the build if you drift.
+8. **Run** `npm run typecheck`, `npm test`, `npm run build`.
+9. **Update this document** if you changed a path, constant, storage key or invariant.
 
 ### Key constants quick reference
 
