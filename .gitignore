@@ -9,3 +9,8 @@ node_modules/
 dist/
 .dev.vars
 .wrangler/
+
+# Local scratch media used for testing the pipeline (68 MB, not part of the app)
+cnn-ki-kahani-chobees-ghantay-khabron-ka-inqilab.mp4
+videoplayback.mp3
+videoplayback.mp4
