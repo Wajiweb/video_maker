@@ -1,4 +1,5 @@
 import type { AmbienceKind, AmbienceSegment } from './ambience';
+import { toContextTime, type ScheduleWindow } from './bedRenderer';
 import { createNoise, createNoiseData, hashString, type NoiseColor } from './noise';
 
 type FilterKind = 'lowpass' | 'bandpass' | 'highpass';
@@ -364,6 +365,65 @@ function createBedBuffer(
   return buffer;
 }
 
+export interface AmbienceScheduleOptions {
+  /**
+   * Restricts node creation to one slice of the timeline, for windowed
+   * rendering. Only meaningful with `layers: 'chirps'` — the bed layer keeps
+   * its noise phase from a full-length render.
+   */
+  window?: ScheduleWindow;
+  /**
+   * `bed` schedules the looping noise bed, wobble and hum; `chirps` schedules
+   * only the sparse one-shots. Default `all`.
+   */
+  layers?: 'all' | 'bed' | 'chirps';
+}
+
+/** True when any segment would create one-shot chirp nodes. */
+export function hasChirpLayer(segments: readonly AmbienceSegment[]): boolean {
+  return segments.some((segment) => Boolean(RECIPES[segment.kind]?.chirp));
+}
+
+function scheduleSegmentFade(
+  param: AudioParam,
+  startSec: number,
+  fadeSec: number,
+  endSec: number,
+  peak: number,
+  originSec: number,
+): void {
+  const points: Array<[number, number]> = [
+    [startSec, 0.0001],
+    [startSec + fadeSec, peak],
+    [endSec - fadeSec, peak],
+    [endSec, 0.0001],
+  ];
+  let started = false;
+  for (let i = 0; i < points.length; i += 1) {
+    const [time, value] = points[i];
+    const at = time - originSec;
+    if (at < 0) {
+      const next = points[i + 1];
+      if (!next || next[0] - originSec <= 0) {
+        continue;
+      }
+      const span = next[0] - time;
+      const covered = span > 0 ? (originSec - time) / span : 1;
+      param.setValueAtTime(value + (next[1] - value) * covered, 0);
+      started = true;
+      continue;
+    }
+    if (!started) {
+      param.setValueAtTime(value, at);
+      started = true;
+    } else if (i === 1 || i === 3) {
+      param.linearRampToValueAtTime(value, at);
+    } else {
+      param.setValueAtTime(value, at);
+    }
+  }
+}
+
 /**
  * Schedules deterministic ambience beds for merged scene segments, with a
  * 0.4 s crossfade at every boundary.
@@ -373,10 +433,18 @@ export function scheduleProceduralAmbience(
   destination: AudioNode,
   segments: readonly AmbienceSegment[],
   totalDurationSec: number,
+  options: AmbienceScheduleOptions = {},
 ): void {
   if (segments.length === 0 || totalDurationSec <= 0) {
     return;
   }
+  const { window, layers = 'all' } = options;
+  const originSec = window?.originSec ?? 0;
+  const windowEndSec = window
+    ? Math.min(totalDurationSec, window.endSec)
+    : totalDurationSec;
+  const includeBed = layers !== 'chirps';
+  const includeChirps = layers !== 'bed';
 
   for (const segment of segments) {
     const startSec = Math.max(0, segment.startSec);
@@ -385,60 +453,68 @@ export function scheduleProceduralAmbience(
     if (lengthSec < 0.05) {
       continue;
     }
+    if (endSec <= originSec || startSec >= windowEndSec) {
+      continue;
+    }
     const recipe = RECIPES[segment.kind];
     const fadeSec = Math.min(0.4, lengthSec / 2);
 
     const segGain = ctx.createGain();
-    segGain.gain.setValueAtTime(0.0001, startSec);
-    segGain.gain.linearRampToValueAtTime(recipe.gain, startSec + fadeSec);
-    segGain.gain.setValueAtTime(recipe.gain, endSec - fadeSec);
-    segGain.gain.linearRampToValueAtTime(0.0001, endSec);
+    scheduleSegmentFade(segGain.gain, startSec, fadeSec, endSec, recipe.gain, originSec);
     segGain.connect(destination);
 
-    const bed = ctx.createBufferSource();
-    bed.buffer = createBedBuffer(ctx, segment.kind, recipe.color);
-    bed.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = recipe.filter;
-    filter.frequency.setValueAtTime(recipe.freq, startSec);
-    filter.Q.setValueAtTime(recipe.q, startSec);
-    bed.connect(filter);
-    filter.connect(segGain);
-    bed.start(startSec);
-    bed.stop(endSec);
+    if (includeBed) {
+      const bedAt = Math.max(0, startSec - originSec);
+      const bedEnd = Math.max(0, endSec - originSec);
+      const bed = ctx.createBufferSource();
+      bed.buffer = createBedBuffer(ctx, segment.kind, recipe.color);
+      bed.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = recipe.filter;
+      filter.frequency.setValueAtTime(recipe.freq, bedAt);
+      filter.Q.setValueAtTime(recipe.q, bedAt);
+      bed.connect(filter);
+      filter.connect(segGain);
+      bed.start(bedAt);
+      bed.stop(bedEnd);
 
-    if (recipe.wobbleDepth > 0) {
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.type = 'sine';
-      lfo.frequency.setValueAtTime(recipe.wobbleHz, startSec);
-      lfoGain.gain.setValueAtTime(recipe.gain * recipe.wobbleDepth, startSec);
-      lfo.connect(lfoGain);
-      lfoGain.connect(segGain.gain);
-      lfo.start(startSec);
-      lfo.stop(endSec);
+      if (recipe.wobbleDepth > 0) {
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(recipe.wobbleHz, bedAt);
+        lfoGain.gain.setValueAtTime(recipe.gain * recipe.wobbleDepth, bedAt);
+        lfo.connect(lfoGain);
+        lfoGain.connect(segGain.gain);
+        lfo.start(bedAt);
+        lfo.stop(bedEnd);
+      }
+
+      if (recipe.hum) {
+        const hum = ctx.createOscillator();
+        const humGain = ctx.createGain();
+        hum.type = 'sine';
+        hum.frequency.setValueAtTime(recipe.hum.freq, bedAt);
+        humGain.gain.setValueAtTime(recipe.hum.gain, bedAt);
+        hum.connect(humGain);
+        humGain.connect(segGain);
+        hum.start(bedAt);
+        hum.stop(bedEnd);
+      }
     }
 
-    if (recipe.hum) {
-      const hum = ctx.createOscillator();
-      const humGain = ctx.createGain();
-      hum.type = 'sine';
-      hum.frequency.setValueAtTime(recipe.hum.freq, startSec);
-      humGain.gain.setValueAtTime(recipe.hum.gain, startSec);
-      hum.connect(humGain);
-      humGain.connect(segGain);
-      hum.start(startSec);
-      hum.stop(endSec);
-    }
-
-    if (recipe.chirp) {
+    if (includeChirps && recipe.chirp) {
       const chirp = recipe.chirp;
       const jitter = createNoise(hashString(`chirp:${segment.kind}`));
       const stepSec = 1 / chirp.rateHz;
       for (let t = startSec + stepSec * 0.5; t < endSec - chirp.durSec; t += stepSec) {
-        const at = t + (jitter() * 0.5 + 0.5) * stepSec * 0.6;
-        if (at >= endSec - chirp.durSec) {
+        const jittered = t + (jitter() * 0.5 + 0.5) * stepSec * 0.6;
+        if (jittered >= endSec - chirp.durSec) {
           break;
+        }
+        const at = toContextTime(window, jittered);
+        if (at === null) {
+          continue;
         }
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

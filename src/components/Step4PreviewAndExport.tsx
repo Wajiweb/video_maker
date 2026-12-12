@@ -380,7 +380,15 @@ export function Step4PreviewAndExport({
 
   const handleRebuildMix = useCallback(
     async (silent = false): Promise<AudioBuffer | null> => {
-      if (!voiceBuffer || !syncedScenes) return null;
+      if (!voiceBuffer || !syncedScenes) {
+        if (!silent) {
+          toast.error(
+            'Audio mix unavailable',
+            'Record or upload a voiceover and sync the scenes first.',
+          );
+        }
+        return null;
+      }
       const token = ++mixTokenRef.current;
       setIsMixingAudio(true);
       try {

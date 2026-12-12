@@ -2,15 +2,19 @@ import { resolveBeatTime } from '../render/director';
 import type { AmbienceMode, BgmMode, BgmMood } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
 import { buildAmbienceSegments, type AmbienceSegment } from './ambience';
+import { hasChirpLayer, scheduleProceduralAmbience } from './ambienceSynth';
 import { computeRmsWindows } from './audioUtils';
 import {
   loadOptionalBgmBuffer,
   playSfxWithFallback,
   preloadOptionalSfxMap,
 } from './audioPack';
+import { renderWindowedBed } from './bedRenderer';
+import { getBgmBarSec } from './bgmSynth';
 import { analyzeBgmForScript, buildBgmEnergyCurve } from './bgmSelect';
 import { computeBgmGainCurve, resolveBgmCeiling, sampleCurve } from './bgmDuck';
-import { scheduleProceduralAmbience, scheduleProceduralBgm, type ExtendedSfxType } from './sfxSynth';
+import { directSfxPlan, type SfxDensity } from './sfxDirector';
+import { scheduleProceduralBgm, type ExtendedSfxType } from './sfxSynth';
 
 export interface AudioMixOptions {
   voiceBuffer: AudioBuffer;
@@ -23,6 +27,8 @@ export interface AudioMixOptions {
   sfxVolume?: number; // 0..1
   ambience?: AmbienceMode;
   ambienceVolume?: number; // 0..1
+  /** How much sound design the director adds beyond the authored cues. */
+  sfxDensity?: SfxDensity;
 }
 
 export interface TimedSfxEvent {
@@ -460,6 +466,73 @@ function applyBgmGainCurve(
   gainParam.linearRampToValueAtTime(0.001, totalDurationSec);
 }
 
+/**
+ * Renders the procedural BGM bed in short windows. A single OfflineAudioContext
+ * holding the whole timeline's notes costs O(nodes²) in Chrome, which is minutes
+ * for a dense mood at three minutes; windowing keeps it linear.
+ */
+async function renderBgmBed(
+  sampleRate: number,
+  durationSec: number,
+  mood: BgmMood,
+): Promise<Float32Array> {
+  return renderWindowedBed({
+    sampleRate,
+    durationSec,
+    preRollSec: getBgmBarSec(mood) + 0.25,
+    schedule: (ctx, destination, window) =>
+      scheduleProceduralBgm(ctx, destination, mood, durationSec, window),
+  });
+}
+
+/**
+ * Renders the ambience bed as one full-length noise pass plus a windowed pass
+ * for the chirps, which are the expensive half.
+ */
+async function renderAmbienceBed(
+  sampleRate: number,
+  durationSec: number,
+  segments: readonly AmbienceSegment[],
+): Promise<Float32Array> {
+  const bedCtx = new OfflineAudioContext(
+    1,
+    Math.max(1, Math.ceil(durationSec * sampleRate)),
+    sampleRate,
+  );
+  scheduleProceduralAmbience(bedCtx, bedCtx.destination, segments, durationSec, {
+    layers: 'bed',
+  });
+  const bed = (await bedCtx.startRendering()).getChannelData(0);
+
+  if (!hasChirpLayer(segments)) {
+    return bed;
+  }
+
+  const chirps = await renderWindowedBed({
+    sampleRate,
+    durationSec,
+    preRollSec: 0.6,
+    schedule: (ctx, destination, window) =>
+      scheduleProceduralAmbience(ctx, destination, segments, durationSec, {
+        layers: 'chirps',
+        window,
+      }),
+  });
+  for (let i = 0; i < bed.length && i < chirps.length; i += 1) {
+    bed[i] += chirps[i];
+  }
+  return bed;
+}
+
+function toMonoBuffer(
+  ctx: OfflineAudioContext,
+  data: Float32Array,
+): AudioBuffer {
+  const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
+  buffer.getChannelData(0).set(data);
+  return buffer;
+}
+
 async function renderMixedAudioGraph(params: {
   totalDurationSec: number;
   voiceBuffer?: AudioBuffer | null;
@@ -553,7 +626,11 @@ async function renderMixedAudioGraph(params: {
       bgmSource.start(0);
       bgmSource.stop(totalDurationSec);
     } else {
-      scheduleProceduralBgm(offlineCtx, bgmGain, bgmMood, totalDurationSec);
+      const bed = await renderBgmBed(targetSampleRate, totalDurationSec, bgmMood);
+      const bgmSource = offlineCtx.createBufferSource();
+      bgmSource.buffer = toMonoBuffer(offlineCtx, bed);
+      bgmSource.connect(bgmGain);
+      bgmSource.start(0);
     }
   }
 
@@ -606,12 +683,15 @@ async function renderMixedAudioGraph(params: {
       totalDurationSec,
     );
     ambienceGain.connect(limiter);
-    scheduleProceduralAmbience(
-      offlineCtx,
-      ambienceGain,
-      ambienceSegments,
+    const ambienceBed = await renderAmbienceBed(
+      targetSampleRate,
       totalDurationSec,
+      ambienceSegments,
     );
+    const ambienceSource = offlineCtx.createBufferSource();
+    ambienceSource.buffer = toMonoBuffer(offlineCtx, ambienceBed);
+    ambienceSource.connect(ambienceGain);
+    ambienceSource.start(0);
   }
 
   return offlineCtx.startRendering();
@@ -634,6 +714,7 @@ export async function mixProjectAudio(
     sfxVolume = 0.65,
     ambience = 'auto',
     ambienceVolume = 0.35,
+    sfxDensity = 'balanced',
   } = options;
 
   const timelineEndSec =
@@ -647,10 +728,14 @@ export async function mixProjectAudio(
     ambience,
   );
 
-  const sfxEvents: TimedSfxEvent[] = scenes.flatMap((scene) =>
+  const authoredSfx: TimedSfxEvent[] = scenes.flatMap((scene) =>
     inferSceneAutoSfx(scene, scene.words),
   );
-  sfxEvents.sort((a, b) => a.startSec - b.startSec);
+  const sfxEvents: TimedSfxEvent[] = directSfxPlan({
+    scenes,
+    authored: authoredSfx,
+    options: { density: sfxDensity, totalDurationSec: timelineEndSec },
+  });
 
   const analysis =
     bgmMode === 'auto'

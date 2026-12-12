@@ -1,4 +1,5 @@
 import type { BgmMood } from '../types/script';
+import { toContextTime, type ScheduleWindow } from './bedRenderer';
 import { createNoiseData, hashString, type NoiseColor } from './noise';
 
 type ToneType = 'sine' | 'triangle' | 'square' | 'sawtooth';
@@ -1736,11 +1737,13 @@ function scheduleChordTone(
   durSec: number,
   peakGain: number,
   options: ToneOptions,
+  window?: ScheduleWindow,
 ): void {
-  if (durSec <= 0.01 || peakGain <= 0.00001) {
+  const at = toContextTime(window, startSec);
+  if (at === null || durSec <= 0.01 || peakGain <= 0.00001) {
     return;
   }
-  const stopSec = startSec + durSec;
+  const stopSec = at + durSec;
   const attack = Math.min(options.attackSec, durSec * 0.5);
   const release = Math.min(options.releaseSec, Math.max(0.01, durSec - attack));
 
@@ -1750,18 +1753,18 @@ function scheduleChordTone(
     // Sum N detuned voices at constant power so more layers do not mean more level.
     const share = 1 / Math.sqrt(options.types.length);
     osc.type = type;
-    osc.frequency.setValueAtTime(midiToHz(midi), startSec);
+    osc.frequency.setValueAtTime(midiToHz(midi), at);
     if (options.detuneCents) {
       osc.detune.setValueAtTime(
         voiceIndex % 2 === 0 ? options.detuneCents : -options.detuneCents,
-        startSec,
+        at,
       );
     }
 
-    gain.gain.setValueAtTime(0.0001, startSec);
-    gain.gain.linearRampToValueAtTime(peakGain * share, startSec + attack);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peakGain * share, at + attack);
     if (options.sustain) {
-      const releaseStart = Math.max(startSec + attack, stopSec - release);
+      const releaseStart = Math.max(at + attack, stopSec - release);
       gain.gain.setValueAtTime(peakGain * share, releaseStart);
       gain.gain.linearRampToValueAtTime(0.0001, stopSec);
     } else {
@@ -1770,7 +1773,7 @@ function scheduleChordTone(
 
     osc.connect(gain);
     gain.connect(destination);
-    osc.start(startSec);
+    osc.start(at);
     osc.stop(stopSec + 0.02);
   });
 }
@@ -1782,26 +1785,31 @@ function scheduleKick(
   startSec: number,
   spec: KickSpec,
   hitIndex: number,
+  window?: ScheduleWindow,
 ): void {
+  const at = toContextTime(window, startSec);
+  if (at === null) {
+    return;
+  }
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(spec.fromHz, startSec);
+  osc.frequency.setValueAtTime(spec.fromHz, at);
   osc.frequency.exponentialRampToValueAtTime(
     spec.toHz,
-    startSec + Math.min(0.16, spec.durSec * 0.45),
+    at + Math.min(0.16, spec.durSec * 0.45),
   );
-  gain.gain.setValueAtTime(0.0001, startSec);
-  gain.gain.linearRampToValueAtTime(spec.gain, startSec + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, startSec + spec.durSec);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(spec.gain, at + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + spec.durSec);
   osc.connect(gain);
   gain.connect(destination);
-  osc.start(startSec);
-  osc.stop(startSec + spec.durSec + 0.02);
+  osc.start(at);
+  osc.stop(at + spec.durSec + 0.02);
 
   if (spec.clickGain > 0) {
     scheduleNoiseHit(ctx, destination, buffer, {
-      startSec,
+      startSec: at,
       durSec: 0.02,
       peak: spec.clickGain,
       filter: 'highpass',
@@ -1829,9 +1837,11 @@ function scheduleNoiseHit(
   destination: AudioNode,
   buffer: AudioBuffer,
   options: NoiseHitOptions,
+  window?: ScheduleWindow,
 ): void {
-  const { startSec, durSec, peak } = options;
-  if (durSec <= 0.005 || peak <= 0.00001) {
+  const { durSec, peak } = options;
+  const startSec = toContextTime(window, options.startSec);
+  if (startSec === null || durSec <= 0.005 || peak <= 0.00001) {
     return;
   }
   const source = ctx.createBufferSource();
@@ -1878,6 +1888,7 @@ function scheduleFill(
   limitSec: number,
   spec: NoiseHitSpec,
   hitBase: number,
+  window?: ScheduleWindow,
 ): void {
   const steps = 8;
   const startBeat = beatsPerBar - 1;
@@ -1886,8 +1897,12 @@ function scheduleFill(
     if (t >= limitSec) {
       break;
     }
+    const at = toContextTime(window, t);
+    if (at === null) {
+      continue;
+    }
     scheduleNoiseHit(ctx, destination, buffer, {
-      startSec: t,
+      startSec: at,
       durSec: 0.05,
       peak: spec.gain * (0.3 + (0.7 * i) / steps),
       filter: spec.filter,
@@ -1906,26 +1921,28 @@ function scheduleRiser(
   durSec: number,
   peak: number,
   hitIndex: number,
+  window?: ScheduleWindow,
 ): void {
-  if (durSec <= 0.05 || peak <= 0.00001) {
+  const at = toContextTime(window, startSec);
+  if (at === null || durSec <= 0.05 || peak <= 0.00001) {
     return;
   }
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(420, startSec);
-  filter.frequency.exponentialRampToValueAtTime(5200, startSec + durSec * 0.96);
-  filter.Q.setValueAtTime(1.2, startSec);
+  filter.frequency.setValueAtTime(420, at);
+  filter.frequency.exponentialRampToValueAtTime(5200, at + durSec * 0.96);
+  filter.Q.setValueAtTime(1.2, at);
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, startSec);
-  gain.gain.linearRampToValueAtTime(peak, startSec + durSec * 0.85);
-  gain.gain.exponentialRampToValueAtTime(0.0001, startSec + durSec);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(peak, at + durSec * 0.85);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + durSec);
   source.connect(filter);
   filter.connect(gain);
   gain.connect(destination);
-  source.start(startSec, (hitIndex * 0.021) % Math.max(0.2, buffer.duration - durSec - 0.05));
-  source.stop(startSec + durSec + 0.01);
+  source.start(at, (hitIndex * 0.021) % Math.max(0.2, buffer.duration - durSec - 0.05));
+  source.stop(at + durSec + 0.01);
 }
 
 function scheduleSubBoom(
@@ -1933,22 +1950,46 @@ function scheduleSubBoom(
   destination: AudioNode,
   startSec: number,
   peak: number,
+  window?: ScheduleWindow,
 ): void {
-  if (peak <= 0.00001) {
+  const at = toContextTime(window, startSec);
+  if (at === null || peak <= 0.00001) {
     return;
   }
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(64, startSec);
-  osc.frequency.exponentialRampToValueAtTime(30, startSec + 1.1);
-  gain.gain.setValueAtTime(0.0001, startSec);
-  gain.gain.linearRampToValueAtTime(peak, startSec + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, startSec + 1.4);
+  osc.frequency.setValueAtTime(64, at);
+  osc.frequency.exponentialRampToValueAtTime(30, at + 1.1);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(peak, at + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.4);
   osc.connect(gain);
   gain.connect(destination);
-  osc.start(startSec);
-  osc.stop(startSec + 1.45);
+  osc.start(at);
+  osc.stop(at + 1.45);
+}
+
+/**
+ * Longest node a mood can create, which is how much pre-roll a windowed render
+ * needs before the region it keeps.
+ */
+export function getBgmBarSec(mood: BgmMood): number {
+  if (mood === 'none') {
+    return 0;
+  }
+  const blueprint = BGM_BLUEPRINTS[mood];
+  const barSec = (60 / blueprint.bpm) * blueprint.beatsPerBar;
+  const longestNote = Math.max(
+    barSec,
+    blueprint.bass?.noteSec ?? 0,
+    blueprint.pulse?.noteSec ?? 0,
+    blueprint.arp?.noteSec ?? 0,
+    blueprint.melody?.noteSec ?? 0,
+    ...blueprint.voices.map((voice) => voice.noteSec),
+    1.45,
+  );
+  return longestNote;
 }
 
 /**
@@ -1958,12 +1999,17 @@ function scheduleSubBoom(
  * register per layer, an 8-bar arrangement (density) curve and a genre-correct
  * drum pattern. Everything is derived from the bar index — no accumulators, no
  * Math.random — so the preview and the export worker render identical audio.
+ *
+ * `window` restricts node creation to one slice of the timeline for windowed
+ * rendering. Bars are still walked from the start so voicing and hit offsets
+ * stay identical to a full render.
  */
 export function scheduleProceduralBgm(
   ctx: BaseAudioContext,
   destination: AudioNode,
   mood: BgmMood,
   durationSec: number,
+  window?: ScheduleWindow,
 ): void {
   if (mood === 'none' || !(durationSec > 0)) {
     return;
@@ -1972,6 +2018,8 @@ export function scheduleProceduralBgm(
   const beatSec = 60 / blueprint.bpm;
   const barSec = beatSec * blueprint.beatsPerBar;
   const totalBars = Math.ceil(durationSec / barSec);
+  const originSec = window?.originSec ?? 0;
+  const windowEndSec = window ? Math.min(durationSec, window.endSec) : durationSec;
 
   const sampleRate = ctx.sampleRate > 0 ? ctx.sampleRate : 48000;
   const buffers = new Map<NoiseColor, AudioBuffer>();
@@ -2028,15 +2076,29 @@ export function scheduleProceduralBgm(
       return voicing[index % voicing.length];
     };
 
-    toneFilter.frequency.setValueAtTime(
-      blueprint.filterHz[0] +
-        (blueprint.filterHz[1] - blueprint.filterHz[0]) * density,
-      barStart,
-    );
-    toneFilter.frequency.linearRampToValueAtTime(
-      blueprint.filterHz[1],
-      barEnd,
-    );
+    if (barStart >= windowEndSec) {
+      continue;
+    }
+
+    if (barEnd > originSec) {
+      const filterStart =
+        blueprint.filterHz[0] +
+        (blueprint.filterHz[1] - blueprint.filterHz[0]) * density;
+      const startAt = barStart - originSec;
+      if (startAt < 0) {
+        const covered = (originSec - barStart) / (barEnd - barStart);
+        toneFilter.frequency.setValueAtTime(
+          filterStart + (blueprint.filterHz[1] - filterStart) * covered,
+          0,
+        );
+      } else {
+        toneFilter.frequency.setValueAtTime(filterStart, startAt);
+      }
+      toneFilter.frequency.linearRampToValueAtTime(
+        blueprint.filterHz[1],
+        barEnd - originSec,
+      );
+    }
 
     if (pad && density >= pad.minDensity) {
       voicing.forEach((midi, i) => {
@@ -2054,6 +2116,7 @@ export function scheduleProceduralBgm(
             releaseSec: 0.35,
             sustain: true,
           },
+          window,
         );
       });
     }
@@ -2075,7 +2138,7 @@ export function scheduleProceduralBgm(
           attackSec: 0.008,
           releaseSec: 0.12,
           sustain: bass.sustain ?? false,
-        });
+        }, window);
       }
     }
 
@@ -2095,7 +2158,7 @@ export function scheduleProceduralBgm(
           attackSec: 0.004,
           releaseSec: 0.05,
           sustain: false,
-        });
+        }, window);
       }
     }
 
@@ -2113,7 +2176,7 @@ export function scheduleProceduralBgm(
           attackSec: 0.006,
           releaseSec: 0.14,
           sustain: false,
-        });
+        }, window);
       }
     }
 
@@ -2133,7 +2196,7 @@ export function scheduleProceduralBgm(
           attackSec: 0.005,
           releaseSec: 0.1,
           sustain: false,
-        });
+        }, window);
       }
     }
 
@@ -2152,7 +2215,7 @@ export function scheduleProceduralBgm(
           attackSec: 0.03,
           releaseSec: 0.25,
           sustain: false,
-        });
+        }, window);
       });
     }
 
@@ -2166,7 +2229,7 @@ export function scheduleProceduralBgm(
             break;
           }
           hitIndex += 1;
-          scheduleKick(ctx, drumDest, noiseBuffer('white'), t, drums.kick, hitIndex);
+          scheduleKick(ctx, drumDest, noiseBuffer('white'), t, drums.kick, hitIndex, window);
         }
         for (const beat of drums.kick.ghostBeats ?? []) {
           const t = barStart + beat * beatSec;
@@ -2181,6 +2244,7 @@ export function scheduleProceduralBgm(
             t,
             { ...drums.kick, gain: (drums.kick.ghostGain ?? drums.kick.gain * 0.4) * level },
             hitIndex,
+            window,
           );
         }
       }
@@ -2208,7 +2272,7 @@ export function scheduleProceduralBgm(
             hitIndex,
             toneHz: spec.toneHz,
             toneGain: spec.toneGain,
-          });
+          }, window);
         }
         for (const beat of spec.ghostBeats ?? []) {
           const t = barStart + beat * beatSec;
@@ -2224,7 +2288,7 @@ export function scheduleProceduralBgm(
             hz: spec.hz,
             q: spec.q,
             hitIndex,
-          });
+          }, window);
         }
       }
 
@@ -2245,6 +2309,7 @@ export function scheduleProceduralBgm(
           durationSec,
           drums.snare,
           hitIndex,
+          window,
         );
       }
     }
@@ -2257,6 +2322,7 @@ export function scheduleProceduralBgm(
           destination,
           Math.min(barStart, Math.max(0, durationSec - 0.05)),
           accents.subBoomGain * level,
+          window,
         );
       }
       const barsToRiserEnd = blueprint.sectionBars - 1 - sectionBar;
@@ -2274,6 +2340,7 @@ export function scheduleProceduralBgm(
           Math.min(barSec, durationSec - barStart),
           accents.riserGain,
           hitIndex,
+          window,
         );
       }
     }
