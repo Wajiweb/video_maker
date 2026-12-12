@@ -25,7 +25,7 @@ import {
   Upload,
 } from 'lucide-react';
 import {
-  alignOfflineWordRatio,
+  alignSpeechAware,
   alignWithGroqWhisper,
   buildTapSyncedTimeline,
 } from '../audio/aligner';
@@ -87,7 +87,7 @@ const SCENE_BAR_COLORS: Record<SceneType, string> = {
 
 const SYNC_MODE_LABEL: Record<SyncMode, string> = {
   groq_whisper: 'Groq Whisper Word-Sync',
-  offline_ratio: 'Offline Smart Word-Ratio',
+  offline_ratio: 'Offline Speech-Map Sync',
   tap_sync: 'Interactive Tap-to-Sync',
 };
 
@@ -192,16 +192,55 @@ export function Step3VoiceAndSync({
 
   const applyOfflineSync = useCallback(
     (buf: AudioBuffer, targetScript: MasterScript, notify = false) => {
-      const synced = alignOfflineWordRatio(targetScript.scenes, buf.duration);
+      const synced = alignSpeechAware(targetScript.scenes, buf);
       onTimelineChange(synced, 'offline_ratio');
       if (notify) {
         toast.success(
-          'Offline Word-Ratio sync complete',
-          `Aligned ${synced.length} scenes across ${buf.duration.toFixed(1)}s.`,
+          'Offline speech sync complete',
+          `Aligned ${synced.length} scenes to the speech in ${buf.duration.toFixed(1)}s.`,
         );
       }
     },
     [onTimelineChange, toast],
+  );
+
+  /**
+   * New audio means every timestamp is stale. Word-level sync is the only way
+   * captions land on the voice, so it runs by itself when a Groq key is set;
+   * otherwise the waveform map does the best it can offline.
+   */
+  const syncVoiceover = useCallback(
+    async (buf: AudioBuffer, targetScript: MasterScript) => {
+      if (!settings.groqApiKey.trim()) {
+        applyOfflineSync(buf, targetScript);
+        return;
+      }
+
+      setIsSyncingGroq(true);
+      try {
+        const synced = await alignWithGroqWhisper(
+          targetScript.scenes,
+          buf,
+          settings.groqApiKey,
+        );
+        onTimelineChange(synced, 'groq_whisper');
+        toast.success(
+          'Word-level sync complete',
+          `Aligned ${synced.length} scenes to the voiceover.`,
+        );
+      } catch (err) {
+        applyOfflineSync(buf, targetScript);
+        toast.info(
+          'Used offline speech sync',
+          err instanceof Error
+            ? err.message
+            : 'Word-level alignment was unavailable.',
+        );
+      } finally {
+        setIsSyncingGroq(false);
+      }
+    },
+    [applyOfflineSync, onTimelineChange, settings.groqApiKey, toast],
   );
 
   const ingestFile = useCallback(
@@ -215,7 +254,7 @@ export function Step3VoiceAndSync({
           `${file.name} (${decoded.duration.toFixed(1)}s, ${decoded.sampleRate} Hz)`,
         );
         if (script) {
-          applyOfflineSync(decoded, script, false);
+          await syncVoiceover(decoded, script);
         }
       } catch (err) {
         toast.error(
@@ -226,7 +265,7 @@ export function Step3VoiceAndSync({
         setIsDecoding(false);
       }
     },
-    [applyOfflineSync, onAudioChange, script, toast],
+    [onAudioChange, script, syncVoiceover, toast],
   );
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -297,7 +336,7 @@ export function Step3VoiceAndSync({
         'Gemini TTS generated',
         `Synthesized ${result.audioBuffer.duration.toFixed(1)}s across ${result.chunksGenerated} chunk(s).`,
       );
-      applyOfflineSync(result.audioBuffer, script, false);
+      await syncVoiceover(result.audioBuffer, script);
     } catch (err) {
       toast.error(
         'Gemini TTS failed',
@@ -827,10 +866,10 @@ export function Step3VoiceAndSync({
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
               <Clock className="h-3.5 w-3.5 text-info" />
-              Offline Word-Ratio
+              Offline Speech-Map
             </span>
             <span className="text-[11px] text-fg-3">
-              100% offline punctuation-weighted pacing
+              100% offline: detects speech &amp; pauses in the waveform
             </span>
           </button>
 
@@ -931,8 +970,8 @@ export function Step3VoiceAndSync({
               No timeline aligned yet
             </p>
             <p className="mt-1 text-xs text-fg-3 max-w-sm">
-              Upload or generate a voiceover track on the left, then pick Groq Word-Sync,
-              Offline Word-Ratio, or Tap-to-Sync.
+              Upload or generate a voiceover track on the left — timings sync to the
+              voice automatically, or use Groq Word-Sync / Tap-to-Sync.
             </p>
           </div>
         ) : (

@@ -1,6 +1,11 @@
 import type { Scene } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
 import { encodeMono16kWav, type AudioBufferLike } from './audioUtils';
+import {
+  detectSpeechSegments,
+  totalSpeechSec,
+  type SpeechSegment,
+} from './speechMap';
 
 export interface WhisperWord {
   word: string;
@@ -116,10 +121,300 @@ export function alignOfflineWordRatio(
   return synced;
 }
 
+type BreakKind = 'none' | 'clause' | 'sentence';
+
+interface SpeechToken {
+  sceneIndex: number;
+  wordIndex: number;
+  display: string;
+  weight: number;
+  breakKind: BreakKind;
+}
+
+function breakKindOf(word: string): BreakKind {
+  if (/[.!?…]["')]*$/.test(word)) return 'sentence';
+  if (/[,;:—–-]["')]*$/.test(word)) return 'clause';
+  return 'none';
+}
+
+/** Speech time only: pauses come from the audio, so punctuation adds no weight. */
+function speechWeight(word: string): number {
+  const clean = word.replace(/[^\p{L}\p{N}]/gu, '');
+  return Math.max(0.6, clean.length * 0.14 + 0.5);
+}
+
+/** The silence that contains (or sits closest to) the span between two times. */
+function gapBetween(
+  segments: readonly SpeechSegment[],
+  fromSec: number,
+  toSec: number,
+  toleranceSec: number,
+): { startSec: number; endSec: number } | null {
+  let best: { startSec: number; endSec: number } | null = null;
+  let bestDistance = Infinity;
+  for (let i = 0; i < segments.length - 1; i += 1) {
+    const gap = { startSec: segments[i].endSec, endSec: segments[i + 1].startSec };
+    const distance =
+      fromSec > gap.endSec
+        ? fromSec - gap.endSec
+        : toSec < gap.startSec
+          ? gap.startSec - toSec
+          : 0;
+    if (distance <= toleranceSec && distance < bestDistance) {
+      best = gap;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * Mode 2b: offline alignment driven by the waveform.
+ *
+ * Words are laid onto detected speech rather than onto the clock, so a breath
+ * before the first sentence or a pause between two scenes no longer drags every
+ * later caption off the voice. Detected pauses are matched to the punctuation
+ * that asks for them, and scenes are cut in the middle of the pause — the way an
+ * editor cuts a talking head.
+ */
+export function alignSpeechAware(
+  scenes: Scene[],
+  buffer: AudioBufferLike,
+): SyncedScene[] {
+  if (scenes.length === 0) {
+    return [];
+  }
+
+  const durationSec =
+    buffer.duration ??
+    (buffer.sampleRate > 0 ? buffer.length / buffer.sampleRate : 0);
+  const segments = detectSpeechSegments(buffer);
+  const speechSec = totalSpeechSec(segments);
+  if (segments.length === 0 || speechSec < 0.1 || !Number.isFinite(durationSec)) {
+    return alignOfflineWordRatio(scenes, durationSec);
+  }
+
+  const tokens: SpeechToken[] = [];
+  const sceneTokens: string[][] = scenes.map((scene, sceneIndex) => {
+    const words = tokenizeDisplayWords(scene.narration);
+    words.forEach((display, wordIndex) => {
+      tokens.push({
+        sceneIndex,
+        wordIndex,
+        display,
+        weight: speechWeight(display),
+        breakKind: breakKindOf(display),
+      });
+    });
+    return words;
+  });
+
+  if (tokens.length === 0) {
+    return alignOfflineWordRatio(scenes, durationSec);
+  }
+
+  const totalWeight =
+    tokens.reduce((sum, token) => sum + token.weight, 0) || tokens.length;
+  const secondsPerWeight = speechSec / totalWeight;
+
+  // Where each break falls if speech ran at a constant rate, in voiced seconds.
+  const breakPositions: number[] = [];
+  let weightCursor = 0;
+  tokens.forEach((token, index) => {
+    weightCursor += token.weight;
+    breakPositions[index] = weightCursor * secondsPerWeight;
+  });
+
+  // Voiced seconds through the end of each phrase of speech, in time order.
+  const cumulativeSpeechThrough: number[] = [];
+  let speechCursor = 0;
+  for (let i = 0; i < segments.length; i += 1) {
+    speechCursor += segments[i].endSec - segments[i].startSec;
+    cumulativeSpeechThrough[i] = speechCursor;
+  }
+
+  const gaps: Array<{ index: number; speechPos: number }> = [];
+  for (let i = 0; i < segments.length - 1; i += 1) {
+    gaps.push({ index: i, speechPos: cumulativeSpeechThrough[i] });
+  }
+
+  // Hand each detected pause to the punctuation that asks for one, in order.
+  // The constant-rate guess can be off by the size of the pauses themselves, so
+  // the window is generous; monotonic order is what keeps the match honest.
+  const sentenceTolerance = Math.max(0.6, speechSec * 0.35);
+  const clauseTolerance = Math.max(0.35, speechSec * 0.2);
+  const breakGap = new Map<number, number>();
+  let nextBreak = 0;
+  for (const gap of gaps) {
+    let best = -1;
+    let bestCost = Infinity;
+    for (let k = nextBreak; k < tokens.length - 1; k += 1) {
+      const kind = tokens[k].breakKind;
+      if (kind === 'none') continue;
+      const position = breakPositions[k];
+      if (position > gap.speechPos + sentenceTolerance) break;
+      const distance = Math.abs(position - gap.speechPos);
+      const tolerance =
+        kind === 'sentence' ? sentenceTolerance : clauseTolerance;
+      if (distance > tolerance) continue;
+      const cost = distance - (kind === 'sentence' ? 0.15 : 0);
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = k;
+      }
+    }
+    if (best >= 0) {
+      breakGap.set(best, gap.index);
+      nextBreak = best + 1;
+    }
+  }
+
+  // Split the script into one contiguous run of words per phrase of speech. A
+  // pause the punctuation asks for claims the gap it is closest to; a pause the
+  // script never marked is split by how much of the remaining speech it holds.
+  const segmentLastToken = new Array<number>(segments.length - 1).fill(-1);
+  for (const [tokenIndex, gapIndex] of breakGap) {
+    segmentLastToken[gapIndex] = tokenIndex;
+  }
+  for (let i = 0; i < segmentLastToken.length; i += 1) {
+    const previous = i === 0 ? -1 : segmentLastToken[i - 1];
+    if (segmentLastToken[i] > previous) continue;
+
+    const speechBefore = i === 0 ? 0 : cumulativeSpeechThrough[i - 1];
+    const share =
+      (cumulativeSpeechThrough[i] - speechBefore) /
+      Math.max(1e-6, speechSec - speechBefore);
+    const remainingWeight =
+      tokens
+        .slice(previous + 1)
+        .reduce((sum, token) => sum + token.weight, 0) || 1;
+
+    let last = previous;
+    let seen = 0;
+    let bestDistance = Infinity;
+    for (let t = previous + 1; t < tokens.length; t += 1) {
+      seen += tokens[t].weight;
+      const midpoint = (seen - tokens[t].weight / 2) / remainingWeight;
+      const distance = Math.abs(midpoint - share);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        last = t;
+      }
+    }
+    segmentLastToken[i] = last;
+  }
+
+  // Every phrase fills its own stretch of speech, so no word ever straddles a
+  // pause and no caption is left hanging in silence.
+  const starts = new Array<number>(tokens.length);
+  const ends = new Array<number>(tokens.length);
+  let firstToken = 0;
+  for (let s = 0; s < segments.length; s += 1) {
+    const lastToken =
+      s < segments.length - 1 ? segmentLastToken[s] : tokens.length - 1;
+    const spanWeight =
+      tokens
+        .slice(firstToken, lastToken + 1)
+        .reduce((sum, token) => sum + token.weight, 0) || 1;
+    const spanSec = segments[s].endSec - segments[s].startSec;
+    let cursor = segments[s].startSec;
+
+    for (let t = firstToken; t <= lastToken; t += 1) {
+      const duration = (tokens[t].weight / spanWeight) * spanSec;
+      starts[t] = cursor;
+      ends[t] = Math.min(
+        segments[s].endSec,
+        Math.max(cursor + 0.02, cursor + duration),
+      );
+      cursor = ends[t];
+    }
+    firstToken = lastToken + 1;
+  }
+
+  for (let i = 1; i < tokens.length; i += 1) {
+    if (starts[i] < ends[i - 1]) starts[i] = ends[i - 1];
+    if (ends[i] <= starts[i]) ends[i] = starts[i] + 0.02;
+  }
+
+  const safeTotal = Math.max(
+    durationSec,
+    ends[tokens.length - 1],
+    scenes.length * 0.2,
+  );
+
+  // Cut each scene in the pause between its last word and the next scene's first.
+  const firstTokenOfScene = scenes.map((_, sceneIndex) =>
+    tokens.findIndex((token) => token.sceneIndex === sceneIndex),
+  );
+  const lastTokenOfScene = scenes.map((_, sceneIndex) => {
+    let last = -1;
+    tokens.forEach((token, index) => {
+      if (token.sceneIndex === sceneIndex) last = index;
+    });
+    return last;
+  });
+
+  const bounds: Array<{ startSec: number; endSec: number }> = [];
+  for (let sceneIndex = 0; sceneIndex < scenes.length; sceneIndex += 1) {
+    const previousEnd =
+      sceneIndex === 0 ? 0 : bounds[sceneIndex - 1].endSec;
+    let endSec: number;
+
+    if (sceneIndex === scenes.length - 1) {
+      endSec = safeTotal;
+    } else {
+      const lastToken = lastTokenOfScene[sceneIndex];
+      const nextFirst = firstTokenOfScene[sceneIndex + 1];
+      if (lastToken < 0 || nextFirst < 0) {
+        endSec = previousEnd + Math.max(0.05, safeTotal / (scenes.length * 4));
+      } else {
+        const matchedGap = breakGap.get(lastToken);
+        if (matchedGap !== undefined) {
+          endSec =
+            (segments[matchedGap].endSec + segments[matchedGap + 1].startSec) / 2;
+        } else {
+          const gap = gapBetween(
+            segments,
+            ends[lastToken],
+            starts[nextFirst],
+            0.4,
+          );
+          endSec = gap
+            ? (gap.startSec + gap.endSec) / 2
+            : (ends[lastToken] + starts[nextFirst]) / 2;
+        }
+      }
+      endSec = Math.max(previousEnd + 0.05, Math.min(safeTotal, endSec));
+    }
+
+    bounds.push({
+      startSec: Number(previousEnd.toFixed(3)),
+      endSec: Number(endSec.toFixed(3)),
+    });
+  }
+
+  return scenes.map((scene, sceneIndex) => {
+    const { startSec, endSec } = bounds[sceneIndex];
+    const words: TimedWord[] = tokens
+      .map((token, index) => ({ token, index }))
+      .filter(({ token }) => token.sceneIndex === sceneIndex)
+      .map(({ token, index }) => {
+        const start = Math.max(startSec, Math.min(endSec - 0.01, starts[index]));
+        const end = Math.max(start + 0.01, Math.min(endSec, ends[index]));
+        return {
+          word: sceneTokens[sceneIndex][token.wordIndex],
+          startSec: Number(start.toFixed(3)),
+          endSec: Number(end.toFixed(3)),
+        };
+      });
+
+    return { ...scene, startSec, endSec, words };
+  });
+}
+
 /**
  * Mode 3: Builds timeline from user Space-bar tap boundaries and interpolates words within each window.
- */
-export function buildTapSyncedTimeline(
+ */export function buildTapSyncedTimeline(
   scenes: Scene[],
   tapStartsSec: number[],
   totalDurationSec: number,
@@ -220,6 +515,43 @@ interface ScriptWordRef {
 }
 
 /**
+ * Whisper is reliable about which word comes when, but it is sloppy about the
+ * edges: the first word of a phrase often starts before the voice does and the
+ * last one runs into the silence. Snap those edges onto the detected speech.
+ */
+function snapWhisperWordsToSpeech<T extends { start: number; end: number }>(
+  words: T[],
+  segments: readonly SpeechSegment[],
+): void {
+  const TOLERANCE_SEC = 0.2;
+  for (const segment of segments) {
+    let onsetIndex = -1;
+    let onsetDistance = Infinity;
+    let offsetIndex = -1;
+    let offsetDistance = Infinity;
+    words.forEach((word, index) => {
+      const onset = Math.abs(word.start - segment.startSec);
+      if (onset <= TOLERANCE_SEC && onset < onsetDistance) {
+        onsetDistance = onset;
+        onsetIndex = index;
+      }
+      const offset = Math.abs(word.end - segment.endSec);
+      if (offset <= TOLERANCE_SEC && offset < offsetDistance) {
+        offsetDistance = offset;
+        offsetIndex = index;
+      }
+    });
+    if (onsetIndex >= 0) words[onsetIndex].start = segment.startSec;
+    if (offsetIndex >= 0) words[offsetIndex].end = segment.endSec;
+  }
+  for (let i = 1; i < words.length; i += 1) {
+    if (words[i].start < words[i - 1].end) {
+      words[i].start = Math.min(words[i - 1].end, words[i].end - 0.02);
+    }
+  }
+}
+
+/**
  * Monotonic fuzzy alignment between script narration tokens and Groq Whisper word timestamps.
  * Falls back gracefully for unmatched tokens via linear interpolation between nearest matched anchors.
  */
@@ -227,6 +559,7 @@ export function alignTranscriptWordsToScenes(
   scenes: Scene[],
   whisperWords: WhisperWord[],
   totalDurationSec: number,
+  speech?: readonly SpeechSegment[],
 ): SyncedScene[] {
   if (scenes.length === 0) {
     return [];
@@ -240,6 +573,10 @@ export function alignTranscriptWordsToScenes(
       end: Math.max(w.start + 0.02, w.end),
     }))
     .filter((w) => w.norm.length > 0);
+
+  if (speech && speech.length > 0) {
+    snapWhisperWordsToSpeech(cleanWhisper, speech);
+  }
 
   if (cleanWhisper.length === 0) {
     return alignOfflineWordRatio(scenes, totalDurationSec);
@@ -398,6 +735,16 @@ export function alignTranscriptWordsToScenes(
         const nextFirstStart = resolvedStart[nextSceneIndices[0]];
         const currentLastEnd = resolvedEnd[lastIdx];
         endSec = (currentLastEnd + nextFirstStart) / 2;
+        if (speech && speech.length > 0) {
+          // Cut inside the breath between the scenes, not on a word.
+          const gap = gapBetween(
+            speech,
+            currentLastEnd,
+            nextFirstStart,
+            0.4,
+          );
+          if (gap) endSec = (gap.startSec + gap.endSec) / 2;
+        }
       } else {
         endSec = resolvedEnd[lastIdx];
       }
@@ -506,5 +853,10 @@ export async function alignWithGroqWhisper(
 
   const totalDuration =
     audioBuffer.duration ?? audioBuffer.length / audioBuffer.sampleRate;
-  return alignTranscriptWordsToScenes(scenes, whisperWords, totalDuration);
+  return alignTranscriptWordsToScenes(
+    scenes,
+    whisperWords,
+    totalDuration,
+    detectSpeechSegments(audioBuffer),
+  );
 }

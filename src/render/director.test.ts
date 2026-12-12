@@ -107,6 +107,52 @@ describe('getCaptionChunks & getActiveCaptionChunk', () => {
     expect(state2?.chunk.words.map((w) => w.word)).toEqual(['sonar', 'heard']);
     expect(state2?.activeWordIndex).toBe(1);
   });
+
+  it('shows nothing before the voice starts and leaves shortly after it ends', () => {
+    const late: TimedWord[] = [
+      { word: 'Nobody', startSec: 1.4, endSec: 1.8 },
+      { word: 'believed', startSec: 1.8, endSec: 2.3 },
+    ];
+
+    expect(getActiveCaptionChunk(late, 0)).toBeNull();
+    expect(getActiveCaptionChunk(late, 1.2)).toBeNull();
+    expect(getActiveCaptionChunk(late, 1.5)).not.toBeNull();
+    expect(getActiveCaptionChunk(late, 2.4)).not.toBeNull();
+    expect(getActiveCaptionChunk(late, 2.75)).toBeNull();
+  });
+
+  it('holds the caption through a short breath and hands over to the next chunk', () => {
+    const paused: TimedWord[] = [
+      { word: 'The', startSec: 0, endSec: 0.3 },
+      { word: 'door', startSec: 0.3, endSec: 0.6 },
+      { word: 'slammed', startSec: 0.6, endSec: 1.0 },
+      { word: 'Then', startSec: 1.5, endSec: 1.8 },
+      { word: 'silence', startSec: 1.8, endSec: 2.3 },
+    ];
+
+    // 0.5 s pause: the first chunk stays up instead of blinking out.
+    expect(getActiveCaptionChunk(paused, 1.2)?.chunk.words[0].word).toBe('The');
+    expect(getActiveCaptionChunk(paused, 1.45)?.chunk.words[0].word).toBe('Then');
+  });
+
+  it('breaks a chunk at a sentence end and at a pause in the voice', () => {
+    const punctuated: TimedWord[] = [
+      { word: 'He', startSec: 0, endSec: 0.2 },
+      { word: 'left.', startSec: 0.2, endSec: 0.5 },
+      { word: 'Nobody', startSec: 0.5, endSec: 0.9 },
+      { word: 'saw', startSec: 0.9, endSec: 1.2 },
+      { word: 'it', startSec: 1.2, endSec: 1.4 },
+      { word: 'happen', startSec: 2.4, endSec: 2.9 },
+    ];
+
+    const chunks = getCaptionChunks(punctuated, 3);
+
+    expect(chunks.map((c) => c.words.map((w) => w.word))).toEqual([
+      ['He', 'left.'],
+      ['Nobody', 'saw', 'it'],
+      ['happen'],
+    ]);
+  });
 });
 
 describe('resolveBeatTime & camera boundary clamping', () => {

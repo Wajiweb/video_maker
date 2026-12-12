@@ -3,10 +3,43 @@ import { SAMPLE_3_SCENE_SCRIPT } from '../prompts/masterPrompt';
 import type { Scene } from '../types/script';
 import {
   alignOfflineWordRatio,
+  alignSpeechAware,
   alignTranscriptWordsToScenes,
   buildTapSyncedTimeline,
   type WhisperWord,
 } from './aligner';
+
+const SAMPLE_RATE = 16000;
+
+/** A voice-like buffer: voiced spans separated by real silence. */
+function makeVoice(totalSec: number, spans: Array<[number, number]>) {
+  const length = Math.round(SAMPLE_RATE * totalSec);
+  const data = new Float32Array(length);
+  for (const [start, end] of spans) {
+    for (
+      let i = Math.round(start * SAMPLE_RATE);
+      i < Math.round(end * SAMPLE_RATE);
+      i += 1
+    ) {
+      const t = i / SAMPLE_RATE;
+      const envelope =
+        Math.min(1, (t - start) / 0.02) * Math.min(1, (end - t) / 0.02);
+      data[i] = 0.3 * envelope * Math.sin(2 * Math.PI * 160 * t);
+    }
+  }
+  let seed = 12345;
+  for (let i = 0; i < length; i += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    data[i] += ((seed / 0xffffffff) * 2 - 1) * 0.002;
+  }
+  return {
+    sampleRate: SAMPLE_RATE,
+    numberOfChannels: 1,
+    length,
+    duration: totalSec,
+    getChannelData: () => data,
+  };
+}
 
 describe('alignTranscriptWordsToScenes', () => {
   it('aligns Whisper words across scenes monotonically even with minor transcription mismatches', () => {
@@ -156,6 +189,79 @@ describe('alignOfflineWordRatio', () => {
     expect(dur1).toBeGreaterThan(dur0);
     expect(synced[0].words).toHaveLength(4);
     expect(synced[1].words).toHaveLength(4);
+  });
+});
+
+describe('alignSpeechAware', () => {
+  const scenes: Scene[] = [
+    {
+      ...SAMPLE_3_SCENE_SCRIPT.scenes[0],
+      narration: 'One two three four five.',
+    },
+    {
+      ...SAMPLE_3_SCENE_SCRIPT.scenes[1],
+      narration: 'Six seven eight nine ten.',
+    },
+  ];
+
+  it('puts every word inside the speech and cuts the scene in the pause', () => {
+    // 1 s of lead-in silence, a 1.2 s pause, then 2.4 s of trailing silence.
+    const voice = makeVoice(9, [
+      [1, 3.2],
+      [4.4, 6.6],
+    ]);
+
+    const synced = alignSpeechAware(scenes, voice);
+
+    expect(synced).toHaveLength(2);
+    // The first caption waits for the voice instead of starting at t=0.
+    expect(synced[0].words[0].startSec).toBeGreaterThan(0.9);
+    expect(synced[0].words[0].startSec).toBeLessThan(1.1);
+    // No word is spoken into the pause.
+    const lastOfFirst = synced[0].words[synced[0].words.length - 1];
+    expect(lastOfFirst.endSec).toBeLessThan(3.35);
+    expect(synced[1].words[0].startSec).toBeGreaterThan(4.3);
+    // The cut sits in the middle of the silence between the two scenes.
+    expect(synced[0].endSec).toBeGreaterThan(3.5);
+    expect(synced[0].endSec).toBeLessThan(4.1);
+    expect(synced[1].startSec).toBe(synced[0].endSec);
+    expect(synced[1].endSec).toBe(9);
+  });
+
+  it('keeps words monotonic, in bounds and inside the voiced spans', () => {
+    const voice = makeVoice(12, [
+      [0.4, 2.4],
+      [3.4, 5.4],
+      [7.4, 9.4],
+    ]);
+
+    const synced = alignSpeechAware(scenes, voice);
+
+    for (const scene of synced) {
+      for (let i = 0; i < scene.words.length; i += 1) {
+        const word = scene.words[i];
+        expect(word.startSec).toBeGreaterThanOrEqual(scene.startSec);
+        expect(word.endSec).toBeLessThanOrEqual(scene.endSec);
+        expect(word.endSec).toBeGreaterThan(word.startSec);
+        if (i > 0) {
+          expect(word.startSec).toBeGreaterThanOrEqual(
+            scene.words[i - 1].startSec,
+          );
+        }
+        const insideSpeech =
+          (word.startSec >= 0.3 && word.endSec <= 2.5) ||
+          (word.startSec >= 3.3 && word.endSec <= 5.5) ||
+          (word.startSec >= 7.3 && word.endSec <= 9.5);
+        expect(insideSpeech).toBe(true);
+      }
+    }
+  });
+
+  it('falls back to the word-ratio split when the audio holds no speech', () => {
+    const silence = makeVoice(6, []);
+    const synced = alignSpeechAware(scenes, silence);
+
+    expect(synced).toEqual(alignOfflineWordRatio(scenes, 6));
   });
 });
 

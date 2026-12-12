@@ -222,8 +222,28 @@ export function findActiveSceneAtTime(
   };
 }
 
+/** A caption may lead the voice by a frame or two; the eye needs it early, not late. */
+export const CAPTION_LEAD_SEC = 0.06;
+/** How long a caption stays up after its last word. */
+export const CAPTION_TAIL_SEC = 0.3;
+/** A pause up to this long keeps the current caption on screen instead of blinking out. */
+export const CAPTION_HOLD_SEC = 0.9;
+/** A pause at least this long is a phrase break: the next chunk starts there. */
+const PHRASE_BREAK_SEC = 0.45;
+
+function endsSentence(word: string): boolean {
+  return /[.!?…]["')]*$/.test(word);
+}
+
+function endsClause(word: string): boolean {
+  return /[,;:—–-]["')]*$/.test(word);
+}
+
 /**
- * Splits timed words into retention caption chunks of 2–4 words without orphan 1-word tails.
+ * Splits timed words into caption chunks the way an editor reads a script:
+ * break at a sentence, at a clause once the chunk has some weight, or at a
+ * pause in the voice — never in the middle of a phrase just to hit a count.
+ * `chunkSize` stays the upper bound so long lines still fit the frame.
  */
 export function getCaptionChunks(
   words: TimedWord[],
@@ -239,12 +259,36 @@ export function getCaptionChunks(
 
   while (idx < words.length) {
     const remaining = words.length - idx;
-    let take = target;
-    if (remaining === target + 1 && target >= 3) {
-      // Avoid 1-word orphan at end: split 4 words as 2 + 2
-      take = 2;
-    } else if (remaining < target) {
-      take = remaining;
+    let take = Math.min(target, remaining);
+
+    // Shorten to the first phrase break inside the chunk.
+    let broke = false;
+    for (let k = 1; k < take; k += 1) {
+      const last = words[idx + k - 1];
+      const next = words[idx + k];
+      const pause = next.startSec - last.endSec >= PHRASE_BREAK_SEC;
+      if (
+        endsSentence(last.word) ||
+        (pause && k >= 2) ||
+        (endsClause(last.word) && k >= 2)
+      ) {
+        take = k;
+        broke = true;
+        break;
+      }
+    }
+
+    if (!broke && remaining === target + 1 && target >= 3) {
+      // Avoid a 1-word orphan at the end — unless the voice really does pause
+      // before it, in which case that word is its own phrase.
+      const orphan = words[idx + take];
+      const before = words[idx + take - 1];
+      const orphanIsPhrase =
+        endsSentence(before.word) ||
+        orphan.startSec - before.endSec >= PHRASE_BREAK_SEC;
+      if (!orphanIsPhrase) {
+        take = 2;
+      }
     }
 
     const slice = words.slice(idx, idx + take);
@@ -259,6 +303,13 @@ export function getCaptionChunks(
   return chunks;
 }
 
+/**
+ * The caption on screen at `timeSec`, or null when the voice is silent.
+ *
+ * Captions are tied to speech, not to the scene: nothing is drawn before the
+ * first word, a chunk holds through a short breath, and the last chunk leaves
+ * shortly after the voice stops instead of sitting there until the cut.
+ */
 export function getActiveCaptionChunk(
   words: TimedWord[],
   timeSec: number,
@@ -268,25 +319,32 @@ export function getActiveCaptionChunk(
     return null;
   }
 
-  let chosen = chunks[0];
   for (let i = 0; i < chunks.length; i += 1) {
-    const candidate = chunks[i];
-    if (timeSec < candidate.endSec) {
-      chosen = candidate;
-      break;
+    const chunk = chunks[i];
+    const next = chunks[i + 1];
+    const visibleFrom = Math.max(0, chunk.startSec - CAPTION_LEAD_SEC);
+    const nextFrom = next ? Math.max(0, next.startSec - CAPTION_LEAD_SEC) : 0;
+    const pauseAfter = next ? next.startSec - chunk.endSec : Infinity;
+    const visibleUntil =
+      next && pauseAfter <= CAPTION_HOLD_SEC
+        ? nextFrom
+        : chunk.endSec + CAPTION_TAIL_SEC;
+
+    if (timeSec < visibleFrom || timeSec >= visibleUntil) {
+      continue;
     }
-    chosen = candidate;
+
+    let activeWordIndex = 0;
+    for (let w = 0; w < chunk.words.length; w += 1) {
+      if (timeSec >= chunk.words[w].startSec) {
+        activeWordIndex = w;
+      }
+    }
+
+    return { chunk, activeWordIndex };
   }
 
-  let activeWordIndex = 0;
-  for (let i = 0; i < chosen.words.length; i += 1) {
-    const w = chosen.words[i];
-    if (timeSec >= w.startSec) {
-      activeWordIndex = i;
-    }
-  }
-
-  return { chunk: chosen, activeWordIndex };
+  return null;
 }
 
 function lookupImage(
