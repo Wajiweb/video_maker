@@ -261,6 +261,23 @@ export const SFX_OPTIONS = [
   'damru',
   'om',
   'flute',
+  // Ambience & environment
+  'wind',
+  'rain',
+  'fire_crackle',
+  'engine',
+  'footsteps',
+  'door_creak',
+  'siren',
+  // Detail & reaction
+  'typing',
+  'sword',
+  'glass_break',
+  'crowd_gasp',
+  'notification',
+  // Cinematic accents
+  'sub_drop',
+  'braam',
 ] as const;
 
 export const SCRIPT_FORMATS = ['story', 'rules', 'pov'] as const;

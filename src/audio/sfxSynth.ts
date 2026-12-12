@@ -528,27 +528,149 @@ function addReverb(
 
 interface FinalizeSpec {
   drive?: number;
-  peak?: number;
+  /** Loudness of the loudest 50 ms window, in dBFS. */
+  loudnessDb?: number;
+  /** Hard ceiling applied after the loudness gain. */
+  ceiling?: number;
   fadeInSec?: number;
   fadeOutSec?: number;
   highPassHz?: number;
+  /** Low-pass that shaves the harsh top octave. */
+  airCutHz?: number;
 }
 
+/**
+ * Per-sound loudness targets. Peak-normalising everything made sustained sounds
+ * (drones, noise beds, the tail of an explosion) as hot as a snare, which is
+ * what makes procedural effects jump out and hurt. Levels are set by how long a
+ * sound holds the ear, not by how tall its waveform is.
+ */
+const LOUDNESS_DB: Partial<Record<ExtendedSfxType, number>> = {
+  deep_boom: -13,
+  boom: -13,
+  impact: -13,
+  explosion: -13,
+  thunder: -14,
+  punch: -15,
+  thud: -16,
+  slam: -14,
+  stab: -16,
+  sting: -15,
+  heartbeat: -18,
+  whoosh: -19,
+  swoosh: -20,
+  whip: -19,
+  arrow: -19,
+  wingflap: -19,
+  jump: -19,
+  riser: -17,
+  reveal: -19,
+  suspense: -21,
+  om: -21,
+  flute: -20,
+  conch: -20,
+  roar: -17,
+  scream: -17,
+  applause: -19,
+  bell: -17,
+  temple_bell: -17,
+  gong: -17,
+  ring: -19,
+  chime: -20,
+  success: -20,
+  levelup: -20,
+  coin: -20,
+  cash: -20,
+  ding: -20,
+  pop: -21,
+  shutter: -21,
+  glitch: -19,
+  laser: -19,
+  zap: -19,
+  damru: -19,
+  tick: -24,
+  click: -24,
+  wind: -22,
+  rain: -22,
+  fire_crackle: -22,
+  engine: -19,
+  footsteps: -22,
+  door_creak: -22,
+  siren: -21,
+  typing: -24,
+  sword: -19,
+  glass_break: -18,
+  crowd_gasp: -19,
+  notification: -21,
+  sub_drop: -14,
+  braam: -15,
+};
+
+const DEFAULT_LOUDNESS_DB = -18;
+
+/**
+ * Where the top octave gets shaved. Noise-based effects are the ones that read
+ * as hiss and stab the ear, so they get a lower cut than tonal or percussive
+ * sounds.
+ */
+const AIR_CUT_HZ: Partial<Record<ExtendedSfxType, number>> = {
+  whoosh: 6000,
+  swoosh: 6000,
+  whip: 6000,
+  arrow: 6500,
+  wingflap: 6500,
+  riser: 6500,
+  applause: 6500,
+  roar: 6000,
+  scream: 6500,
+  thunder: 6000,
+  explosion: 6500,
+  cash: 7000,
+  coin: 7500,
+  chime: 8000,
+  glitch: 7000,
+  shutter: 7500,
+  stab: 7500,
+  jump: 7000,
+  zap: 7000,
+  laser: 7500,
+  wind: 5500,
+  rain: 6000,
+  fire_crackle: 6500,
+  typing: 7500,
+  glass_break: 7500,
+  crowd_gasp: 6500,
+  sword: 7500,
+  siren: 7000,
+};
+
+const DEFAULT_AIR_CUT_HZ = 9000;
+
+/**
+ * Normalises by loudness instead of peak: the loudest 50 ms window is brought to
+ * the sound's target, then a soft ceiling catches whatever peak that produces.
+ */
 function finalize(
   buffer: Float32Array,
   sampleRate: number,
+  sfx: ExtendedSfxType,
   spec: FinalizeSpec = {},
 ): Float32Array {
   const {
     drive = 1.4,
-    peak: targetPeak = 0.86,
-    fadeInSec = 0.001,
+    loudnessDb = LOUDNESS_DB[sfx] ?? DEFAULT_LOUDNESS_DB,
+    ceiling = 0.62,
+    fadeInSec = 0.002,
     fadeOutSec = 0.03,
     highPassHz = 28,
+    airCutHz = AIR_CUT_HZ[sfx] ?? DEFAULT_AIR_CUT_HZ,
   } = spec;
 
   if (highPassHz > 0) {
     applySvf(buffer, sampleRate, 'highpass', highPassHz, 0.707);
+  }
+  if (airCutHz > 0 && airCutHz < sampleRate * 0.45) {
+    applySvf(buffer, sampleRate, 'lowpass', airCutHz, 0.707);
   }
 
   const fadeIn = Math.max(1, Math.round(fadeInSec * sampleRate));
@@ -564,19 +686,32 @@ function finalize(
   }
   const preGain = rawPeak > 1e-6 ? 1 / rawPeak : 1;
 
-  let peak = 0;
   for (let i = 0; i < buffer.length; i += 1) {
     let value = Math.tanh(buffer[i] * preGain * drive);
     if (i < fadeIn) value *= i / fadeIn;
     const remaining = buffer.length - 1 - i;
     if (remaining < fadeOut) value *= remaining / fadeOut;
     buffer[i] = value;
-    const abs = Math.abs(value);
-    if (abs > peak) peak = abs;
   }
-  if (peak > 1e-6) {
-    const scale = targetPeak / peak;
-    for (let i = 0; i < buffer.length; i += 1) buffer[i] *= scale;
+
+  const window = Math.min(buffer.length, Math.max(1, Math.round(sampleRate * 0.05)));
+  const hop = Math.max(1, Math.floor(window / 4));
+  let loudest = 0;
+  for (let start = 0; start + window <= buffer.length; start += hop) {
+    let sum = 0;
+    for (let i = start; i < start + window; i += 1) sum += buffer[i] * buffer[i];
+    const rms = Math.sqrt(sum / window);
+    if (rms > loudest) loudest = rms;
+  }
+  if (loudest < 1e-6) {
+    return buffer;
+  }
+
+  const gain = Math.pow(10, loudnessDb / 20) / loudest;
+  for (let i = 0; i < buffer.length; i += 1) {
+    // Soft ceiling: linear for anything under ~60% of the limit, so the body of
+    // the sound keeps its level and only stray peaks are rounded off.
+    buffer[i] = ceiling * Math.tanh((buffer[i] * gain) / ceiling);
   }
   return buffer;
 }
@@ -839,7 +974,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.3, wet: 0.26 },
-      finalize: { drive: 1.7, peak: 0.9 },
+      finalize: { drive: 1.7 },
     };
   },
 
@@ -893,7 +1028,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.9, wet: 0.24 },
-      finalize: { drive: 1.8, peak: 0.9 },
+      finalize: { drive: 1.8 },
     };
   },
 
@@ -948,7 +1083,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.95, wet: 0.28 },
-      finalize: { drive: 1.9, peak: 0.9 },
+      finalize: { drive: 1.9 },
     };
   },
 
@@ -1005,7 +1140,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.5, wet: 0.34 },
-      finalize: { drive: 2.2, peak: 0.92 },
+      finalize: { drive: 2.2 },
     };
   },
 
@@ -1177,7 +1312,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.1, wet: 0.08 },
-      finalize: { drive: 1.2, peak: 0.8 },
+      finalize: { drive: 1.2 },
     };
   },
 
@@ -1198,7 +1333,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
       attackSec: 0.0008,
       decaySec: 0.006,
     });
-    return { buffer, finalize: { drive: 1.1, peak: 0.72, fadeOutSec: 0.01 } };
+    return { buffer, finalize: { drive: 1.1, fadeOutSec: 0.01 } };
   },
 
   tick: (ctx) => {
@@ -1219,7 +1354,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.08, wet: 0.06 },
-      finalize: { drive: 1.1, peak: 0.74, fadeOutSec: 0.01 },
+      finalize: { drive: 1.1, fadeOutSec: 0.01 },
     };
   },
 
@@ -1242,7 +1377,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.7, wet: 0.22 },
-      finalize: { drive: 1.1, peak: 0.78 },
+      finalize: { drive: 1.1 },
     };
   },
 
@@ -1268,7 +1403,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.1, wet: 0.26 },
-      finalize: { drive: 1.05, peak: 0.76 },
+      finalize: { drive: 1.05 },
     };
   },
 
@@ -1295,7 +1430,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.35, wet: 0.14 },
-      finalize: { drive: 1.15, peak: 0.78 },
+      finalize: { drive: 1.15 },
     };
   },
 
@@ -1325,7 +1460,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.3, wet: 0.13 },
-      finalize: { drive: 1.15, peak: 0.78 },
+      finalize: { drive: 1.15 },
     };
   },
 
@@ -1348,7 +1483,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.6, wet: 0.26 },
-      finalize: { drive: 1.15, peak: 0.8 },
+      finalize: { drive: 1.15 },
     };
   },
 
@@ -1379,7 +1514,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 2.1, wet: 0.3 },
-      finalize: { drive: 1.2, peak: 0.82 },
+      finalize: { drive: 1.2 },
     };
   },
 
@@ -1411,7 +1546,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 2.2, wet: 0.3 },
-      finalize: { drive: 1.25, peak: 0.84 },
+      finalize: { drive: 1.25 },
     };
   },
 
@@ -1442,7 +1577,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.9, wet: 0.24 },
-      finalize: { drive: 1.1, peak: 0.78 },
+      finalize: { drive: 1.1 },
     };
   },
 
@@ -1471,7 +1606,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.9, wet: 0.24 },
-      finalize: { drive: 1.1, peak: 0.8 },
+      finalize: { drive: 1.1 },
     };
   },
 
@@ -1511,7 +1646,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.9, wet: 0.24 },
-      finalize: { drive: 1.1, peak: 0.78 },
+      finalize: { drive: 1.1 },
     };
   },
 
@@ -1566,7 +1701,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.4, wet: 0.16 },
-      finalize: { drive: 1.2, peak: 0.76 },
+      finalize: { drive: 1.2 },
     };
   },
 
@@ -1601,7 +1736,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.9, wet: 0.28 },
-      finalize: { drive: 1.3, peak: 0.8 },
+      finalize: { drive: 1.3 },
     };
   },
 
@@ -1652,7 +1787,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.45, wet: 0.2 },
-      finalize: { drive: 1.5, peak: 0.86 },
+      finalize: { drive: 1.5 },
     };
   },
 
@@ -1701,7 +1836,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.6, wet: 0.3 },
-      finalize: { drive: 1.4, peak: 0.84 },
+      finalize: { drive: 1.4 },
     };
   },
 
@@ -1778,7 +1913,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.2, wet: 0.28 },
-      finalize: { drive: 1.7, peak: 0.88 },
+      finalize: { drive: 1.7 },
     };
   },
 
@@ -1823,7 +1958,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.8, wet: 0.26 },
-      finalize: { drive: 1.8, peak: 0.86 },
+      finalize: { drive: 1.8 },
     };
   },
 
@@ -1855,7 +1990,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 0.15, wet: 0.08 },
-      finalize: { drive: 1.6, peak: 0.8 },
+      finalize: { drive: 1.6 },
     };
   },
 
@@ -1963,7 +2098,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.9, wet: 0.34 },
-      finalize: { drive: 1.8, peak: 0.9 },
+      finalize: { drive: 1.8 },
     };
   },
 
@@ -2008,7 +2143,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.0, wet: 0.28 },
-      finalize: { drive: 2, peak: 0.88 },
+      finalize: { drive: 2 },
     };
   },
 
@@ -2049,7 +2184,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.3, wet: 0.28 },
-      finalize: { drive: 1.5, peak: 0.82 },
+      finalize: { drive: 1.5 },
     };
   },
 
@@ -2105,7 +2240,7 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.9, wet: 0.3 },
-      finalize: { drive: 1.3, peak: 0.82 },
+      finalize: { drive: 1.3 },
     };
   },
 
@@ -2137,7 +2272,549 @@ const RECIPES: Record<ExtendedSfxType, Recipe> = {
     return {
       buffer,
       reverb: { decaySec: 1.1, wet: 0.26 },
-      finalize: { drive: 1.2, peak: 0.8 },
+      finalize: { drive: 1.2 },
+    };
+  },
+
+  // ---- ambience & environment ----------------------------------------------
+
+  wind: (ctx) => {
+    const buffer = ctx.mk(3.2);
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.9,
+      amp: 0.8,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 320,
+      midFreq: 780,
+      endFreq: 380,
+      peakAt: 0.45,
+      q: 1.6,
+      shape: 'swell',
+      seed: ctx.seed,
+    });
+    addNoise(buffer, ctx.sr, {
+      startSec: 0.3,
+      durationSec: 2.4,
+      amp: 0.45,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 900,
+      midFreq: 1500,
+      endFreq: 950,
+      peakAt: 0.5,
+      q: 3.2,
+      shape: 'swell',
+      seed: ctx.salt(1),
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.9,
+      amp: 0.35,
+      color: 'brown',
+      mode: 'lowpass',
+      startFreq: 150,
+      endFreq: 110,
+      shape: 'swell',
+      peakAt: 0.45,
+      seed: ctx.salt(2),
+    });
+    return { buffer, reverb: { decaySec: 0.9, wet: 0.2 } };
+  },
+
+  rain: (ctx) => {
+    const buffer = ctx.mk(2.8);
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.5,
+      amp: 0.5,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 1800,
+      endFreq: 2400,
+      q: 0.7,
+      shape: 'swell',
+      peakAt: 0.3,
+      seed: ctx.seed,
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.5,
+      amp: 0.3,
+      color: 'brown',
+      mode: 'lowpass',
+      startFreq: 260,
+      endFreq: 220,
+      shape: 'swell',
+      peakAt: 0.3,
+      seed: ctx.salt(1),
+    });
+    addGrains(buffer, ctx.sr, {
+      durationSec: 2.4,
+      count: 90,
+      grainSec: 0.02,
+      amp: 0.5,
+      color: 'white',
+      freqLo: 1500,
+      freqHi: 4200,
+      q: 1.2,
+      ampJitter: 0.8,
+      seed: ctx.salt(2),
+    });
+    return { buffer, reverb: { decaySec: 0.5, wet: 0.12 } };
+  },
+
+  fire_crackle: (ctx) => {
+    const buffer = ctx.mk(2.6);
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.3,
+      amp: 0.35,
+      color: 'brown',
+      mode: 'lowpass',
+      startFreq: 340,
+      endFreq: 300,
+      shape: 'swell',
+      peakAt: 0.25,
+      seed: ctx.seed,
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.3,
+      amp: 0.18,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 700,
+      endFreq: 900,
+      q: 0.9,
+      shape: 'swell',
+      peakAt: 0.25,
+      seed: ctx.salt(1),
+    });
+    addGrains(buffer, ctx.sr, {
+      durationSec: 2.2,
+      count: 46,
+      grainSec: 0.012,
+      amp: 0.9,
+      color: 'white',
+      freqLo: 1400,
+      freqHi: 5200,
+      q: 1.6,
+      ampJitter: 1,
+      seed: ctx.salt(2),
+    });
+    return { buffer, reverb: { decaySec: 0.4, wet: 0.1 } };
+  },
+
+  engine: (ctx) => {
+    const buffer = ctx.mk(2.6);
+    [62, 93, 124].forEach((freq, index) => {
+      addTone(buffer, ctx.sr, {
+        durationSec: 2.2,
+        freqStart: freq * 0.8,
+        freqEnd: freq * 1.25,
+        amp: 0.5 - index * 0.12,
+        waveform: 'saw',
+        shape: 'swell',
+        peakAt: 0.4,
+      });
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.2,
+      amp: 0.3,
+      color: 'brown',
+      mode: 'bandpass',
+      startFreq: 260,
+      endFreq: 420,
+      q: 1.2,
+      shape: 'swell',
+      peakAt: 0.4,
+      seed: ctx.seed,
+    });
+    for (let index = 0; index < 26; index += 1) {
+      addTransient(buffer, ctx.sr, {
+        startSec: index * 0.082,
+        amp: 0.16,
+        freq: 520,
+        q: 1.1,
+        decaySec: 0.005,
+        seed: ctx.salt(index),
+      });
+    }
+    return {
+      buffer,
+      reverb: { decaySec: 0.6, wet: 0.16 },
+      finalize: { drive: 1.5 },
+    };
+  },
+
+  footsteps: (ctx) => {
+    const buffer = ctx.mk(1.7);
+    for (let index = 0; index < 5; index += 1) {
+      const at = index * 0.31;
+      addNoise(buffer, ctx.sr, {
+        startSec: at,
+        durationSec: 0.13,
+        amp: 0.85,
+        color: 'pink',
+        mode: 'bandpass',
+        startFreq: 420,
+        endFreq: 240,
+        q: 1.3,
+        shape: 'decay',
+        attackSec: 0.004,
+        decaySec: 0.035,
+        seed: ctx.salt(index),
+      });
+      addTransient(buffer, ctx.sr, {
+        startSec: at,
+        amp: 0.3,
+        freq: 1300,
+        q: 1,
+        decaySec: 0.004,
+        seed: ctx.salt(index + 20),
+      });
+      addNoise(buffer, ctx.sr, {
+        startSec: at + 0.06,
+        durationSec: 0.07,
+        amp: 0.2,
+        color: 'white',
+        mode: 'bandpass',
+        startFreq: 2600,
+        endFreq: 1800,
+        q: 1.2,
+        shape: 'decay',
+        attackSec: 0.003,
+        decaySec: 0.02,
+        seed: ctx.salt(index + 40),
+      });
+    }
+    return { buffer, reverb: { decaySec: 0.35, wet: 0.18 } };
+  },
+
+  door_creak: (ctx) => {
+    const buffer = ctx.mk(1.5);
+    addTone(buffer, ctx.sr, {
+      durationSec: 1.05,
+      freqStart: 210,
+      freqEnd: 330,
+      amp: 0.4,
+      waveform: 'saw',
+      shape: 'swell',
+      peakAt: 0.5,
+      vibratoHz: 9,
+      vibratoDepth: 0.035,
+    });
+    addTone(buffer, ctx.sr, {
+      durationSec: 1.05,
+      freqStart: 317,
+      freqEnd: 498,
+      amp: 0.22,
+      waveform: 'saw',
+      shape: 'swell',
+      peakAt: 0.55,
+      vibratoHz: 13,
+      vibratoDepth: 0.04,
+    });
+    addGrains(buffer, ctx.sr, {
+      durationSec: 1.0,
+      count: 70,
+      grainSec: 0.01,
+      amp: 0.45,
+      color: 'white',
+      freqLo: 900,
+      freqHi: 2600,
+      q: 2.2,
+      ampJitter: 0.9,
+      density: 'bell',
+      seed: ctx.salt(1),
+    });
+    return {
+      buffer,
+      reverb: { decaySec: 0.5, wet: 0.2 },
+      finalize: { drive: 1.4 },
+    };
+  },
+
+  siren: (ctx) => {
+    const buffer = ctx.mk(2.4);
+    addTone(buffer, ctx.sr, {
+      durationSec: 2.1,
+      freqStart: 560,
+      freqEnd: 1120,
+      amp: 0.5,
+      waveform: 'saw',
+      shape: 'swell',
+      peakAt: 0.2,
+      harmonics: [{ ratio: 2, amp: 0.2 }],
+    });
+    addTone(buffer, ctx.sr, {
+      durationSec: 2.1,
+      freqStart: 1120,
+      freqEnd: 560,
+      amp: 0.4,
+      waveform: 'saw',
+      shape: 'swell',
+      peakAt: 0.2,
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.1,
+      amp: 0.1,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 1500,
+      endFreq: 2200,
+      q: 1.4,
+      shape: 'swell',
+      peakAt: 0.2,
+      seed: ctx.seed,
+    });
+    return {
+      buffer,
+      reverb: { decaySec: 0.9, wet: 0.26 },
+      finalize: { drive: 1.3 },
+    };
+  },
+
+  typing: (ctx) => {
+    const buffer = ctx.mk(1.6);
+    for (let index = 0; index < 14; index += 1) {
+      const at = index * 0.1 + ((index * 37) % 5) * 0.006;
+      addTransient(buffer, ctx.sr, {
+        startSec: at,
+        amp: 0.55,
+        freq: 2100,
+        q: 1.2,
+        decaySec: 0.003,
+        seed: ctx.salt(index),
+      });
+      addNoise(buffer, ctx.sr, {
+        startSec: at,
+        durationSec: 0.05,
+        amp: 0.3,
+        color: 'pink',
+        mode: 'bandpass',
+        startFreq: 700,
+        endFreq: 500,
+        q: 1.3,
+        shape: 'decay',
+        attackSec: 0.002,
+        decaySec: 0.012,
+        seed: ctx.salt(index + 30),
+      });
+    }
+    return { buffer, reverb: { decaySec: 0.25, wet: 0.12 } };
+  },
+
+  // ---- detail & reaction ---------------------------------------------------
+
+  sword: (ctx) => {
+    const buffer = ctx.mk(0.9);
+    addNoise(buffer, ctx.sr, {
+      durationSec: 0.26,
+      amp: 0.7,
+      color: 'white',
+      startFreq: 2600,
+      endFreq: 5200,
+      q: 1.8,
+      shape: 'swell',
+      peakAt: 0.6,
+      seed: ctx.seed,
+    });
+    addModal(buffer, ctx.sr, {
+      startSec: 0.12,
+      baseFreq: 1750,
+      amp: 0.5,
+      durationSec: 0.7,
+      partials: metalPartials([1, 2.32, 3.87, 5.13], 0.42),
+      beatHz: 2.5,
+    });
+    return { buffer, reverb: { decaySec: 0.5, wet: 0.2 } };
+  },
+
+  glass_break: (ctx) => {
+    const buffer = ctx.mk(1.2);
+    addTransient(buffer, ctx.sr, {
+      amp: 0.9,
+      freq: 3200,
+      q: 0.8,
+      decaySec: 0.006,
+      seed: ctx.seed,
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 0.12,
+      amp: 0.6,
+      color: 'white',
+      mode: 'highpass',
+      startFreq: 2200,
+      endFreq: 3400,
+      q: 0.8,
+      shape: 'decay',
+      attackSec: 0.001,
+      decaySec: 0.03,
+      seed: ctx.salt(1),
+    });
+    addModal(buffer, ctx.sr, {
+      baseFreq: 2100,
+      amp: 0.4,
+      durationSec: 0.4,
+      partials: GLASS_PARTIALS.map((ratio, index) => ({
+        ratio,
+        amp: 1 / (1 + index * 0.4),
+        decaySec: 0.09 / (1 + index * 0.4),
+      })),
+    });
+    addGrains(buffer, ctx.sr, {
+      startSec: 0.03,
+      durationSec: 0.7,
+      count: 38,
+      grainSec: 0.012,
+      amp: 0.55,
+      color: 'white',
+      freqLo: 2400,
+      freqHi: 6200,
+      q: 2.4,
+      ampJitter: 0.9,
+      seed: ctx.salt(2),
+    });
+    return { buffer, reverb: { decaySec: 0.5, wet: 0.18 } };
+  },
+
+  crowd_gasp: (ctx) => {
+    const buffer = ctx.mk(1.7);
+    addNoise(buffer, ctx.sr, {
+      durationSec: 1.0,
+      amp: 0.7,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 600,
+      midFreq: 1250,
+      endFreq: 720,
+      peakAt: 0.25,
+      q: 1.4,
+      shape: 'swell',
+      seed: ctx.seed,
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 1.0,
+      amp: 0.35,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 1900,
+      midFreq: 2700,
+      endFreq: 1900,
+      peakAt: 0.25,
+      q: 1.8,
+      shape: 'swell',
+      seed: ctx.salt(1),
+    });
+    addGrains(buffer, ctx.sr, {
+      durationSec: 0.9,
+      count: 30,
+      grainSec: 0.09,
+      amp: 0.3,
+      color: 'pink',
+      freqLo: 500,
+      freqHi: 1400,
+      q: 2.2,
+      ampJitter: 0.7,
+      density: 'bell',
+      seed: ctx.salt(2),
+    });
+    return { buffer, reverb: { decaySec: 0.9, wet: 0.3 } };
+  },
+
+  notification: (ctx) => {
+    const buffer = ctx.mk(0.9);
+    [0, 0.13].forEach((at, index) => {
+      addTone(buffer, ctx.sr, {
+        startSec: at,
+        durationSec: 0.45,
+        freqStart: index === 0 ? 880 : 1318.5,
+        amp: 0.5,
+        shape: 'decay',
+        attackSec: 0.006,
+        decaySec: 0.13,
+        harmonics: [{ ratio: 2, amp: 0.14 }],
+      });
+    });
+    addTransient(buffer, ctx.sr, {
+      amp: 0.18,
+      freq: 2400,
+      q: 1,
+      decaySec: 0.003,
+      seed: ctx.seed,
+    });
+    return { buffer, reverb: { decaySec: 0.45, wet: 0.18 } };
+  },
+
+  // ---- cinematic accents ---------------------------------------------------
+
+  sub_drop: (ctx) => {
+    const buffer = ctx.mk(2.0);
+    addTone(buffer, ctx.sr, {
+      durationSec: 1.6,
+      freqStart: 130,
+      freqEnd: 34,
+      amp: 0.9,
+      shape: 'decay',
+      attackSec: 0.01,
+      decaySec: 0.55,
+      harmonics: [
+        { ratio: 2, amp: 0.45 },
+        { ratio: 3, amp: 0.25 },
+      ],
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 0.5,
+      amp: 0.35,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 700,
+      endFreq: 260,
+      q: 1.1,
+      shape: 'decay',
+      attackSec: 0.004,
+      decaySec: 0.12,
+      seed: ctx.seed,
+    });
+    return { buffer, reverb: { decaySec: 1.1, wet: 0.2 } };
+  },
+
+  braam: (ctx) => {
+    const buffer = ctx.mk(3.0);
+    [55, 82.4, 110].forEach((freq, index) => {
+      addTone(buffer, ctx.sr, {
+        durationSec: 2.4,
+        freqStart: freq,
+        amp: 0.5 - index * 0.1,
+        waveform: 'saw',
+        shape: 'swell',
+        peakAt: 0.16,
+        harmonics: [
+          { ratio: 2, amp: 0.3 },
+          { ratio: 3, amp: 0.18 },
+        ],
+      });
+    });
+    addNoise(buffer, ctx.sr, {
+      durationSec: 2.4,
+      amp: 0.3,
+      color: 'pink',
+      mode: 'bandpass',
+      startFreq: 420,
+      endFreq: 620,
+      q: 1.3,
+      shape: 'swell',
+      peakAt: 0.16,
+      seed: ctx.seed,
+    });
+    addTransient(buffer, ctx.sr, {
+      amp: 0.4,
+      freq: 900,
+      q: 0.9,
+      decaySec: 0.012,
+      seed: ctx.salt(1),
+    });
+    return {
+      buffer,
+      reverb: { decaySec: 2.0, wet: 0.3 },
+      finalize: { drive: 1.8 },
     };
   },
 };
@@ -2175,7 +2852,7 @@ export function synthesizeSfx(
   if (rendered.reverb) {
     addReverb(rendered.buffer, rate, rendered.reverb);
   }
-  const finalized = finalize(rendered.buffer, rate, rendered.finalize);
+  const finalized = finalize(rendered.buffer, rate, sfx, rendered.finalize);
   SFX_CACHE.set(cacheKey, finalized);
   return finalized;
 }

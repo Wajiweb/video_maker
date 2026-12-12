@@ -60,6 +60,8 @@ const HEAVY_SFX = new Set<ExtendedSfxType>([
   'scream',
   'slam',
   'suspense',
+  'sub_drop',
+  'braam',
 ]);
 
 const LIGHT_SFX = new Set<ExtendedSfxType>([
@@ -72,6 +74,10 @@ const LIGHT_SFX = new Set<ExtendedSfxType>([
   'jump',
   'heartbeat',
   'wingflap',
+  'footsteps',
+  'typing',
+  'notification',
+  'door_creak',
 ]);
 
 export function weightOfSfx(sfx: ExtendedSfxType): SfxWeight {
@@ -158,6 +164,18 @@ const SOUND_WORD_RULES: readonly WordRule[] = [
   { pattern: /^(laser|beam)$/, sfx: 'laser', score: 520 },
   { pattern: /^(money|cash|rupees|dollars|paid|salary|profit)$/, sfx: 'cash', score: 500 },
   { pattern: /^(heartbeat|pulse)$/, sfx: 'heartbeat', score: 500 },
+  { pattern: /^(rain|raining|rained|rainy|downpour|drizzle)$/, sfx: 'rain', score: 520 },
+  { pattern: /^(wind|windy|winds|storm|stormy|gale|breeze)$/, sfx: 'wind', score: 520 },
+  { pattern: /^(fire|burning|burned|burnt|flames|blaze|blazed)$/, sfx: 'fire_crackle', score: 500 },
+  { pattern: /^(footsteps|footstep|steps|stepped|walked|walking|ran|running)$/, sfx: 'footsteps', score: 480 },
+  { pattern: /^(siren|sirens|alarm|alarms)$/, sfx: 'siren', score: 520 },
+  { pattern: /^(sword|blade|knife|dagger|swords)$/, sfx: 'sword', score: 520 },
+  { pattern: /^(glass|shatter|shattered|shards)$/, sfx: 'glass_break', score: 500 },
+  { pattern: /^(gasp|gasped|gasps)$/, sfx: 'crowd_gasp', score: 480 },
+  { pattern: /^(typed|typing|keyboard|keys|laptop)$/, sfx: 'typing', score: 460 },
+  { pattern: /^(engine|car|cars|bike|motorcycle|vehicle|truck)$/, sfx: 'engine', score: 480 },
+  { pattern: /^(door|doors|creak|creaked|creaking)$/, sfx: 'door_creak', score: 480 },
+  { pattern: /^(message|notification|notified|texted|alert)$/, sfx: 'notification', score: 440 },
 ];
 
 /** Words the narrator leans on. One accent per scene at most. */
