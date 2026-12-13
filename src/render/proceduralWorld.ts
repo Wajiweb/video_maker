@@ -14,6 +14,7 @@ import {
   isKitSceneSetting,
   type KitInk,
 } from './environmentKit';
+import { resolveGroundY } from './stageContract';
 
 export const WHITEBOARD_INK_REVEAL_SEC = 0.7;
 
@@ -32,6 +33,8 @@ export interface ProceduralWorldOptions {
   localTimeSec?: number;
   sceneProgress: number;
   cameraOffsetXFrac: number;
+  /** Vertical camera travel, fraction of frame height. Closeups tilt down. */
+  cameraOffsetYFrac?: number;
   cameraZoom: number;
 }
 
@@ -765,6 +768,13 @@ function drawComicHalftoneCorners(
   ctx.restore();
 }
 
+/** Where the shot currently is, so weather sits inside the frame rather than on top of it. */
+interface WeatherCamera {
+  panPx: number;
+  panYPx: number;
+  zoom: number;
+}
+
 function drawWeatherParticles(
   ctx: ProceduralCanvas2DContext,
   weather: WeatherType,
@@ -773,18 +783,31 @@ function drawWeatherParticles(
   scale: number,
   timeSec: number,
   accent: string,
+  cam: WeatherCamera,
 ): void {
   if (weather === 'none') return;
+
+  const zoomK = 1 + (cam.zoom - 1) * 0.5;
+  /**
+   * Each flake, drop and ember owns a depth: nearer ones are bigger, faster and
+   * swing further when the camera travels, which is what turns a flat curtain of
+   * streaks into volume you can read.
+   */
+  const depthX = (x: number, z: number): number =>
+    width / 2 + (x - width / 2 + cam.panPx * z) * (1 + (cam.zoom - 1) * z);
+  const depthY = (y: number, z: number): number =>
+    height / 2 + (y - height / 2 + cam.panYPx * z) * (1 + (cam.zoom - 1) * z);
 
   ctx.save();
 
   if (weather === 'stars') {
     const count = 48;
     for (let i = 0; i < count; i += 1) {
-      const x = hash01(i * 11.3) * width;
-      const y = hash01(i * 23.7) * height * 0.65;
+      const z = 0.12 + hash01(i * 3.3) * 0.1;
+      const x = depthX(hash01(i * 11.3) * width, z);
+      const y = depthY(hash01(i * 23.7) * height * 0.65, z);
       const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(timeSec * (1.5 + hash01(i) * 2) + i));
-      const r = (1.5 + hash01(i * 5.1) * 2.5) * scale;
+      const r = (1.5 + hash01(i * 5.1) * 2.5) * scale * zoomK;
       ctx.globalAlpha = twinkle;
       ctx.fillStyle = i % 5 === 0 ? accent : '#f8fafc';
       ctx.beginPath();
@@ -797,18 +820,20 @@ function drawWeatherParticles(
 
   if (weather === 'rain') {
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
-    ctx.lineWidth = Math.max(1.2, 2 * scale);
     const count = 64;
     for (let i = 0; i < count; i += 1) {
-      const speed = 780 + hash01(i * 3.7) * 360;
+      const z = 0.35 + hash01(i * 13.1) * 0.65;
+      ctx.lineWidth = Math.max(1, 2.2 * scale * z);
+      ctx.globalAlpha = 0.3 + z * 0.5;
+      const speed = (780 + hash01(i * 3.7) * 360) * (0.55 + z * 0.45);
       const xBase = hash01(i * 17.9) * width;
       const y = ((hash01(i * 29.1) * height + timeSec * speed) % (height + 80)) - 40;
-      const x = (xBase - timeSec * 110) % width;
+      const x = (xBase - timeSec * 110 * z) % width;
       const wrappedX = x < 0 ? x + width : x;
-      const len = (20 + hash01(i * 7.3) * 18) * scale;
+      const len = (20 + hash01(i * 7.3) * 18) * scale * (0.6 + z * 0.6);
       ctx.beginPath();
-      ctx.moveTo(wrappedX, y);
-      ctx.lineTo(wrappedX - 6 * scale, y + len);
+      ctx.moveTo(depthX(wrappedX, z), depthY(y, z));
+      ctx.lineTo(depthX(wrappedX, z) - 6 * scale * z, depthY(y + len, z));
       ctx.stroke();
     }
     ctx.restore();
@@ -819,13 +844,15 @@ function drawWeatherParticles(
     ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
     const count = 45;
     for (let i = 0; i < count; i += 1) {
-      const speed = 60 + hash01(i * 4.3) * 75;
+      const z = 0.35 + hash01(i * 7.9) * 0.65;
+      const speed = (60 + hash01(i * 4.3) * 75) * (0.5 + z * 0.5);
       const y = ((hash01(i * 13.7) * height + timeSec * speed) % (height + 20)) - 10;
-      const drift = Math.sin(timeSec * 1.4 + i) * 24 * scale;
+      const drift = Math.sin(timeSec * 1.4 + i) * 24 * scale * z;
       const x = (hash01(i * 31.1) * width + drift + width) % width;
-      const r = (2.5 + hash01(i * 8.9) * 3.5) * scale;
+      const r = (2.5 + hash01(i * 8.9) * 3.5) * scale * (0.55 + z * 0.6);
+      ctx.globalAlpha = 0.35 + z * 0.55;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(depthX(x, z), depthY(y, z), r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -835,16 +862,17 @@ function drawWeatherParticles(
   if (weather === 'embers') {
     const count = 36;
     for (let i = 0; i < count; i += 1) {
-      const speed = 95 + hash01(i * 6.1) * 110;
+      const z = 0.4 + hash01(i * 11.7) * 0.6;
+      const speed = (95 + hash01(i * 6.1) * 110) * (0.55 + z * 0.45);
       const yProgress = (hash01(i * 19.3) * height + timeSec * speed) % (height + 40);
       const y = height + 20 - yProgress;
-      const sway = Math.sin(timeSec * 3 + i * 1.7) * 28 * scale;
+      const sway = Math.sin(timeSec * 3 + i * 1.7) * 28 * scale * z;
       const x = (hash01(i * 41.3) * width + sway + width) % width;
-      const r = (2 + hash01(i * 2.9) * 3.2) * scale;
-      ctx.globalAlpha = 0.65 + 0.35 * Math.sin(timeSec * 6 + i);
+      const r = (2 + hash01(i * 2.9) * 3.2) * scale * (0.6 + z * 0.6);
+      ctx.globalAlpha = (0.65 + 0.35 * Math.sin(timeSec * 6 + i)) * (0.5 + z * 0.5);
       ctx.fillStyle = i % 2 === 0 ? '#fb923c' : '#fde047';
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(depthX(x, z), depthY(y, z), r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -853,10 +881,11 @@ function drawWeatherParticles(
 
   // fog
   for (let i = 0; i < 4; i += 1) {
+    const z = 0.4 + i * 0.16;
     const driftX = Math.sin(timeSec * 0.35 + i * 1.5) * width * 0.12;
-    const cx = width * (0.2 + i * 0.22) + driftX;
-    const cy = height * (0.58 + (i % 2) * 0.15);
-    const rad = Math.max(width, height) * 0.42;
+    const cx = depthX(width * (0.2 + i * 0.22) + driftX, z);
+    const cy = depthY(height * (0.58 + (i % 2) * 0.15), z);
+    const rad = Math.max(width, height) * 0.42 * zoomK;
     const fogGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
     fogGrad.addColorStop(0, 'rgba(203, 213, 225, 0.16)');
     fogGrad.addColorStop(1, 'rgba(203, 213, 225, 0)');
@@ -871,7 +900,7 @@ function drawCityWorld(
   opts: ProceduralWorldOptions,
   pal: WorldPalette,
 ): void {
-  const { width, height, scale, style, cameraOffsetXFrac } = opts;
+  const { width, height, scale, style, cameraOffsetXFrac, timeSec } = opts;
   const px = cameraOffsetXFrac * width;
 
   // Moon / glowing orb
@@ -912,8 +941,20 @@ function drawCityWorld(
         ctx.fillStyle = pal.litWindow;
         for (let r = 0; r < rows; r += 1) {
           for (let c = 0; c < cols; c += 1) {
-            if (hash01(i * 13 + r * 7 + c * 3 + layerIdx) > 0.45) {
-              ctx.globalAlpha = layerIdx === 1 ? 0.35 : 0.7;
+            const seed = hash01(i * 13 + r * 7 + c * 3 + layerIdx);
+            /**
+             * Windows in the switch-on band flip slowly, so a skyline breathes
+             * like a living block instead of a printed still.
+             */
+            const uncertain = seed > 0.36 && seed <= 0.45;
+            const lit =
+              seed > 0.45 ||
+              (uncertain && Math.sin(timeSec * (0.4 + seed) + seed * 41) > 0);
+            if (lit) {
+              const breath = uncertain
+                ? 0.55 + 0.45 * Math.abs(Math.sin(timeSec * 1.7 + seed * 31))
+                : 1;
+              ctx.globalAlpha = (layerIdx === 1 ? 0.35 : 0.7) * breath;
               ctx.fillRect(
                 bx + bw * (0.16 + c * 0.26),
                 by + 24 * scale + r * 34 * scale,
@@ -927,6 +968,16 @@ function drawCityWorld(
       ctx.restore();
     }
   });
+
+  // Low haze sliding along the skyline gives the depth layers something to move through.
+  ctx.save();
+  ctx.globalAlpha = 0.1;
+  ctx.fillStyle = pal.accent;
+  const hazeX = ((timeSec * 14 * scale) % (width * 1.7)) - width * 0.35 + px * 0.3;
+  ctx.beginPath();
+  ctx.ellipse(hazeX, height * 0.63, width * 0.32, 46 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawForestWorld(
@@ -934,7 +985,7 @@ function drawForestWorld(
   opts: ProceduralWorldOptions,
   pal: WorldPalette,
 ): void {
-  const { width, height, scale, style, cameraOffsetXFrac } = opts;
+  const { width, height, scale, style, cameraOffsetXFrac, timeSec } = opts;
   const px = cameraOffsetXFrac * width;
 
   // Distant hills
@@ -961,11 +1012,17 @@ function drawForestWorld(
       const treeH = height * (tier.h + hash01(i * 5 + tIdx * 19) * 0.08);
       const baseLine = height * tier.baseY;
       const halfW = step * 0.52;
+      /** Rooted at the base, leaning at the crown: a steady wind, not a wobble. */
+      const gust = hash01(i * 3 + tIdx * 29);
+      const lean =
+        Math.sin(timeSec * (0.5 + gust * 0.4) + gust * 6.283) *
+        (tIdx === 1 ? 11 : 6) *
+        scale;
 
       ctx.save();
       ctx.fillStyle = tier.color;
       ctx.beginPath();
-      ctx.moveTo(cx, baseLine - treeH);
+      ctx.moveTo(cx + lean, baseLine - treeH);
       ctx.lineTo(cx + halfW, baseLine);
       ctx.lineTo(cx - halfW, baseLine);
       ctx.closePath();
@@ -977,7 +1034,7 @@ function drawForestWorld(
   // Ground
   ctx.save();
   ctx.fillStyle = pal.nearLayer;
-  ctx.fillRect(0, height * 0.76, width, height * 0.24);
+  ctx.fillRect(0, resolveGroundY(height, 'forest'), width, height);
   ctx.restore();
 }
 
@@ -1030,15 +1087,16 @@ function drawRoomOrOfficeWorld(
   pal: WorldPalette,
   isOffice: boolean,
 ): void {
-  const { width, height, scale, style, cameraOffsetXFrac } = opts;
+  const { width, height, scale, style, cameraOffsetXFrac, timeSec } = opts;
   const px = cameraOffsetXFrac * width * 0.35;
+  const roomFloorY = resolveGroundY(height, isOffice ? 'office' : 'room');
 
   // Back wall & floor
   ctx.save();
   ctx.fillStyle = pal.midLayer;
-  ctx.fillRect(0, 0, width, height * 0.74);
+  ctx.fillRect(0, 0, width, roomFloorY);
   ctx.fillStyle = pal.nearLayer;
-  ctx.fillRect(0, height * 0.74, width, height * 0.26);
+  ctx.fillRect(0, roomFloorY, width, height - roomFloorY);
 
   // Window showing outside sky
   const winW = width * 0.36;
@@ -1050,6 +1108,37 @@ function drawRoomOrOfficeWorld(
   ctx.beginPath();
   ctx.rect(winX, winY, winW, winH);
   applyLayerStyle(ctx, style, scale, pal.outline);
+
+  // Clouds passing behind the glass: an interior with a fixed view reads as a photo.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(winX, winY, winW, winH);
+  ctx.clip();
+  ctx.fillStyle = pal.litWindow;
+  for (let cloud = 0; cloud < 3; cloud += 1) {
+    const drift =
+      (((timeSec * (7 + cloud * 3) * scale + hash01(cloud * 7.7) * winW * 2) %
+        (winW * 1.6)) -
+        winW * 0.3) +
+      winX;
+    const cy = winY + winH * (0.18 + hash01(cloud * 3.1) * 0.42);
+    ctx.globalAlpha = 0.35 + hash01(cloud * 5.3) * 0.25;
+    ctx.beginPath();
+    ctx.ellipse(drift, cy, winW * 0.16, winH * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(
+      drift + winW * 0.1,
+      cy + winH * 0.03,
+      winW * 0.11,
+      winH * 0.07,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+  ctx.restore();
 
   // Window frame crossbars
   ctx.strokeStyle = pal.farLayer;
@@ -1073,9 +1162,9 @@ function drawRoomOrOfficeWorld(
   applyLayerStyle(ctx, style, scale, pal.outline);
 
   if (isOffice) {
-    // Glowing monitor on desk
+    // Glowing monitor on desk, bright enough to read as lit screen content.
     ctx.fillStyle = pal.accent;
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = 0.72 + 0.16 * Math.abs(Math.sin(timeSec * 1.1));
     ctx.fillRect(
       propX + propW * 0.35,
       propY - 58 * scale,
@@ -1161,7 +1250,7 @@ function drawBeachWorld(
 ): void {
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width;
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, 'beach');
   const foam = 'rgba(248, 250, 252, 0.55)';
 
   // Warm low sun over the horizon
@@ -1258,7 +1347,7 @@ function drawMountainWorld(
 ): void {
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width;
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, 'mountain');
 
   // Glowing high-altitude sun
   ctx.save();
@@ -1332,11 +1421,15 @@ function drawMountainWorld(
 
   // Slowly drifting valley clouds
   for (let i = 0; i < 4; i += 1) {
-    const drift = (timeSec * (9 + i * 4) * scale) % (width * 1.4);
+    const span = width * 1.4;
+    const drift = (timeSec * (9 + i * 4) * scale) % span;
+    const u = drift / span;
+    /** Fading at both ends of the lap keeps a wrap from showing as a hard jump. */
+    const seam = Math.min(1, Math.min(u, 1 - u) / 0.12);
     const cx = width * 0.05 + i * width * 0.28 + drift - width * 0.2;
     const cy = height * (0.56 + (i % 2) * 0.05);
     ctx.save();
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.22)';
+    ctx.fillStyle = `rgba(248, 250, 252, ${(0.22 * seam).toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(cx, cy, width * 0.16, 20 * scale, 0, 0, Math.PI * 2);
     ctx.ellipse(cx + width * 0.1, cy + 6 * scale, width * 0.12, 15 * scale, 0, 0, Math.PI * 2);
@@ -1394,7 +1487,7 @@ function drawStadiumWorld(
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width;
   const fieldTop = height * 0.55;
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, 'stadium');
 
   // Tiered bleachers behind the field
   const tiers = [
@@ -1499,7 +1592,7 @@ function drawMarketWorld(
 ): void {
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width;
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, 'market');
   const awningColors = ['#dc2626', '#f59e0b', '#16a34a', '#7c3aed'];
 
   // Distant warm bazaar haze glow
@@ -1622,9 +1715,9 @@ function drawClassroomWorld(
   opts: ProceduralWorldOptions,
   pal: WorldPalette,
 ): void {
-  const { width, height, scale, style, cameraOffsetXFrac } = opts;
+  const { width, height, scale, style, cameraOffsetXFrac, timeSec } = opts;
   const px = cameraOffsetXFrac * width * 0.35;
-  const floorY = height * 0.66;
+  const floorY = resolveGroundY(height, 'classroom');
 
   // Warm interior walls and wooden floor
   ctx.save();
@@ -1664,8 +1757,9 @@ function drawClassroomWorld(
     ctx.restore();
 
     ctx.save();
+    const breath = 0.82 + 0.18 * Math.sin(timeSec * 0.55 + (side + 1) * 2.1);
     const beamGrad = ctx.createLinearGradient(winX, height * 0.15, winX + side * width * 0.32, height * 0.9);
-    beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+    beamGrad.addColorStop(0, `rgba(254, 249, 195, ${(0.34 * breath).toFixed(3)})`);
     beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
@@ -1675,6 +1769,23 @@ function drawClassroomWorld(
     ctx.lineTo(winX + side * width * 0.12, height * 0.92);
     ctx.closePath();
     ctx.fill();
+
+    // Motes carried down the shaft, fading in and out so nothing pops into being.
+    ctx.fillStyle = '#fef9c3';
+    for (let mote = 0; mote < 9; mote += 1) {
+      const seed = hash01(mote * 9.1 + (side + 1) * 17);
+      const life = (timeSec * (0.05 + seed * 0.05) + seed) % 1;
+      const mx =
+        winX +
+        winW * 0.5 +
+        side * width * 0.15 * life +
+        Math.sin(timeSec * 0.8 + mote * 1.7) * 11 * scale;
+      const my = height * (0.14 + life * 0.74);
+      ctx.globalAlpha = 0.42 * Math.sin(life * Math.PI) * breath;
+      ctx.beginPath();
+      ctx.arc(mx, my, Math.max(1.2, (1.4 + seed * 1.8) * scale), 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   });
 
@@ -1744,7 +1855,7 @@ function drawNightRooftopWorld(
 ): void {
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width;
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, 'night_rooftop');
 
   // Deep indigo star field
   for (let i = 0; i < 70; i += 1) {
@@ -1874,7 +1985,7 @@ function drawHospitalWorld(
 ): void {
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width * 0.3;
-  const floorY = height * 0.66;
+  const floorY = resolveGroundY(height, 'hospital');
 
   // Clean clinical walls and reflective floor
   ctx.save();
@@ -2003,7 +2114,7 @@ function drawDesertWorld(
 ): void {
   const { width, height, scale, style, timeSec, cameraOffsetXFrac } = opts;
   const px = cameraOffsetXFrac * width;
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, 'desert');
 
   // Glowing low desert sun with warm halo
   ctx.save();
@@ -2095,7 +2206,7 @@ function drawStageWorld(
   // Stage floor
   ctx.fillStyle = pal.nearLayer;
   ctx.beginPath();
-  ctx.rect(0, height * 0.72, width, height * 0.28);
+  ctx.rect(0, resolveGroundY(height, 'stage'), width, height);
   applyLayerStyle(ctx, style, scale, pal.outline);
 
   // Sweeping spotlights
@@ -2567,7 +2678,7 @@ function drawRoughSketchWorld(
   }
 
   // Horizon / ground line
-  const horizonY = height * 0.68;
+  const horizonY = resolveGroundY(height, setting, 'whiteboard_sketch');
   const horizonLine = gen.line(-20, horizonY, width + 20, horizonY, {
     stroke,
     strokeWidth: sw,
@@ -2759,7 +2870,7 @@ function drawStickmanInkStage(
   const gen = createRoughGenerator(seed);
   const ink = pal.outline;
   const sw = Math.max(2, 3.4 * scale);
-  const groundY = height * 0.66;
+  const groundY = resolveGroundY(height, setting, 'stick_figure');
 
   // Sketchbook dot grid (light) / faint starfield dust (dark).
   ctx.save();
@@ -3295,19 +3406,37 @@ function drawSettingWorld(
 }
 
 /**
+ * The world half of the shot camera: zoom about screen center, then tilt with
+ * the camera. Horizontal travel stays per-layer because each depth here carries
+ * its own parallax factor, while no layer tilts at all on its own.
+ */
+function applyWorldCamera(ctx: ProceduralCanvas2DContext, opts: ProceduralWorldOptions): void {
+  const { width, height, cameraZoom } = opts;
+  const tiltY = (opts.cameraOffsetYFrac ?? 0) * height;
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(cameraZoom, cameraZoom);
+  ctx.translate(-width / 2, -height / 2 + tiltY);
+}
+
+/**
  * Pure Canvas 2D multi-layered parallax world + weather particle renderer (zero DOM).
  */
 export function drawProceduralWorld(
   ctx: ProceduralCanvas2DContext,
   opts: ProceduralWorldOptions,
 ): void {
-  const { width, height, scale, scene, style, theme, timeSec, cameraZoom } = opts;
+  const { width, height, scale, scene, style, theme, timeSec } = opts;
   const setting =
     scene.setting ?? inferSceneSetting(scene.visualPrompt, scene.narration);
   const weather =
     scene.weather ??
     inferSceneWeather(scene.visualPrompt, scene.narration, style, setting);
   const pal = getWorldPalette(setting, style, theme);
+  const weatherCam: WeatherCamera = {
+    panPx: opts.cameraOffsetXFrac * width,
+    panYPx: (opts.cameraOffsetYFrac ?? 0) * height,
+    zoom: opts.cameraZoom,
+  };
 
   // Sky gradient fill
   const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
@@ -3323,27 +3452,23 @@ export function drawProceduralWorld(
         ? Math.max(0.08, Math.min(1, localTime / WHITEBOARD_INK_REVEAL_SEC))
         : 1;
     ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(cameraZoom, cameraZoom);
-    ctx.translate(-width / 2, -height / 2);
+    applyWorldCamera(ctx, opts);
     if (style === 'stick_figure') {
       drawStickmanInkStage(ctx, opts, setting, pal);
     } else {
       drawRoughSketchWorld(ctx, opts, setting, pal, inkProgress);
     }
     ctx.restore();
-    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
     return;
   }
 
   if (style === 'neon_cyber') {
     ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(cameraZoom, cameraZoom);
-    ctx.translate(-width / 2, -height / 2);
+    applyWorldCamera(ctx, opts);
     drawNeonCyberBackdrop(ctx, width, height, scale, timeSec);
     ctx.restore();
-    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
     return;
   }
 
@@ -3351,13 +3476,11 @@ export function drawProceduralWorld(
     drawChalkboardBackdrop(ctx, width, height, scale, timeSec, scene.id);
     if (isExpandedSceneSetting(setting)) {
       ctx.save();
-      ctx.translate(width / 2, height / 2);
-      ctx.scale(cameraZoom, cameraZoom);
-      ctx.translate(-width / 2, -height / 2);
+      applyWorldCamera(ctx, opts);
       drawSettingWorld(ctx, opts, setting, pal);
       ctx.restore();
     }
-    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
     return;
   }
 
@@ -3365,21 +3488,17 @@ export function drawProceduralWorld(
     drawGlowSketchBackdrop(ctx, width, height, scale, timeSec);
     if (isExpandedSceneSetting(setting)) {
       ctx.save();
-      ctx.translate(width / 2, height / 2);
-      ctx.scale(cameraZoom, cameraZoom);
-      ctx.translate(-width / 2, -height / 2);
+      applyWorldCamera(ctx, opts);
       drawSettingWorld(ctx, opts, setting, pal);
       ctx.restore();
     }
-    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
     return;
   }
 
   if (style === 'pixel_art') {
     ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(cameraZoom, cameraZoom);
-    ctx.translate(-width / 2, -height / 2);
+    applyWorldCamera(ctx, opts);
     drawPixelArtWorld(ctx, opts);
     if (isExpandedSceneSetting(setting)) {
       ctx.globalAlpha = 0.92;
@@ -3387,21 +3506,19 @@ export function drawProceduralWorld(
       ctx.globalAlpha = 1;
     }
     ctx.restore();
-    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
     return;
   }
 
   if (style === 'mythology') {
     ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(cameraZoom, cameraZoom);
-    ctx.translate(-width / 2, -height / 2);
+    applyWorldCamera(ctx, opts);
     if (isExpandedSceneSetting(setting)) {
       drawSettingWorld(ctx, opts, setting, pal);
     }
     drawMythologyWorldAndProps(ctx, opts);
     ctx.restore();
-    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+    drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
     return;
   }
 
@@ -3414,16 +3531,14 @@ export function drawProceduralWorld(
 
   // Apply subtle camera zoom around screen center for world geometry
   ctx.save();
-  ctx.translate(width / 2, height / 2);
-  ctx.scale(cameraZoom, cameraZoom);
-  ctx.translate(-width / 2, -height / 2);
+  applyWorldCamera(ctx, opts);
 
   drawSettingWorld(ctx, opts, setting, pal);
 
   ctx.restore();
 
   // Weather & atmospheric particles in screen space
-  drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent);
+  drawWeatherParticles(ctx, weather, width, height, scale, timeSec, pal.accent, weatherCam);
 
   // Volumetric god-rays & time-of-day rim light
   drawVolumetricGodRaysAndRimLight(

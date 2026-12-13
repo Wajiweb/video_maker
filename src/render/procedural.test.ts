@@ -38,6 +38,20 @@ import puzzleRendererRaw from './puzzleRenderer.ts?raw';
 import roughCanvasRaw from './roughCanvas.ts?raw';
 import themePalettesRaw from './themePalettes.ts?raw';
 import environmentKitRaw from './environmentKit.ts?raw';
+import easingRaw from './easing.ts?raw';
+import ikRaw from './ik.ts?raw';
+import stageContractRaw from './stageContract.ts?raw';
+import skeletonRaw from './skeleton.ts?raw';
+import gaitRaw from './gait.ts?raw';
+import poseLibraryRaw from './poseLibrary.ts?raw';
+import motionPlanRaw from './motionPlan.ts?raw';
+import motionMetricsRaw from './motionMetrics.ts?raw';
+import characterPartsRaw from './characterParts.ts?raw';
+import characterSkinInkRaw from './characterSkinInk.ts?raw';
+import characterSkinFlatRaw from './characterSkinFlat.ts?raw';
+import characterSkinRoughRaw from './characterSkinRough.ts?raw';
+import faceSolverRaw from './faceSolver.ts?raw';
+import secondaryMotionRaw from './secondaryMotion.ts?raw';
 import { inferSceneSetting, inferSceneWeather } from './proceduralWorld';
 import { createRoughGenerator } from './roughCanvas';
 
@@ -376,6 +390,20 @@ describe('10-Mode Prompt Library & Mythology/Cast Extensions', () => {
       ['roughCanvas.ts', roughCanvasRaw],
       ['themePalettes.ts', themePalettesRaw],
       ['environmentKit.ts', environmentKitRaw],
+      ['easing.ts', easingRaw],
+      ['ik.ts', ikRaw],
+      ['stageContract.ts', stageContractRaw],
+      ['skeleton.ts', skeletonRaw],
+      ['gait.ts', gaitRaw],
+      ['poseLibrary.ts', poseLibraryRaw],
+      ['motionPlan.ts', motionPlanRaw],
+      ['motionMetrics.ts', motionMetricsRaw],
+      ['characterParts.ts', characterPartsRaw],
+      ['characterSkinInk.ts', characterSkinInkRaw],
+      ['characterSkinFlat.ts', characterSkinFlatRaw],
+      ['characterSkinRough.ts', characterSkinRoughRaw],
+      ['faceSolver.ts', faceSolverRaw],
+      ['secondaryMotion.ts', secondaryMotionRaw],
     ];
 
     for (const [name, source] of modules) {

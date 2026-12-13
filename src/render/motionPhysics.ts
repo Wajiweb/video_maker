@@ -1,4 +1,5 @@
 import type { TimedWord } from '../types/timeline';
+import { smootherstep } from './easing';
 
 export type VisemeId =
   | 'closed_mbp'
@@ -107,6 +108,21 @@ export function evalSquashStretch(
 }
 
 /**
+ * How long a shake lasts, and how quickly it reaches full strength. The attack
+ * matters: a shake that starts at full offset on the trigger frame moves the whole
+ * image by a frame and a half in one step, which reads as a glitch, not an impact.
+ */
+const TRAUMA_SEC = 0.5;
+const TRAUMA_ATTACK_SEC = 0.05;
+/**
+ * Shake rates in Hz. A 30 fps export can only show motion below 15 Hz, and anything
+ * near that limit folds back on itself as a slow, nauseous wobble, so every rate
+ * here sits well under a third of the frame rate.
+ */
+const TRAUMA_HZ = { x: 5.5, y: 4.3, roll: 3.7 } as const;
+const TAU = Math.PI * 2;
+
+/**
  * Deterministic decaying camera trauma offset + roll angle after a shock or impact.
  */
 export function evalCameraTrauma(
@@ -115,20 +131,24 @@ export function evalCameraTrauma(
   intensity = 1,
 ): { offsetX: number; offsetY: number; angleRad: number } {
   const elapsed = timeSec - triggerSec;
-  if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed > 0.5) {
+  if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed > TRAUMA_SEC) {
     return { offsetX: 0, offsetY: 0, angleRad: 0 };
   }
 
-  const linear = clampVal(1 - elapsed / 0.5, 0, 1);
-  const trauma = linear * linear * clampVal(intensity, 0, 1.5);
+  const linear = clampVal(1 - elapsed / TRAUMA_SEC, 0, 1);
+  const trauma =
+    smootherstep(elapsed / TRAUMA_ATTACK_SEC) *
+    linear *
+    linear *
+    clampVal(intensity, 0, 1.5);
   if (trauma < 0.002) {
     return { offsetX: 0, offsetY: 0, angleRad: 0 };
   }
 
   return {
-    offsetX: Math.sin(elapsed * 78) * 0.022 * trauma,
-    offsetY: Math.cos(elapsed * 64) * 0.018 * trauma,
-    angleRad: Math.sin(elapsed * 53) * 0.018 * trauma,
+    offsetX: Math.sin(elapsed * TAU * TRAUMA_HZ.x) * 0.022 * trauma,
+    offsetY: Math.cos(elapsed * TAU * TRAUMA_HZ.y) * 0.018 * trauma,
+    angleRad: Math.sin(elapsed * TAU * TRAUMA_HZ.roll) * 0.018 * trauma,
   };
 }
 
@@ -186,6 +206,17 @@ function buildLetterVisemes(letters: string): VisemeId[] {
 }
 
 /**
+ * The viseme for every letter of a word, grapheme clusters collapsed. Exposed so
+ * a caller can walk the intra-word timeline without re-deriving it per sample.
+ */
+export function wordVisemeSequence(word: string): VisemeId[] {
+  const letters = word
+    .toLowerCase()
+    .replace(/[^a-z\u0900-\u097f]/g, '');
+  return letters ? buildLetterVisemes(letters) : [];
+}
+
+/**
  * Maps a spoken word + intra-word progress [0..1] to one of 7 deterministic
  * visemes. The letter index rule is unchanged; only the per-letter mapping
  * gained grapheme clusters.
@@ -194,16 +225,14 @@ export function classifyWordViseme(
   word: string,
   intraWordProgress: number,
 ): VisemeId {
-  const letters = word
-    .toLowerCase()
-    .replace(/[^a-z\u0900-\u097f]/g, '');
-  if (!letters || intraWordProgress < 0 || intraWordProgress > 1) {
+  const sequence = wordVisemeSequence(word);
+  if (sequence.length === 0 || intraWordProgress < 0 || intraWordProgress > 1) {
     return 'rest';
   }
 
   const p = clampVal(intraWordProgress, 0, 0.9999);
-  const idx = Math.min(letters.length - 1, Math.floor(p * letters.length));
-  return buildLetterVisemes(letters)[idx];
+  const idx = Math.min(sequence.length - 1, Math.floor(p * sequence.length));
+  return sequence[idx];
 }
 
 /**

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { alignOfflineWordRatio } from '../audio/aligner';
 import { SAMPLE_3_SCENE_SCRIPT } from '../prompts/masterPrompt';
-import type { TimedWord } from '../types/timeline';
+import type { SyncedScene, TimedWord } from '../types/timeline';
 import {
+  CAMERA_CARRY_SEC,
   clampCameraFocus,
   classifyWordViseme,
   evalCameraTrauma,
@@ -16,6 +17,7 @@ import {
   getMaxCameraPanNormalized,
   getShotCameraTransform,
   resolveBeatTime,
+  resolveSceneCamera,
   TRANSITION_DURATION_SEC,
 } from './director';
 
@@ -204,6 +206,84 @@ describe('resolveBeatTime & camera boundary clamping', () => {
         expect(Math.abs(res.offsetYFrac)).toBeLessThanOrEqual(maxPan + 1e-9);
       }
     }
+  });
+});
+
+describe('shot camera: duration-aware zoom and continuity across a cut', () => {
+  function camScene(over: Record<string, unknown>): SyncedScene {
+    return {
+      ...SAMPLE_3_SCENE_SCRIPT.scenes[0],
+      startSec: 0,
+      endSec: 4,
+      words: [],
+      ...over,
+    } as unknown as SyncedScene;
+  }
+
+  const outgoing = camScene({
+    shot: 'closeup',
+    camera: 'punch_zoom_in',
+    startSec: 0,
+    endSec: 4,
+  });
+  const incoming = camScene({
+    shot: 'wide',
+    camera: 'slow_zoom_in',
+    transition: 'cross_dissolve',
+    startSec: 4,
+    endSec: 8,
+  });
+
+  it('scales a zoom to the length of the shot instead of a fixed distance', () => {
+    const jab = getShotCameraTransform('medium', 'punch_zoom_in', 1, 'director_cuts', 1);
+    const push = getShotCameraTransform('medium', 'punch_zoom_in', 1, 'director_cuts', 6);
+    expect(jab.scale).toBeLessThan(1.12);
+    expect(push.scale).toBeGreaterThan(jab.scale + 0.1);
+    // Both still open on the same framing, so the cut itself never pre-jumps.
+    expect(getShotCameraTransform('medium', 'punch_zoom_in', 0, 'director_cuts', 1).scale).toBeCloseTo(1.04, 6);
+    expect(getShotCameraTransform('medium', 'punch_zoom_in', 0, 'director_cuts', 6).scale).toBeCloseTo(1.04, 6);
+    // Omitting the length keeps the legacy framing callers already assert.
+    expect(getShotCameraTransform('medium', 'punch_zoom_in', 0.5, 'director_cuts').scale).toBeCloseTo(
+      getShotCameraTransform('medium', 'punch_zoom_in', 0.5, 'director_cuts', 3.27).scale,
+      2,
+    );
+  });
+
+  it('hands the incoming shot the outgoing framing and releases it over the carry window', () => {
+    const atCut = resolveSceneCamera(incoming, 0, 'director_cuts', 0, outgoing);
+    const prevEnd = getShotCameraTransform('closeup', 'punch_zoom_in', 1, 'director_cuts', 4);
+    expect(atCut.scale).toBeCloseTo(prevEnd.scale, 6);
+    expect(atCut.offsetXFrac).toBeCloseTo(prevEnd.offsetXFrac, 6);
+    expect(atCut.offsetYFrac).toBeCloseTo(prevEnd.offsetYFrac, 6);
+
+    const settledAt = resolveSceneCamera(
+      incoming,
+      0.4,
+      'director_cuts',
+      CAMERA_CARRY_SEC + 0.01,
+      outgoing,
+    );
+    const own = getShotCameraTransform('wide', 'slow_zoom_in', 0.4, 'director_cuts', 4);
+    expect(settledAt.scale).toBeCloseTo(own.scale, 6);
+
+    const maxPan = getMaxCameraPanNormalized(settledAt.scale);
+    expect(Math.abs(settledAt.offsetXFrac)).toBeLessThanOrEqual(maxPan + 1e-9);
+  });
+
+  it('keeps the framing continuous through the cut but hard cuts still cut', () => {
+    const justBefore = getShotCameraTransform('closeup', 'punch_zoom_in', 1, 'director_cuts', 4).scale;
+    const justAfter = resolveSceneCamera(incoming, 0.001, 'director_cuts', 0.001, outgoing).scale;
+    expect(Math.abs(justBefore - justAfter)).toBeLessThan(0.01);
+
+    const hard = resolveSceneCamera(
+      camScene({ ...incoming, transition: 'flash_cut' }),
+      0,
+      'director_cuts',
+      0,
+      outgoing,
+    );
+    const own = getShotCameraTransform('wide', 'slow_zoom_in', 0, 'director_cuts', 4);
+    expect(hard.scale).toBeCloseTo(own.scale, 6);
   });
 });
 

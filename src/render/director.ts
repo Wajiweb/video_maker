@@ -10,6 +10,7 @@ import type {
   VisualStyle,
 } from '../types/script';
 import type { SyncedScene, TimedWord } from '../types/timeline';
+import { clamp01, easeOutQuint, lerp, smootherstep } from './easing';
 import { resolveBeatTime, type BeatTimingInput } from './beatTiming';
 import { getPuzzleTextFont, getStyleHeadingFont } from './fonts';
 import { drawStyledCaptions } from './captionRenderer';
@@ -35,6 +36,7 @@ import {
   THEME_PALETTES,
   type ThemePalette,
 } from './themePalettes';
+import { applyStageCamera, buildStageFrame } from './stageContract';
 
 export type { ActingMode, VisemeId, BeatTimingInput, ThemePalette };
 export { THEME_PALETTES, resolveCaptionColors };
@@ -398,11 +400,46 @@ function getCameraTransform(
   }
 }
 
+/**
+ * A zoom is a rate, not a distance. Without a shot length every punch covers the
+ * same 18%, so a one-second jab lands like a five-second push and a long shot
+ * looks frozen once its early punch is spent.
+ */
+const ZOOM_RATE_PER_SEC = 0.055;
+const ZOOM_SPAN_MIN = 0.05;
+const ZOOM_SPAN_MAX = 0.2;
+/** Framing of getCameraTransform: opening scale and the distance it travels. */
+const LEGACY_ZOOM = {
+  punch_zoom_in: { base: 1.04, span: 0.18 },
+  slow_zoom_in: { base: 1.02, span: 0.12 },
+} as const;
+
+function durationAwareZoomScale(
+  camera: CameraMove,
+  scale: number,
+  durationSec: number | undefined,
+): number {
+  if (durationSec === undefined) {
+    return scale;
+  }
+  const legacy = LEGACY_ZOOM[camera as keyof typeof LEGACY_ZOOM];
+  if (!legacy) {
+    return scale;
+  }
+  const span = clamp(
+    durationSec * ZOOM_RATE_PER_SEC,
+    ZOOM_SPAN_MIN,
+    ZOOM_SPAN_MAX,
+  );
+  return legacy.base + ((scale - legacy.base) / legacy.span) * span;
+}
+
 export function getShotCameraTransform(
   shot: ShotType | undefined,
   camera: CameraMove,
   progress: number,
   cameraMode: CameraMode = 'director_cuts',
+  durationSec?: number,
 ): { scale: number; offsetXFrac: number; offsetYFrac: number } {
   const p = clamp(progress, 0, 1);
   if (cameraMode === 'slow_zoom') {
@@ -414,22 +451,23 @@ export function getShotCameraTransform(
   }
 
   const base = getCameraTransform(camera, p);
-  let targetScale = base.scale;
+  const framed = durationAwareZoomScale(camera, base.scale, durationSec);
+  let targetScale = framed;
   let targetX = base.offsetXFrac;
   let targetY = base.offsetYFrac;
 
   switch (shot) {
     case 'wide':
-      targetScale = Math.max(1.0, base.scale * 0.95);
+      targetScale = Math.max(1.0, framed * 0.95);
       targetY = 0;
       break;
     case 'closeup':
-      targetScale = Math.max(1.0, base.scale * 1.24);
+      targetScale = Math.max(1.0, framed * 1.24);
       targetX = base.offsetXFrac * 0.6;
       targetY = 0.06;
       break;
     case 'split':
-      targetScale = Math.max(1.0, base.scale * 1.04);
+      targetScale = Math.max(1.0, framed * 1.04);
       targetX = base.offsetXFrac * 1.25;
       targetY = 0;
       break;
@@ -446,6 +484,56 @@ export function getShotCameraTransform(
   };
 }
 
+/**
+ * An incoming shot inherits the framing the shot before it settled into and
+ * takes CAMERA_CARRY_SEC to reach its own. Without this, a dissolve blends a
+ * 1.2x punch-out with a 1.0x start and the composite lurchs at the cut.
+ */
+export const CAMERA_CARRY_SEC = 0.45;
+
+export function resolveSceneCamera(
+  scene: SyncedScene,
+  progress: number,
+  cameraMode: CameraMode,
+  localTimeSec: number,
+  prevScene: SyncedScene | null | undefined,
+): { scale: number; offsetXFrac: number; offsetYFrac: number } {
+  const cam = getShotCameraTransform(
+    scene.shot,
+    scene.camera,
+    progress,
+    cameraMode,
+    Math.max(0.05, scene.endSec - scene.startSec),
+  );
+  if (!prevScene || scene.transition !== 'cross_dissolve') {
+    return cam;
+  }
+
+  const carry = 1 - smootherstep(clamp01(localTimeSec / CAMERA_CARRY_SEC));
+  if (carry <= 0) {
+    return cam;
+  }
+
+  const settled = getShotCameraTransform(
+    prevScene.shot,
+    prevScene.camera,
+    1,
+    cameraMode,
+    Math.max(0.05, prevScene.endSec - prevScene.startSec),
+  );
+  const scale = lerp(cam.scale, settled.scale, carry);
+  const focused = clampCameraFocus(
+    lerp(cam.offsetXFrac, settled.offsetXFrac, carry),
+    lerp(cam.offsetYFrac, settled.offsetYFrac, carry),
+    scale,
+  );
+  return {
+    scale,
+    offsetXFrac: focused.offsetXFrac,
+    offsetYFrac: focused.offsetYFrac,
+  };
+}
+
 function drawCoverImage(
   ctx: Canvas2DContext,
   bitmap: ImageBitmap,
@@ -455,12 +543,14 @@ function drawCoverImage(
   camera: CameraMove,
   progress: number,
   cameraMode: CameraMode,
+  durationSec?: number,
 ): void {
   const { scale, offsetXFrac, offsetYFrac } = getShotCameraTransform(
     shot,
     camera,
     progress,
     cameraMode,
+    durationSec,
   );
   const safeScale = Math.max(1.0, scale);
   const imgRatio = bitmap.width / bitmap.height;
@@ -510,6 +600,7 @@ function drawSceneVisualLayer(
   cameraMode: CameraMode,
   cast?: Record<string, CastMember>,
   voiceEnvelope?: MouthEnvelope | null,
+  prevScene?: SyncedScene | null,
 ): void {
   if (visualMode !== 'procedural' && bitmap) {
     drawCoverImage(
@@ -521,16 +612,34 @@ function drawSceneVisualLayer(
       scene.camera,
       progress,
       cameraMode,
+      Math.max(0.05, scene.endSec - scene.startSec),
     );
     return;
   }
 
-  const cam = getShotCameraTransform(
-    scene.shot,
-    scene.camera,
+  const cam = resolveSceneCamera(
+    scene,
     progress,
     cameraMode,
+    localTimeSec,
+    prevScene,
   );
+  /**
+   * One ground line and one camera frame, so the world and the figures on it
+   * zoom, tilt and travel together instead of drifting apart on every cut.
+   */
+  const stage = buildStageFrame({
+    width,
+    height,
+    unit: scale,
+    setting: scene.setting,
+    style,
+    cameraScale: cam.scale,
+    offsetXFrac: cam.offsetXFrac,
+    offsetYFrac: cam.offsetYFrac,
+    timeSec,
+  });
+
   drawProceduralWorld(ctx, {
     width,
     height,
@@ -542,26 +651,19 @@ function drawSceneVisualLayer(
     localTimeSec,
     sceneProgress: progress,
     cameraOffsetXFrac: cam.offsetXFrac,
+    cameraOffsetYFrac: cam.offsetYFrac,
     cameraZoom: cam.scale,
   });
 
-  // Apply shot framing zoom/offset cleanly around character stage
   ctx.save();
-  if (cameraMode === 'director_cuts' && scene.shot === 'closeup') {
-    ctx.translate(width / 2, height * 0.45);
-    ctx.scale(1.22, 1.22);
-    ctx.translate(-width / 2, -height * 0.45);
-  } else if (cameraMode === 'director_cuts' && scene.shot === 'wide') {
-    ctx.translate(width / 2, height * 0.55);
-    ctx.scale(0.88, 0.88);
-    ctx.translate(-width / 2, -height * 0.55);
-  }
+  applyStageCamera(ctx, stage);
 
   drawProceduralCharacters(ctx, {
     width,
     height,
     scale,
     scene,
+    prevScene,
     style,
     theme,
     timeSec,
@@ -571,6 +673,7 @@ function drawSceneVisualLayer(
     characterSeed,
     cast,
     voiceEnvelope: voiceEnvelope ?? null,
+    groundY: stage.groundY,
   });
   ctx.restore();
 
@@ -617,8 +720,12 @@ function drawWhipPanMotionStreaks(
   transitionProgress: number,
   scale: number,
 ): void {
-  const intensity = Math.sin(clamp(transitionProgress, 0, 1) * Math.PI);
+  const p = clamp(transitionProgress, 0, 1);
+  const intensity = Math.sin(p * Math.PI);
   if (intensity <= 0.05) return;
+
+  const slide = easeOutCubic(p);
+  const span = width * 1.4;
 
   ctx.save();
   ctx.globalAlpha = intensity * 0.42;
@@ -626,7 +733,10 @@ function drawWhipPanMotionStreaks(
   for (let i = 0; i < 14; i += 1) {
     const y = ((i + 0.5) / 14) * height;
     const len = width * (0.35 + ((i * 37) % 5) * 0.11);
-    const xStart = ((i * 197) % 100) * 0.01 * width - len * 0.35;
+    // Nearer streaks travel further, so the blur reads as a camera moving
+    // sideways rather than a flicker pasted over a still frame.
+    const travel = slide * width * (1 + i * 0.07);
+    const xStart = ((((i * 197) % 100) * 0.01 * span - travel) % span + span) % span - len;
     ctx.lineWidth = (3 + (i % 3) * 2) * scale;
     ctx.beginPath();
     ctx.moveTo(xStart, y);
@@ -1952,9 +2062,12 @@ export function renderFrame(
         scale,
         style,
         theme,
+        // The outgoing shot keeps its camera at its end state but its content
+        // stays on the master clock, so a walk, a wave and the weather keep
+        // moving while the new scene fades in over them.
         1,
-        prevScene.endSec - prevScene.startSec,
-        prevScene.endSec,
+        Math.max(0, timeSec - prevScene.startSec),
+        timeSec,
         visualMode,
         actingMode,
         characterSeed,
@@ -1983,6 +2096,7 @@ export function renderFrame(
       cameraMode,
       cast,
       mouthEnvelope,
+      prevScene,
     );
     ctx.restore();
   } else if (transitionProgress < 1 && scene.transition === 'whip_pan') {
@@ -2000,8 +2114,8 @@ export function renderFrame(
         style,
         theme,
         1,
-        prevScene.endSec - prevScene.startSec,
-        prevScene.endSec,
+        Math.max(0, timeSec - prevScene.startSec),
+        timeSec,
         visualMode,
         actingMode,
         characterSeed,
@@ -2031,6 +2145,7 @@ export function renderFrame(
       cameraMode,
       cast,
       mouthEnvelope,
+      prevScene,
     );
     ctx.restore();
     drawWhipPanMotionStreaks(ctx, width, height, transitionProgress, scale);
@@ -2053,10 +2168,12 @@ export function renderFrame(
       cameraMode,
       cast,
       mouthEnvelope,
+      prevScene,
     );
 
     if (transitionProgress < 1 && scene.transition === 'flash_cut') {
-      const flashAlpha = clamp(1 - transitionProgress / 0.55, 0, 1) * 0.55;
+      const flashAlpha =
+        (1 - easeOutQuint(clamp(transitionProgress / 0.55, 0, 1))) * 0.55;
       if (flashAlpha > 0.01) {
         ctx.save();
         ctx.fillStyle = '#ffffff';

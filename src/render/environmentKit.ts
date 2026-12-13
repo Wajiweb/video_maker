@@ -1,4 +1,5 @@
 import type { KitSceneSetting, SceneSetting, Theme, VisualStyle } from '../types/script';
+import { resolveGroundY } from './stageContract';
 
 /**
  * Environment kit: the 40 story locations added on top of the original set.
@@ -1167,7 +1168,7 @@ function drawAlley(k: KitCtx): void {
     ctx.lineTo(width + 20, height);
     ctx.closePath();
   });
-  groundBand(k, height * 0.68, k.pal.nearLayer);
+  groundBand(k, resolveGroundY(height, 'alley'), k.pal.nearLayer);
   stringLights(k, height * 0.22, 8, k.pal.accent, 3);
   // Bins
   for (let i = 0; i < 3; i += 1) {
@@ -1649,7 +1650,7 @@ function drawCave(k: KitCtx): void {
       ctx.closePath();
     });
   }
-  groundBand(k, height * 0.68, k.pal.nearLayer, 10);
+  groundBand(k, resolveGroundY(height, 'cave'), k.pal.nearLayer, 10);
   // Rising rock
   for (let i = 0; i < 5; i += 1) {
     const sx = width * (0.1 + i * 0.2) + px * 0.6;
@@ -1851,7 +1852,7 @@ function drawRiver(k: KitCtx): void {
     ctx.stroke();
   }
   ctx.restore();
-  groundBand(k, height * 0.78, k.pal.nearLayer, 18);
+  groundBand(k, resolveGroundY(height, 'river'), k.pal.nearLayer, 18);
   // Reeds
   for (let i = 0; i < 8; i += 1) {
     const rx = width * (0.06 + i * 0.12) + px * 0.8;

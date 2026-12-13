@@ -1,5 +1,10 @@
 import type { TimedWord } from '../types/timeline';
-import { classifyWordViseme, type VisemeId } from './motionPhysics';
+import { smootherstep } from './easing';
+import {
+  classifyWordViseme,
+  wordVisemeSequence,
+  type VisemeId,
+} from './motionPhysics';
 
 /** Loudness envelope sampled at a fixed rate; structurally compatible with VoiceEnvelope. */
 export interface MouthEnvelope {
@@ -118,4 +123,144 @@ export function evalMouthShape(
   }
 
   return { viseme, openness, isSpeaking: true };
+}
+
+/** Continuous blend over the seven mouth shapes; the fields always sum to 1. */
+export interface MouthWeights {
+  closed: number;
+  round: number;
+  wide: number;
+  spread: number;
+  dental: number;
+  alveolar: number;
+  rest: number;
+}
+
+const VISEME_WEIGHT: Record<VisemeId, keyof MouthWeights> = {
+  closed_mbp: 'closed',
+  round_ou: 'round',
+  wide_a: 'wide',
+  spread_ei: 'spread',
+  dental_fv: 'dental',
+  alveolar_tdnl: 'alveolar',
+  rest: 'rest',
+};
+
+/** Anticipation window before each viseme boundary, seconds. */
+export const MOUTH_MORPH_SEC = 0.07;
+/** How far either side of the clock the segment timeline is built, seconds. */
+const MOUTH_LOOKAHEAD_SEC = 0.5;
+
+interface VisemeSegment {
+  viseme: VisemeId;
+  startSec: number;
+  endSec: number;
+}
+
+/**
+ * The letter-by-letter viseme track of one word, matching the progress rule in
+ * classifyWordViseme so the two readers of a word never disagree.
+ */
+function wordSegments(word: TimedWord): VisemeSegment[] {
+  const sequence = wordVisemeSequence(word.word);
+  const duration = Math.max(0.03, word.endSec - word.startSec);
+  if (sequence.length === 0) {
+    return [
+      { viseme: 'rest', startSec: word.startSec, endSec: word.startSec + duration },
+    ];
+  }
+  return sequence.map((viseme, i) => ({
+    viseme,
+    startSec: word.startSec + (duration * i) / sequence.length,
+    endSec: word.startSec + (duration * (i + 1)) / sequence.length,
+  }));
+}
+
+function segmentsAround(timeSec: number, words: TimedWord[]): VisemeSegment[] {
+  const from = timeSec - MOUTH_LOOKAHEAD_SEC;
+  const to = timeSec + MOUTH_LOOKAHEAD_SEC;
+  const audible = words
+    .filter((w) => w.endSec > from && w.startSec < to)
+    .sort((a, b) => a.startSec - b.startSec);
+
+  const out: VisemeSegment[] = [];
+  let cursor = from;
+  for (const word of audible) {
+    const gapEnd = Math.min(Math.max(word.startSec, from), to);
+    if (gapEnd > cursor) {
+      out.push({ viseme: 'rest', startSec: cursor, endSec: gapEnd });
+    }
+    for (const seg of wordSegments(word)) {
+      if (seg.endSec > from && seg.startSec < to) out.push(seg);
+    }
+    cursor = Math.max(cursor, Math.min(word.endSec, to));
+  }
+  if (cursor < to) {
+    out.push({ viseme: 'rest', startSec: cursor, endSec: to });
+  }
+  return out;
+}
+
+function zeroWeights(): MouthWeights {
+  return {
+    closed: 0,
+    round: 0,
+    wide: 0,
+    spread: 0,
+    dental: 0,
+    alveolar: 0,
+    rest: 0,
+  };
+}
+
+const WEIGHT_KEYS: Array<keyof MouthWeights> = [
+  'closed',
+  'round',
+  'wide',
+  'spread',
+  'dental',
+  'alveolar',
+  'rest',
+];
+
+/**
+ * Viseme geometry as a continuous signal. A segment fades in over
+ * `MOUTH_MORPH_SEC` *before* it begins and out over the same window at its end,
+ * so the mouth is already shaped for the syllable when it arrives.
+ *
+ * Fading between adjacent pairs would break on fast speech, where a letter is
+ * shorter than the morph window and each new pair resets the blend mid-ramp.
+ * Summing every segment's own gate is continuous no matter how short the letters
+ * get, and the gates of a contiguous track add up to one.
+ */
+export function evalMouthVisemeWeights(
+  timeSec: number,
+  words: TimedWord[],
+): MouthWeights {
+  const weights = zeroWeights();
+  if (!Number.isFinite(timeSec) || words.length === 0) {
+    weights.rest = 1;
+    return weights;
+  }
+
+  let total = 0;
+  for (const segment of segmentsAround(timeSec, words)) {
+    const gate =
+      smootherstep((timeSec - segment.startSec) / MOUTH_MORPH_SEC) -
+      smootherstep((timeSec - segment.endSec) / MOUTH_MORPH_SEC);
+    if (gate <= 0) {
+      continue;
+    }
+    weights[VISEME_WEIGHT[segment.viseme]] += gate;
+    total += gate;
+  }
+
+  if (total <= 0) {
+    weights.rest = 1;
+    return weights;
+  }
+  for (const key of WEIGHT_KEYS) {
+    weights[key] /= total;
+  }
+  return weights;
 }

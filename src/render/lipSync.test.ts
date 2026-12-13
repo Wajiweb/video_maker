@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { TimedWord } from '../types/timeline';
-import { evalMouthShape, sampleEnvelope } from './lipSync';
+import {
+  evalMouthShape,
+  evalMouthVisemeWeights,
+  sampleEnvelope,
+} from './lipSync';
 
 const WORDS: TimedWord[] = [
   { word: 'boom', startSec: 0, endSec: 1 },
@@ -104,6 +108,67 @@ describe('evalMouthShape', () => {
       .map((t) => evalMouthShape(t, WORDS, envelope))
       .reverse();
 
+    expect(reverse).toEqual(forward);
+  });
+});
+
+describe('evalMouthVisemeWeights', () => {
+  const KEYS = [
+    'closed',
+    'round',
+    'wide',
+    'spread',
+    'dental',
+    'alveolar',
+    'rest',
+  ] as const;
+
+  const STEP_SEC = 1 / 240;
+
+  function maxStep(): number {
+    let worst = 0;
+    let previous: number[] | null = null;
+    for (let t = 0; t <= 3.4; t += STEP_SEC) {
+      const weights = evalMouthVisemeWeights(t, WORDS);
+      const vector = KEYS.map((key) => weights[key]);
+      if (previous) {
+        for (let i = 0; i < vector.length; i += 1) {
+          worst = Math.max(worst, Math.abs(vector[i] - previous[i]));
+        }
+      }
+      previous = vector;
+    }
+    return worst;
+  }
+
+  it('is always a distribution over the seven shapes', () => {
+    for (let t = 0; t <= 3.4; t += 0.02) {
+      const weights = evalMouthVisemeWeights(t, WORDS);
+      const total = KEYS.reduce((sum, key) => sum + weights[key], 0);
+      expect(total).toBeCloseTo(1, 9);
+      for (const key of KEYS) expect(weights[key]).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('holds rest outside the speech', () => {
+    expect(evalMouthVisemeWeights(-1, WORDS).rest).toBe(1);
+    expect(evalMouthVisemeWeights(6, WORDS).rest).toBe(1);
+    expect(evalMouthVisemeWeights(0, [])).toEqual(evalMouthVisemeWeights(1, []));
+  });
+
+  it('morphs between shapes instead of switching them', () => {
+    // A one-hot track would jump by a full 1.0 at every letter boundary.
+    expect(maxStep()).toBeLessThan(0.15);
+  });
+
+  it('is seek invariant', () => {
+    const times = [0.12, 0.98, 1.02, 2.45, 3.1];
+    const forward = times.map((t) => evalMouthVisemeWeights(t, WORDS));
+    const reverse = times
+      .slice()
+      .reverse()
+      .map((t) => evalMouthVisemeWeights(t, WORDS))
+      .reverse();
     expect(reverse).toEqual(forward);
   });
 });
